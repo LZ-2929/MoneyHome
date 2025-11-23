@@ -43,6 +43,7 @@ import {
   Area,
   AreaChart
 } from 'recharts';
+import { router } from '@inertiajs/react';
 
 interface DashboardProps {
   onNavigate?: (page: string, filter?: any) => void;
@@ -171,9 +172,30 @@ export function Dashboard({ onNavigate, userRole = 'staff' }: DashboardProps) {
   };
 
   const handleCardClick = (destination: string, filter?: any) => {
-    if (onNavigate) {
-      onNavigate(destination, filter);
-    }
+    // if (onNavigate) {
+    //   onNavigate(destination, filter);
+    // }
+
+    const pageMapping: { [key: string]: string } = {
+        'transaction-listing': 'transactionlisting',
+        'profit-analysis': 'dashboard', // Placeholder - can be updated when profit page is created
+        'agent-vs-currency': 'dashboard', // Placeholder
+        'high-risk-customer': 'highriskcustomer',
+        'suspicious-transaction-report': 'suspicioustransactionreport',
+        'transaction-screening-report': 'transactionscreeningreport',
+        'daily-currency-rate': 'dailycurrencyrate',
+        'agent-daily-rates': 'agentdailyrates',
+        'cash-customer': 'cashcustomer',
+        'corporate-customer': 'corporatecustomer',
+        'remit': 'remit',
+        'compliance-center': 'suspicioustransactionreport',
+        'agent-profile': 'agentdailyrates',
+        'reports': 'dashboard' // Placeholder
+        };
+
+        console.log(destination);
+        const mappedPage = pageMapping[destination] || destination;
+        router.visit(mappedPage);
   };
 
   const handleTelegramBotOpen = () => {

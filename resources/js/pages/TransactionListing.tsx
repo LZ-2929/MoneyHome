@@ -66,7 +66,7 @@ export default function Dashboard() {
             <div className="flex flex-1 overflow-hidden">
                 <Sidebar activeSection={activeSection} onSectionChange={setActiveSection} />
                 <main className="flex-1 overflow-auto">
-                <AgentDailyRates />
+                <TransactionListing />
                 </main>
             </div>
             <Toaster />
