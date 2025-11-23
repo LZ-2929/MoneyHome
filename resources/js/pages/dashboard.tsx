@@ -35,6 +35,7 @@ export default function Dashboard() {
     const [activeSection, setActiveSection] = useState('dashboard');
     const [navigationFilter, setNavigationFilter] = useState<any>(null);
 
+    console.log(activeSection)
     const handleDashboardNavigate = (page: string, filter?: any) => {
     // Convert dashboard page names to activeSection names
     const pageMapping: { [key: string]: string } = {

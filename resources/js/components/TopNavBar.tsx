@@ -11,6 +11,7 @@ import {
 import { Building2, ChevronDown } from 'lucide-react';
 import { NotificationCenter, useNotifications } from './NotificationCenter';
 import { WebhookSimulator } from './WebhookSimulator';
+import { router } from '@inertiajs/react';
 
 interface TopNavBarProps {
   onNavigate?: (section: string) => void;
@@ -55,8 +56,8 @@ export function TopNavBar({ onNavigate }: TopNavBarProps = {}) {
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>System</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="w-64">
-                  <DropdownMenuItem onClick={() => onNavigate?.('companymaster')}>Company Master</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onNavigate?.('screeningmaster')}>Screening Master</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => router.visit('companymaster')}>Company Master</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => router.visit('screeningmaster')}>Screening Master</DropdownMenuItem>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
 
@@ -64,10 +65,10 @@ export function TopNavBar({ onNavigate }: TopNavBarProps = {}) {
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>Currency</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="w-64">
-                  <DropdownMenuItem onClick={() => onNavigate?.('currency')}>Currency</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onNavigate?.('currencymaster')}>Currency Master</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onNavigate?.('locationcurrencystock')}>Location Currency Stock</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onNavigate?.('dailycurrencyrate')}>Daily Currency Rate</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => router.visit('currency')}>Currency</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => router.visit('currencymaster')}>Currency Master</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => router.visit('locationcurrencystock')}>Location Currency Stock</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => router.visit('dailycurrencyrate')}>Daily Currency Rate</DropdownMenuItem>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
 
@@ -75,7 +76,7 @@ export function TopNavBar({ onNavigate }: TopNavBarProps = {}) {
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>Agent</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="w-64">
-                  <DropdownMenuItem onClick={() => onNavigate('agentdailyrates')}>
+                  <DropdownMenuItem onClick={() => router.visit('agentdailyrates')}>
                     Agent Daily Rates
                   </DropdownMenuItem>
                 </DropdownMenuSubContent>
@@ -119,16 +120,16 @@ export function TopNavBar({ onNavigate }: TopNavBarProps = {}) {
               <ChevronDown className="ml-1 h-4 w-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-72">
-              <DropdownMenuItem onClick={() => onNavigate?.('suspicioustransactionreport')}>
+              <DropdownMenuItem onClick={() => router.visit('suspicioustransactionreport')}>
                 Suspicious Transaction Report (STR)
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onNavigate?.('highriskcustomer')}>
+              <DropdownMenuItem onClick={() => router.visit('highriskcustomer')}>
                 High Risk Customer
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onNavigate?.('setcustomertransactionlimit')}>
+              <DropdownMenuItem onClick={() => router.visit('setcustomertransactionlimit')}>
                 Set Customer Transaction Limit
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onNavigate?.('transactionscreeningreport')}>
+              <DropdownMenuItem onClick={() => router.visit('transactionscreeningreport')}>
                 Transaction Screening Report
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -153,13 +154,13 @@ export function TopNavBar({ onNavigate }: TopNavBarProps = {}) {
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>Customer Reports</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="w-72">
-                  <DropdownMenuItem onClick={() => onNavigate?.('customerlistcorporate')}>
+                  <DropdownMenuItem onClick={() => router.visit('customerlistcorporate')}>
                     Customer List (Corporate)
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onNavigate?.('customerlistcash')}>
+                  <DropdownMenuItem onClick={() => router.visit('customerlistcash')}>
                     Customer List (Cash)
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onNavigate?.('customerbalancereport')}>
+                  <DropdownMenuItem onClick={() => router.visit('customerbalancereport')}>
                     Customer Balance Report
                   </DropdownMenuItem>
                 </DropdownMenuSubContent>
@@ -176,7 +177,7 @@ export function TopNavBar({ onNavigate }: TopNavBarProps = {}) {
                   <DropdownMenuItem>TT History Report</DropdownMenuItem>
                   <DropdownMenuItem>TT Screening Rejected Report</DropdownMenuItem>
                   <DropdownMenuItem>TT Agent Report</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onNavigate?.('ttagentreportexportsummary')}>
+                  <DropdownMenuItem onClick={() => router.visit('ttagentreportexportsummary')}>
                     TT Agent Report Export Summary
                   </DropdownMenuItem>
                   <DropdownMenuItem>TT Daily Summary Report</DropdownMenuItem>
@@ -199,10 +200,10 @@ export function TopNavBar({ onNavigate }: TopNavBarProps = {}) {
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>Profit Report</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="w-72">
-                  <DropdownMenuItem onClick={() => onNavigate?.('profitsummaryreport')}>
+                  <DropdownMenuItem onClick={() => router.visit('profitsummaryreport')}>
                     Profit Summary Report
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onNavigate?.('profittransactiondetails')}>
+                  <DropdownMenuItem onClick={() => router.visit('profittransactiondetails')}>
                     Profit Transaction Details
                   </DropdownMenuItem>
                 </DropdownMenuSubContent>

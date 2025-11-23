@@ -8,6 +8,7 @@ import {
   Globe,
   LogOut
 } from 'lucide-react';
+import { Link } from '@inertiajs/react';
 
 interface SidebarProps {
   activeSection: string;
@@ -38,17 +39,18 @@ export function Sidebar({ activeSection, onSectionChange }: SidebarProps) {
             
             return (
               <li key={item.id}>
-                <button
-                  onClick={() => onSectionChange(item.id)}
-                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
+                <Link
+                    key={item.label}
+                    href={item.id}
+                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
                     isActive 
                       ? 'bg-sidebar-accent text-sidebar-accent-foreground' 
                       : 'text-sidebar-foreground hover:bg-sidebar-accent/50'
                   }`}
                 >
-                  <Icon className="w-5 h-5" />
-                  <span>{item.label}</span>
-                </button>
+                    <Icon className="w-5 h-5" />
+                    <span>{item.label}</span>
+                </Link>
               </li>
             );
           })}
