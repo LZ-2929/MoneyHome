@@ -8,7 +8,9 @@ import {
   Globe,
   LogOut
 } from 'lucide-react';
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
+import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
+import { logout } from '@/routes';
 
 interface SidebarProps {
   activeSection: string;
@@ -25,6 +27,14 @@ const navigationItems = [
 ];
 
 export function Sidebar({ activeSection, onSectionChange }: SidebarProps) {
+
+  const cleanup = useMobileNavigation();
+
+  const handleLogout = () => {
+      cleanup();
+      router.flushAll();
+  };
+
   return (
     <div className="w-64 bg-sidebar border-r border-sidebar-border flex flex-col">
       {/* Header - removed as it's now in TopNavBar */}
@@ -67,16 +77,14 @@ export function Sidebar({ activeSection, onSectionChange }: SidebarProps) {
             <p className="text-sm text-sidebar-foreground truncate">John Doe</p>
             <p className="text-xs text-muted-foreground">Admin</p>
           </div>
-          <button
+          <Link
             className="p-2 hover:bg-sidebar-accent rounded-lg transition-colors"
             title="Logout"
-            onClick={() => {
-              // Handle logout logic here
-              console.log('Logout clicked');
-            }}
+            href={logout()}
+            onClick={handleLogout}
           >
             <LogOut className="w-4 h-4 text-muted-foreground" />
-          </button>
+          </Link>
         </div>
       </div>
     </div>
