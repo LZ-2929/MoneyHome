@@ -15,7 +15,7 @@ export default function TTAgentProcessingReportPage() {
         <div className="flex flex-col h-screen bg-background">
             <TopNavBar onNavigate={setActiveSection} />
             <div className="flex flex-1 overflow-hidden">
-                <Sidebar activeSection={activeSection} onSectionChange={setActiveSection} />
+                <Sidebar activeSection={activeSection} />
                 <main className="flex-1 overflow-auto">
                     <Breadcrumb items={getBreadcrumbs(activeSection)} onNavigate={setActiveSection} />
                     <TTAgentProcessing />

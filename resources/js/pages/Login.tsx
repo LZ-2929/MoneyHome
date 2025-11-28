@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { apiService } from '@/services/api'
 
 interface LoginProps {
   onLogin: (username: string, userDetails: any) => void;
@@ -74,41 +75,31 @@ export default function LoginPage({ onLogin }: LoginProps) {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setIsLoading(true);
-
-    // Simulate a small delay for authentication
-    setTimeout(() => {
-      const user = systemUsers.find(
-        (u) => u.username.toLowerCase() === username.toLowerCase()
-      );
-
-      if (!user) {
-        setError('Invalid username or password');
-        setIsLoading(false);
-        return;
+    try {
+          const response = await apiService.post('/login', {
+              username: username,
+              password: password,
+          });
+          const result = response.data;
+          console.log('Login response:', response);
+          console.log('Login result:', result);
+          if (result.bearer_token) {
+              localStorage.setItem('auth_token', result.bearer_token);
+              window.location.href = '/dashboard';
+          } else {
+              setError(result.error || 'Login failed. Please check your credentials.');
+          }
+      } catch (err : any) {
+          setError(err.response?.data?.error || 'Network error. Please try again.');
+          console.error('Login error:', err);
+      } finally {
+        setIsLoading(false)
       }
-
-      if (!user.isActive) {
-        setError('Account is inactive. Please contact administrator.');
-        setIsLoading(false);
-        return;
-      }
-
-      // Check password (phone number without spaces/special chars)
-      const cleanPassword = password.replace(/[\s\-\+]/g, '');
-      if (cleanPassword !== user.password) {
-        setError('Invalid username or password');
-        setIsLoading(false);
-        return;
-      }
-
-      // Successful login
-      setIsLoading(false);
-      onLogin(username, user);
-    }, 800);
   };
 
   const handleQuickLogin = () => {
@@ -195,9 +186,6 @@ export default function LoginPage({ onLogin }: LoginProps) {
                   disabled={isLoading}
                 />
               </div>
-              <p className="text-xs text-gray-500 mt-1">
-                Password is your phone number
-              </p>
             </div>
 
             <Button

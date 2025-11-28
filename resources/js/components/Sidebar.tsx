@@ -1,29 +1,22 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   LayoutDashboard, 
   Send, 
   ArrowLeftRight, 
-  Users, 
-  Globe,
-  DollarSign,
   LogOut,
   ChevronDown,
   ChevronRight,
   FileText,
   Shield,
-  BarChart3,
   Settings,
   UserCheck,
   TrendingUp,
-  Building2
 } from 'lucide-react';
-import { Link, router } from '@inertiajs/react';
+import { Link, } from '@inertiajs/react';
+import { useGlobal } from '@/hooks/useGlobal';
 
 interface SidebarProps {
   activeSection: string;
-  onSectionChange: (section: string) => void;
-  currentUser?: any;
-  onLogout?: () => void;
 }
 
 interface MenuItem {
@@ -102,7 +95,8 @@ const navigationItems: MenuItem[] = [
   },
 ];
 
-export function Sidebar({ activeSection, onSectionChange, currentUser, onLogout }: SidebarProps) {
+export function Sidebar({ activeSection }: SidebarProps) {
+  const { state, logout } = useGlobal();
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
 
   // Get user initials for avatar
@@ -114,9 +108,9 @@ export function Sidebar({ activeSection, onSectionChange, currentUser, onLogout 
     return name.substring(0, 2).toUpperCase();
   };
 
-  const displayName = currentUser?.fullName || 'John Doe';
-  const displayRole = currentUser?.userGroup || 'Admin';
-  const initials = currentUser ? getInitials(currentUser.fullName) : 'JD';
+  const displayName = state?.user?.username || '';
+  const initials = state?.user?.username ? getInitials(state?.user?.username) : '-';
+  // const displayRole = currentUser?.userGroup || 'Admin';
 
   const toggleExpanded = (itemId: string) => {
     setExpandedItems(prev => 
@@ -124,6 +118,10 @@ export function Sidebar({ activeSection, onSectionChange, currentUser, onLogout 
         ? prev.filter(id => id !== itemId)
         : [...prev, itemId]
     );
+  };
+
+  const onLogout = () => {
+    logout();
   };
 
   const renderMenuItem = (item: MenuItem, level: number = 0) => {
@@ -268,6 +266,17 @@ export function Sidebar({ activeSection, onSectionChange, currentUser, onLogout 
     );
   };
 
+  useEffect(() => {
+    navigationItems.map(menu => {
+      menu.children?.map(children => {
+        if(children.id === activeSection) {
+          toggleExpanded(menu.id);
+        }
+      })
+    });
+
+  }, []);
+
   return (
     <div className="w-64 bg-sidebar border-r border-sidebar-border flex flex-col h-full">
       {/* Navigation Menu */}
@@ -290,7 +299,7 @@ export function Sidebar({ activeSection, onSectionChange, currentUser, onLogout 
             <p className="text-sm font-medium text-sidebar-foreground truncate leading-5" title={displayName}>
               {displayName}
             </p>
-            <p className="text-xs text-muted-foreground leading-4">{displayRole}</p>
+            {/* <p className="text-xs text-muted-foreground leading-4">{displayRole}</p> */}
           </div>
           
           {/* Logout Button */}

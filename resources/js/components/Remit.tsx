@@ -213,7 +213,6 @@ export function Remit({ initialView = null }: RemitProps) {
 
   // Handle initial view - open scan or upload dialog
   useEffect(() => {
-    console.log(initialView);
     if (initialView === 'scan') {
       setTimeout(() => setShowScanDialog(true), 100);
     } else if (initialView === 'upload') {
