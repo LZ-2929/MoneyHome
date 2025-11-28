@@ -28,11 +28,16 @@ import { CustomerListCorporate } from '@/components/reports/CustomerListCorporat
 import { CustomerBalanceReport } from '@/components/reports/CustomerBalanceReport';
 import { ProfitSummaryReport } from '@/components/reports/ProfitSummaryReport';
 import { ProfitTransactionDetails } from '@/components/reports/ProfitTransactionDetails';
+import { Breadcrumb } from '@/components/Breadcrumb';
+import { getBreadcrumbs } from '@/utils/breadcrumbs';
 
 
 
-export default function Dashboard() {
-    const [activeSection, setActiveSection] = useState('dashboard');
+interface RemitProps {
+  initialView?: 'scan' | 'upload' | null;
+}
+export default function RemitPage({ initialView = null }: RemitProps) {
+    const [activeSection, setActiveSection] = useState('remit');
     const [navigationFilter, setNavigationFilter] = useState<any>(null);
 
     console.log(activeSection)
@@ -66,7 +71,8 @@ export default function Dashboard() {
             <div className="flex flex-1 overflow-hidden">
                 <Sidebar activeSection={activeSection} onSectionChange={setActiveSection} />
                 <main className="flex-1 overflow-auto">
-                <Remit />
+                    <Breadcrumb items={getBreadcrumbs(activeSection)} onNavigate={setActiveSection} />
+                    <Remit initialView={initialView}/>
                 </main>
             </div>
             <Toaster />

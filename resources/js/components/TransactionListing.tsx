@@ -34,6 +34,7 @@ interface Transaction {
     type: string;
     agentCode: string;
     account: string;
+    isBSI?: boolean; // Flag to indicate if agent is under BSI
   };
   transStatus: string;
 }
@@ -63,8 +64,9 @@ const mockTransactions: Transaction[] = [
     },
     agentDetails: {
       type: 'Asia - APJ',
-      agentCode: 'Agent/Code : L00',
-      account: 'Account : 5737.43'
+      agentCode: 'Agent/Code : BSI-001',
+      account: 'Account : 5737.43',
+      isBSI: true
     },
     transStatus: 'Processing'
   },
@@ -92,14 +94,15 @@ const mockTransactions: Transaction[] = [
     agentDetails: {
       type: 'Loan - MV',
       agentCode: 'Agent/Code : L00',
-      account: 'Account : 5737.43'
+      account: 'Account : 5737.43',
+      isBSI: false
     },
     transStatus: 'Processing'
   },
   {
     id: '3',
     txnPost: {
-      paid: true,
+      paid: false,
       paymentHistory: 'Payment History',
       fileNo: 'File No.'
     },
@@ -119,10 +122,11 @@ const mockTransactions: Transaction[] = [
     },
     agentDetails: {
       type: 'Malaysia - MY',
-      agentCode: 'Agent/Code : M25',
-      account: 'Account : 8234.12'
+      agentCode: 'Agent/Code : BSI-002',
+      account: 'Account : 8234.12',
+      isBSI: true
     },
-    transStatus: 'Completed'
+    transStatus: 'Processing'
   },
   {
     id: '4',
@@ -148,14 +152,15 @@ const mockTransactions: Transaction[] = [
     agentDetails: {
       type: 'Philippines - PH',
       agentCode: 'Agent/Code : P12',
-      account: 'Account : 2341.56'
+      account: 'Account : 2341.56',
+      isBSI: false
     },
     transStatus: 'Pending'
   },
   {
     id: '5',
     txnPost: {
-      paid: true,
+      paid: false,
       paymentHistory: 'Payment History',
       fileNo: 'File No.'
     },
@@ -175,10 +180,11 @@ const mockTransactions: Transaction[] = [
     },
     agentDetails: {
       type: 'Thailand - TH',
-      agentCode: 'Agent/Code : T08',
-      account: 'Account : 6543.21'
+      agentCode: 'Agent/Code : BSI-003',
+      account: 'Account : 6543.21',
+      isBSI: true
     },
-    transStatus: 'Completed'
+    transStatus: 'Processing'
   },
   {
     id: '6',
@@ -797,6 +803,7 @@ export function TransactionListing() {
   const [selectedTransactions, setSelectedTransactions] = useState<string[]>([]);
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
   const [confirmPost, setConfirmPost] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
   const [filters, setFilters] = useState<Filters>({
     transNo: '',
     receiptNo: '',
@@ -834,20 +841,24 @@ export function TransactionListing() {
     );
   };
 
-  const handleSelectAll = () => {
-    if (selectedTransactions.length === filteredTransactions.length) {
-      setSelectedTransactions([]);
-    } else {
-      setSelectedTransactions(filteredTransactions.map(t => t.id));
-    }
-  };
-
   const filteredTransactions = useMemo(() => {
+    // Only filter if search has been clicked
+    if (!hasSearched) {
+      return mockTransactions;
+    }
+
     return mockTransactions.filter(transaction => {
-      if (filters.transNo && !transaction.txnNo.includes(filters.transNo)) return false;
+      // Partial match for transaction number
+      if (filters.transNo && !transaction.txnNo.toLowerCase().includes(filters.transNo.toLowerCase())) return false;
+      
+      // Partial match for receipt number
       if (filters.receiptNo && !transaction.receiptNo.toLowerCase().includes(filters.receiptNo.toLowerCase())) return false;
+      
+      // Partial match for currency in payee field
       if (filters.currency && !transaction.payee.toLowerCase().includes(filters.currency.toLowerCase())) return false;
-      if (filters.originator && !transaction.originator.includes(filters.originator)) return false;
+      
+      // Partial match for originator
+      if (filters.originator && !transaction.originator.toLowerCase().includes(filters.originator.toLowerCase())) return false;
       
       // Amount filter - only show transactions >= minimum amount
       if (filters.amount && filters.amount.trim() !== '') {
@@ -856,10 +867,86 @@ export function TransactionListing() {
           return false;
         }
       }
+
+      // Partial match for from account
+      if (filters.cardCode && !transaction.fromAccount.toLowerCase().includes(filters.cardCode.toLowerCase())) return false;
+
+      // Payment status filter
+      if (filters.paymentStatus && !transaction.transStatus.toLowerCase().includes(filters.paymentStatus.toLowerCase())) return false;
       
       return true;
     });
-  }, [filters]);
+  }, [filters, hasSearched]);
+
+  const selectedBSITransactions = useMemo(() => {
+    return filteredTransactions.filter(t => 
+      selectedTransactions.includes(t.id) && (t.agentDetails.isBSI === true) && !t.txnPost.paid
+    );
+  }, [selectedTransactions, filteredTransactions]);
+
+  const handleSearch = () => {
+    // Validate that at least one filter is filled
+    const hasAnyFilter = 
+      filters.transNo || 
+      filters.receiptNo || 
+      filters.cardCode || 
+      filters.currency || 
+      filters.originator || 
+      filters.amount || 
+      filters.paymentStatus ||
+      filters.user ||
+      filters.paymentDetails;
+
+    if (!hasAnyFilter) {
+      // Show error toast
+      alert('Please enter at least one filter criteria before searching');
+      return;
+    }
+
+    setHasSearched(true);
+  };
+
+  const handleReset = () => {
+    setFilters({
+      transNo: '',
+      receiptNo: '',
+      cardCode: '',
+      crossNric: '',
+      docName: '',
+      fromDate: '',
+      toDate: '',
+      date: '',
+      currency: '',
+      status: '',
+      bulkUpds: '',
+      user: '',
+      paymentDetails: '',
+      amount: '',
+      noteBankAcc: '',
+      originator: '',
+      remittanceUntagged: false,
+      isSuspicious: false,
+      paymentStatus: '',
+      indicateData: false
+    });
+    setHasSearched(false);
+    setSelectedTransactions([]);
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleSearch();
+    }
+  };
+
+  const handleSelectAll = () => {
+    if (selectedTransactions.length === filteredTransactions.length && filteredTransactions.length > 0) {
+      setSelectedTransactions([]);
+    } else {
+      setSelectedTransactions(filteredTransactions.map(t => t.id));
+    }
+  };
 
   const handleExportCSV = () => {
     const selectedData = filteredTransactions.filter(t => selectedTransactions.includes(t.id));
@@ -900,13 +987,11 @@ export function TransactionListing() {
   };
 
   const handleConfirmPayment = () => {
-    if (confirmPost) {
-      // Process payment logic here
-      console.log('Processing payment for transactions:', selectedTransactions);
-      setShowPaymentDialog(false);
-      setSelectedTransactions([]);
-      setConfirmPost(false);
-    }
+    // Process payment logic here
+    console.log('Processing payment for transactions:', selectedBSITransactions);
+    setShowPaymentDialog(false);
+    setSelectedTransactions([]);
+    setConfirmPost(false);
   };
 
   return (
@@ -1091,7 +1176,7 @@ export function TransactionListing() {
                   }
                 />
                 <Label htmlFor="remittanceUntagged" className="text-sm">
-                  Remittance Untagaged
+                  Remittance Untagged
                 </Label>
               </div>
             </div>
@@ -1110,15 +1195,28 @@ export function TransactionListing() {
               </div>
             </div>
             <div className="flex items-end justify-end gap-2">
-              <Button 
-                className="bg-cyan-500 hover:bg-cyan-600 h-9 px-4"
-                onClick={handleExportCSV}
-                disabled={selectedTransactions.length === 0}
-              >
-                Export Data.csv
-              </Button>
-              <Button className="bg-blue-500 hover:bg-blue-600 h-9 px-4">
+              <div className="flex flex-col gap-2">
+                <Button 
+                  className="bg-cyan-500 hover:bg-cyan-600 h-9 px-4"
+                  onClick={handleExportCSV}
+                  disabled={selectedTransactions.length === 0}
+                >
+                  Export Index CSV
+                </Button>
+                {selectedBSITransactions.length > 0 && (
+                  <Button 
+                    onClick={handlePaymentClick}
+                    className="bg-green-600 hover:bg-green-700 h-9 px-4"
+                  >
+                    Post to Bank
+                  </Button>
+                )}
+              </div>
+              <Button className="bg-blue-500 hover:bg-blue-600 h-9 px-4" onClick={handleSearch}>
                 Search
+              </Button>
+              <Button className="bg-red-500 hover:bg-red-600 h-9 px-4" onClick={handleReset}>
+                Reset
               </Button>
             </div>
 
@@ -1141,14 +1239,6 @@ export function TransactionListing() {
             <p className="text-sm">
               Total No Of Transaction : <span className="font-medium">{filteredTransactions.length}</span>
             </p>
-            {selectedTransactions.length > 0 && (
-              <Button 
-                onClick={handlePaymentClick}
-                className="bg-green-600 hover:bg-green-700 h-8 px-4 text-sm"
-              >
-                Payment
-              </Button>
-            )}
           </div>
           <div className="flex gap-6 text-sm">
             <span>WYR : 145,120,200</span>
@@ -1200,25 +1290,31 @@ export function TransactionListing() {
                       </TableCell>
                       <TableCell className="py-3">
                         <div className="flex flex-col gap-1 text-xs">
-                          {transaction.txnPost.paid ? (
-                            <div className="flex items-center gap-1 text-green-600">
-                              <CheckCircle className="w-3 h-3 fill-green-600" />
-                              <span>Paid</span>
-                            </div>
+                          {transaction.agentDetails.isBSI === true ? (
+                            <>
+                              {transaction.txnPost.paid ? (
+                                <div className="flex items-center gap-1 text-green-600">
+                                  <CheckCircle className="w-3 h-3 fill-green-600" />
+                                  <span>Paid</span>
+                                </div>
+                              ) : (
+                                <div 
+                                  className="text-orange-600 cursor-pointer hover:underline"
+                                  onClick={() => {
+                                    setSelectedTransactions([transaction.id]);
+                                    handlePaymentClick();
+                                  }}
+                                >
+                                  Payment
+                                </div>
+                              )}
+                              <div className="text-cyan-600 cursor-pointer underline">
+                                {transaction.txnPost.paymentHistory}
+                              </div>
+                            </>
                           ) : (
-                            <div 
-                              className="text-orange-600 cursor-pointer hover:underline"
-                              onClick={() => {
-                                setSelectedTransactions([transaction.id]);
-                                handlePaymentClick();
-                              }}
-                            >
-                              Payment
-                            </div>
+                            <div className="text-gray-400 text-xs">-</div>
                           )}
-                          <div className="text-cyan-600 cursor-pointer underline">
-                            {transaction.txnPost.paymentHistory}
-                          </div>
                           <div className="text-gray-600">{transaction.txnPost.fileNo}</div>
                         </div>
                       </TableCell>
@@ -1305,63 +1401,47 @@ export function TransactionListing() {
 
         {/* Payment Dialog */}
         <Dialog open={showPaymentDialog} onOpenChange={setShowPaymentDialog}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-2xl">
             <DialogHeader>
-              <DialogTitle className="text-gray-600">Post To Bank</DialogTitle>
-              <DialogDescription>
+              <DialogTitle className="text-xl">Post To Bank</DialogTitle>
+              <DialogDescription className="text-gray-500">
                 Submit transaction to bank for processing
               </DialogDescription>
             </DialogHeader>
             
-            <div className="space-y-4 py-4">
+            <div className="space-y-6 py-4">
               {/* Warning Message */}
-              <div className="bg-blue-50 border border-blue-200 rounded p-3">
-                <p className="text-red-600 text-sm">
+              <div className="bg-blue-50 border border-blue-200 rounded-md p-4">
+                <p className="text-red-600">
                   * Transaction amount must be between 10,000 to 50,000,000
                 </p>
               </div>
 
-              {/* Confirmation Checkbox */}
-              <div className="space-y-3">
-                <div className="flex items-start space-x-2">
-                  <Checkbox 
-                    id="confirmPost"
-                    checked={confirmPost}
-                    onCheckedChange={(checked) => setConfirmPost(!!checked)}
-                    className="mt-1"
-                  />
-                  <Label htmlFor="confirmPost" className="text-sm text-gray-700 leading-relaxed">
-                    Are you sure post Transaction No.
-                    <span className="text-cyan-500">
-                      {selectedTransactions.length > 0 && 
-                        filteredTransactions.find(t => t.id === selectedTransactions[0])?.txnNo}
-                    </span> in BSI?
-                  </Label>
-                </div>
-
-                {/* Transaction Summary */}
-                <div className="rounded p-3 bg-gray-50">
-                  <p className="text-gray-600 text-sm mb-1">
-                    {selectedTransactions.length} Transaction{selectedTransactions.length !== 1 ? 's' : ''} selected
-                  </p>
-                  <p className="text-gray-600 text-sm">
-                    Total Amount : ${calculateSelectedTotal().toFixed(2)}
-                  </p>
-                </div>
+              {/* Transaction Summary */}
+              <div className="space-y-0">
+                <p className="text-gray-800">
+                  {selectedBSITransactions.length} Transaction selected
+                </p>
+                <p className="text-gray-800">
+                  Total Amount : ${selectedBSITransactions.reduce((sum, t) => sum + t.caAccountAmount.sgdAmountNumeric, 0).toFixed(2)}
+                </p>
               </div>
             </div>
 
-            <DialogFooter className="gap-2">
+            <DialogFooter className="gap-3">
               <Button
                 variant="outline"
-                onClick={() => setShowPaymentDialog(false)}
+                onClick={() => {
+                  setShowPaymentDialog(false);
+                  setConfirmPost(false);
+                }}
+                className="px-8"
               >
                 Cancel
               </Button>
               <Button
                 onClick={handleConfirmPayment}
-                disabled={!confirmPost}
-                className="bg-blue-600 hover:bg-blue-700"
+                className="bg-blue-400 hover:bg-blue-500 px-8"
               >
                 Confirm
               </Button>

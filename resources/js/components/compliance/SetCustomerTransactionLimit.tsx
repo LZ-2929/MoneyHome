@@ -18,7 +18,7 @@ import {
   X,
   CheckCircle2
 } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from 'sonner@2.0.3';
 
 interface CustomerLimit {
   id: string;
@@ -227,18 +227,13 @@ export default function SetCustomerTransactionLimit() {
       <div className="max-w-[1600px] mx-auto">
         {/* Header */}
         <div className="mb-6">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-blue-100 rounded-lg">
-              <Wallet className="w-6 h-6 text-blue-600" />
-            </div>
             <div>
-              <h1 className="text-sidebar-foreground">Set Customer Transaction Limit</h1>
-              <p className="text-sm text-muted-foreground">
+              <h1 className="mb-1">Set Customer Transaction Limit</h1>
+              <p className="text-muted-foreground">
                 Configure and monitor transaction limits for risk management
               </p>
             </div>
           </div>
-        </div>
 
         {/* Statistics Cards */}
         <div className="grid grid-cols-4 gap-4 mb-6">

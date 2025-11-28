@@ -55,8 +55,8 @@ export function CurrencyMaster() {
   return (
     <div className="p-8 max-w-[1600px] mx-auto">
       {/* Page Header */}
-      <div className="mb-8">
-        <h1 className="text-sidebar-foreground mb-2">Currency Master</h1>
+      <div className="mb-6">
+        <h1 className="mb-1">Currency Master</h1>
         <p className="text-muted-foreground">
           Manage supported currencies, exchange rates, and currency configurations for remittance operations.
         </p>

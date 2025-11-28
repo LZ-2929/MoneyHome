@@ -19,7 +19,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from './ui/popover';
-import { toast } from 'sonner';
+import { toast } from 'sonner@2.0.3';
 
 export interface Notification {
   id: string;

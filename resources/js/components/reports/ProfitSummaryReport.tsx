@@ -334,7 +334,7 @@ export function ProfitSummaryReport() {
       
       printWindow.document.write('</tbody></table>');
       printWindow.document.write('</body></html>');
-      printWindow.document.close();
+      printWindow.close();
       printWindow.focus();
       setTimeout(() => {
         printWindow.print();
@@ -381,32 +381,12 @@ export function ProfitSummaryReport() {
   return (
     <div className="p-6 space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="mb-6">
         <div>
-          <h1 className="text-sidebar-foreground">Profit Summary Report by Currency</h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <h1 className="mb-1">Profit Summary Report</h1>
+          <p className="text-muted-foreground">
             View profit performance summary by currency and date
           </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Card className="px-4 py-2 bg-green-50 border-green-200">
-            <div className="flex items-center gap-2">
-              <DollarSign className="h-4 w-4 text-green-600" />
-              <div>
-                <p className="text-xs text-gray-600">Total Gross Profit</p>
-                <p className="text-green-700">SGD {totals.grossProfit.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-              </div>
-            </div>
-          </Card>
-          <Card className="px-4 py-2 bg-blue-50 border-blue-200">
-            <div className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-blue-600" />
-              <div>
-                <p className="text-xs text-gray-600">Profit Margin</p>
-                <p className="text-blue-700">{overallProfitMargin}%</p>
-              </div>
-            </div>
-          </Card>
         </div>
       </div>
 

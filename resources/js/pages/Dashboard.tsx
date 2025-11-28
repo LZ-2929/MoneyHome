@@ -3,8 +3,7 @@ import { Dashboard  as DashboardComponent} from '@/components/Dashboard';
 import { Sidebar } from '@/components/Sidebar';
 import { TopNavBar } from '@/components/TopNavBar';
 import { Toaster } from '@/components/ui/sonner';
-import { type BreadcrumbItem } from '@/types';
-import { Head } from '@inertiajs/react';
+import { getBreadcrumbs } from '@/utils/breadcrumbs';
 import { useState } from 'react';
 import { Remittance } from '@/components/Remittance';
 import { BuySell } from '@/components/BuySell';
@@ -28,10 +27,11 @@ import { CustomerListCorporate } from '@/components/reports/CustomerListCorporat
 import { CustomerBalanceReport } from '@/components/reports/CustomerBalanceReport';
 import { ProfitSummaryReport } from '@/components/reports/ProfitSummaryReport';
 import { ProfitTransactionDetails } from '@/components/reports/ProfitTransactionDetails';
+import { Breadcrumb } from '@/components/Breadcrumb';
 
 
 
-export default function Dashboard() {
+export default function DashboardPage() {
     const [activeSection, setActiveSection] = useState('dashboard');
     const [navigationFilter, setNavigationFilter] = useState<any>(null);
 
@@ -121,7 +121,8 @@ export default function Dashboard() {
             <div className="flex flex-1 overflow-hidden">
                 <Sidebar activeSection={activeSection} onSectionChange={setActiveSection} />
                 <main className="flex-1 overflow-auto">
-                {renderContent()}
+                <Breadcrumb items={getBreadcrumbs(activeSection)} onNavigate={setActiveSection} />
+                <DashboardComponent />
                 </main>
             </div>
             <Toaster />

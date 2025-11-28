@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { CreditCard, Fingerprint, FileText, List, Plus, Users, IdCard, Search, Upload, ScanLine, Download, Camera, FileUp, Check, X, FileSpreadsheet, ArrowRight } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { CreditCard, Fingerprint, FileText, List, Plus, Users, IdCard, Search, Upload, ScanLine, Download, Camera, FileUp, Check, X, FileSpreadsheet, ArrowRight, ChevronsUpDown, FileImage, UserCircle2 } from 'lucide-react';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -11,6 +11,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Badge } from './ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Separator } from './ui/separator';
+import { CashCustomer } from './CashCustomer';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { countriesData } from './master/CountryMaster';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
+import { TransactionListing } from './TransactionListing';
 
 interface Transaction {
   id: string;
@@ -28,8 +34,13 @@ interface Transaction {
   paidStatus: string;
 }
 
-export function Remit() {
+interface RemitProps {
+  initialView?: 'scan' | 'upload' | null;
+}
+export function Remit({ initialView = null }: RemitProps) {
+
   const [activeTab, setActiveTab] = useState<'listing' | 'create' | 'mass-create'>('create');
+  const [listingSubTab, setListingSubTab] = useState<'unpost' | 'post'>('unpost');
   const [showScanDialog, setShowScanDialog] = useState(false);
   const [showUploadDialog, setShowUploadDialog] = useState(false);
   const [scanningActive, setScanningActive] = useState(false);
@@ -37,6 +48,88 @@ export function Remit() {
   const [scannedData, setScannedData] = useState<any>(null);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [pendingData, setPendingData] = useState<any>(null);
+  const [showCustomerDialog, setShowCustomerDialog] = useState(false);
+  const [showDocumentDialog, setShowDocumentDialog] = useState(false);
+  const [showBeneficiaryHistoryDialog, setShowBeneficiaryHistoryDialog] = useState(false);
+  const [selectedUnpostTransactions, setSelectedUnpostTransactions] = useState<string[]>([]);
+  const [showAssignAgentDialog, setShowAssignAgentDialog] = useState(false);
+  const [assignAgentData, setAssignAgentData] = useState({
+    agentCode: '',
+    currency: '',
+    rates: '',
+    comm: ''
+  });
+  const [uploadedDocuments, setUploadedDocuments] = useState<{
+    nricFront: string | null;
+    nricBack: string | null;
+    customerFace: string | null;
+    addressProof: string | null;
+    momDoc: string | null;
+    additionalDoc: string | null;
+  }>({
+    nricFront: null,
+    nricBack: null,
+    customerFace: null,
+    addressProof: null,
+    momDoc: null,
+    additionalDoc: null,
+  });
+  
+  // Beneficiary history data - populated from previous transactions/rebates
+  const [beneficiaryHistory] = useState([
+    {
+      id: 1,
+      name: 'MARIA SANTOS',
+      bankName: 'BDO Unibank',
+      accountNo: '001234567890',
+      country: 'Philippines',
+      swiftCode: 'BNORPHMM',
+      lastUsed: '25-10-2025',
+      timesUsed: 12,
+      telephone: '+63 917 123 4567',
+      address: '123 Manila Street, Quezon City',
+      relation: 'Spouse'
+    },
+    {
+      id: 2,
+      name: 'JOHN KUMAR',
+      bankName: 'State Bank of India',
+      accountNo: '98765432101',
+      country: 'India',
+      swiftCode: 'SBININBB',
+      lastUsed: '20-10-2025',
+      timesUsed: 8,
+      telephone: '+91 98765 43210',
+      address: '456 Delhi Road, Mumbai',
+      relation: 'Sibling'
+    },
+    {
+      id: 3,
+      name: 'CHEN WEI',
+      bankName: 'Bank of China',
+      accountNo: '6217001234567890',
+      country: 'China',
+      swiftCode: 'BKCHCNBJ',
+      lastUsed: '15-10-2025',
+      timesUsed: 5,
+      telephone: '+86 138 0000 1234',
+      address: '789 Beijing Avenue, Shanghai',
+      relation: 'Parent'
+    },
+    {
+      id: 4,
+      name: 'NGUYEN THI LAN',
+      bankName: 'Vietcombank',
+      accountNo: '0011004567890',
+      country: 'Vietnam',
+      swiftCode: 'BFTVVNVX',
+      lastUsed: '10-10-2025',
+      timesUsed: 15,
+      telephone: '+84 90 123 4567',
+      address: '321 Ho Chi Minh Street, Hanoi',
+      relation: 'Friend'
+    }
+  ]);
   
   // Mass Create states
   const [receiverType, setReceiverType] = useState('individual');
@@ -46,6 +139,7 @@ export function Remit() {
   const [notApplicable, setNotApplicable] = useState(false);
   const [collectPayment, setCollectPayment] = useState('bank');
   const [beneficiaryScreening, setBeneficiaryScreening] = useState(false);
+  const [beneficiaryType, setBeneficiaryType] = useState<'individual' | 'corporate'>('individual');
   const [originatorScreening, setOriginatorScreening] = useState(false);
   const [originatorSameAsCustomer, setOriginatorSameAsCustomer] = useState(false);
   const [provideIntermediateBank, setProvideIntermediateBank] = useState(false);
@@ -86,6 +180,59 @@ export function Remit() {
       paidStatus: 'Express'
     }
   ]);
+  // Rebate state
+  const [rebateToUpline, setRebateToUpline] = useState('No');
+  const [rebateType, setRebateType] = useState('');
+  const [rebateRecipients, setRebateRecipients] = useState<Array<{
+    id: string;
+    rebateTo: string;
+    sharesAmount: string;
+    shareType: 'amount' | 'percentage'; // For Point & Margin toggle
+    currency: string;
+  }>>([]);
+  
+  // Mock customer data for searchable dropdown
+  const allCustomers = [
+    // Cash Customers
+    { id: 'CASH-001', name: 'Robert Martinez', type: 'Cash' },
+    { id: 'CASH-002', name: 'Linda Chen', type: 'Cash' },
+    { id: 'CASH-003', name: 'James Wilson', type: 'Cash' },
+    { id: 'CASH-004', name: 'Patricia Brown', type: 'Cash' },
+    { id: 'CASH-005', name: 'Michael Davis', type: 'Cash' },
+    { id: 'CASH-006', name: 'Sarah Johnson', type: 'Cash' },
+    { id: 'CASH-007', name: 'David Lee', type: 'Cash' },
+    { id: 'CASH-008', name: 'Jennifer Garcia', type: 'Cash' },
+    // Corporate Customers
+    { id: 'CORP-001', name: 'KAKA MONEY CHANGER', type: 'Corporate' },
+    { id: 'CORP-002', name: 'GLOBAL REMIT PTE LTD', type: 'Corporate' },
+    { id: 'CORP-003', name: 'FAST TRANSFER SERVICES', type: 'Corporate' },
+    { id: 'CORP-004', name: 'ASIA PACIFIC EXCHANGE', type: 'Corporate' },
+    { id: 'CORP-005', name: 'SINGAPORE MONEY SERVICES', type: 'Corporate' },
+    { id: 'CORP-006', name: 'EASTERN REMITTANCE CO', type: 'Corporate' },
+  ];
+
+  // Handle initial view - open scan or upload dialog
+  useEffect(() => {
+    console.log(initialView);
+    if (initialView === 'scan') {
+      setTimeout(() => setShowScanDialog(true), 100);
+    } else if (initialView === 'upload') {
+      setTimeout(() => setShowUploadDialog(true), 100);
+    }
+  }, [initialView]);
+
+  // Auto-add recipient when rebate type is selected
+  useEffect(() => {
+    if (rebateType && rebateRecipients.length === 0) {
+      setRebateRecipients([{
+        id: Date.now().toString(),
+        rebateTo: '',
+        sharesAmount: '',
+        currency: ''
+      }]);
+    }
+  }, [rebateType]);
+  
   const [formData, setFormData] = useState({
     refNo: '',
     receiptNo: '124637',
@@ -234,7 +381,57 @@ export function Remit() {
     setPendingData(null);
   };
 
+  const validateRebateConfiguration = (): { valid: boolean; errors: string[] } => {
+    const errors: string[] = [];
+    
+    if (rebateToUpline === 'Yes') {
+      // Check if rebate type is selected
+      if (!rebateType) {
+        errors.push('Please select a rebate type');
+      }
+      
+      // Check if at least one recipient is configured
+      if (rebateRecipients.length === 0) {
+        errors.push('Please add at least one rebate recipient');
+      }
+      
+      // Validate each recipient
+      rebateRecipients.forEach((recipient, index) => {
+        if (!recipient.rebateTo) {
+          errors.push(`Recipient ${index + 1}: Please select a recipient`);
+        }
+        if (!recipient.sharesAmount || parseFloat(recipient.sharesAmount) <= 0) {
+          errors.push(`Recipient ${index + 1}: Please enter a valid share amount`);
+        }
+        if (!recipient.currency) {
+          errors.push(`Recipient ${index + 1}: Please select a currency`);
+        }
+        
+        // Validate percentage values
+        if (rebateType === 'point_margin' && recipient.shareType === 'percentage') {
+          const percentage = parseFloat(recipient.sharesAmount);
+          if (percentage > 100) {
+            errors.push(`Recipient ${index + 1}: Percentage cannot exceed 100%`);
+          }
+        }
+      });
+    }
+    
+    return {
+      valid: errors.length === 0,
+      errors
+    };
+  };
+
   const handleSaveTransaction = () => {
+    // Validate rebate configuration if applicable
+    const rebateValidation = validateRebateConfiguration();
+    
+    if (!rebateValidation.valid) {
+      alert('Rebate Configuration Errors:\n' + rebateValidation.errors.join('\n'));
+      return;
+    }
+    
     // Create new transaction from form data
     const newTransaction: Transaction = {
       id: String(transactions.length + 1),
@@ -252,11 +449,79 @@ export function Remit() {
       paidStatus: 'Express'
     };
     
+    // If rebate is configured, log it for processing
+    if (rebateToUpline === 'Yes' && rebateRecipients.length > 0) {
+      console.log('Transaction Rebate Configuration:', {
+        transactionId: newTransaction.id,
+        rebateType,
+        recipients: rebateRecipients,
+        baseAmount: newTransaction.totalAmount,
+        timestamp: new Date().toISOString()
+      });
+      
+      // In a real system, this would be saved to the database
+      // and linked to the transaction record
+    }
+    
     setTransactions(prev => [newTransaction, ...prev]);
     setActiveTab('listing');
     
+    // Show success message
+    if (rebateToUpline === 'Yes') {
+      alert(`Transaction saved successfully!\nRebate configured for ${rebateRecipients.length} recipient(s)`);
+    }
+    
     // Optionally reset form
     // setFormData({ ... initial values ... });
+  };
+
+  const handleSelectUnpostTransaction = (id: string) => {
+    setSelectedUnpostTransactions(prev => 
+      prev.includes(id) 
+        ? prev.filter(tid => tid !== id)
+        : [...prev, id]
+    );
+  };
+
+  const handleSelectAllUnpost = () => {
+    if (selectedUnpostTransactions.length === transactions.length) {
+      setSelectedUnpostTransactions([]);
+    } else {
+      setSelectedUnpostTransactions(transactions.map(t => t.id));
+    }
+  };
+
+  const handleConvertPost = () => {
+    if (selectedUnpostTransactions.length > 0) {
+      setShowAssignAgentDialog(true);
+    }
+  };
+
+  const handleConfirmAssignAgent = () => {
+    // Validate required fields
+    if (!assignAgentData.agentCode || !assignAgentData.currency || !assignAgentData.rates || !assignAgentData.comm) {
+      alert('Please fill in all required fields');
+      return;
+    }
+
+    // Process the selected transactions
+    console.log('Converting transactions to post:', {
+      transactionIds: selectedUnpostTransactions,
+      agentData: assignAgentData
+    });
+
+    // In a real system, these transactions would be moved to the Posted tab
+    // For now, we'll just clear the selection and close the dialog
+    setSelectedUnpostTransactions([]);
+    setShowAssignAgentDialog(false);
+    setAssignAgentData({
+      agentCode: '',
+      currency: '',
+      rates: '',
+      comm: ''
+    });
+
+    alert(`Successfully converted ${selectedUnpostTransactions.length} transaction(s) to Posted`);
   };
 
   return (
@@ -265,7 +530,9 @@ export function Remit() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <div className="flex items-center gap-4">
-            <h1 className="text-sidebar-foreground">DD/TT Unpost Search</h1>
+            <h1 className="mb-1 text-2xl font-semibold">
+              {activeTab === 'listing' ? 'Transactions' : 'DD/TT Entry'}
+            </h1>
             <div className="flex gap-2">
               <Button 
                 variant={activeTab === 'listing' ? 'default' : 'link'} 
@@ -294,14 +561,30 @@ export function Remit() {
           </div>
         </div>
         
-        {/* Scan and Upload buttons */}
+        {/* Scan, Upload, and Add Customer buttons */}
         {activeTab === 'create' && (
           <div className="flex gap-3">
-            <Button onClick={handleScan} className="bg-blue-600 hover:bg-blue-700">
+            <Button 
+              onClick={() => setShowCustomerDialog(true)} 
+              className="bg-green-600 hover:bg-green-700"
+              title="Add New Customer"
+            >
+              <Users className="w-4 h-4 mr-2" />
+              Add Customer
+            </Button>
+            <Button 
+              onClick={handleScan} 
+              className="bg-blue-600 hover:bg-blue-700"
+              title="Scan IC/Document"
+            >
               <ScanLine className="w-4 h-4 mr-2" />
               Scan
             </Button>
-            <Button onClick={handleUpload} className="bg-blue-600 hover:bg-blue-700">
+            <Button 
+              onClick={handleUpload} 
+              className="bg-blue-600 hover:bg-blue-700"
+              title="Upload IC/KYC Documents"
+            >
               <Upload className="w-4 h-4 mr-2" />
               Upload
             </Button>
@@ -311,9 +594,16 @@ export function Remit() {
 
       {/* Listing Tab */}
       {activeTab === 'listing' && (
-        <>
-          {/* Search Filters */}
-          <Card className="p-6 mb-6">
+        <Tabs value={listingSubTab} onValueChange={(value: any) => setListingSubTab(value)} className="w-full">
+          <TabsList className="grid w-fit grid-cols-2 mb-6">
+            <TabsTrigger value="unpost">To Post</TabsTrigger>
+            <TabsTrigger value="post">Posted</TabsTrigger>
+          </TabsList>
+
+          {/* Unpost (Remit) Tab Content */}
+          <TabsContent value="unpost" className="mt-0">
+            {/* Search Filters */}
+            <Card className="p-6 mb-6">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
               {/* Row 1 */}
               <div>
@@ -466,9 +756,14 @@ export function Remit() {
               </div>
               
               <div className="flex gap-3">
-                <Button className="bg-blue-600 hover:bg-blue-700">
-                  Convert Post
-                </Button>
+                {selectedUnpostTransactions.length > 0 && (
+                  <Button 
+                    onClick={handleConvertPost}
+                    className="bg-green-600 hover:bg-green-700"
+                  >
+                    Convert Post ({selectedUnpostTransactions.length})
+                  </Button>
+                )}
                 <Button className="bg-blue-600 hover:bg-blue-700">
                   <Search className="w-4 h-4 mr-2" />
                   Search
@@ -520,6 +815,12 @@ export function Remit() {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-10">
+                    <Checkbox 
+                      checked={selectedUnpostTransactions.length === transactions.length && transactions.length > 0}
+                      onCheckedChange={handleSelectAllUnpost}
+                    />
+                  </TableHead>
                   <TableHead>Post</TableHead>
                   <TableHead>Tran Date</TableHead>
                   <TableHead>Receipt No</TableHead>
@@ -536,6 +837,12 @@ export function Remit() {
               <TableBody>
                 {transactions.map((transaction) => (
                   <TableRow key={transaction.id}>
+                    <TableCell>
+                      <Checkbox 
+                        checked={selectedUnpostTransactions.includes(transaction.id)}
+                        onCheckedChange={() => handleSelectUnpostTransaction(transaction.id)}
+                      />
+                    </TableCell>
                     <TableCell>
                       <Button variant="link" className="h-auto p-0 text-sm text-blue-600">
                         {transaction.post}
@@ -594,16 +901,36 @@ export function Remit() {
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-2">
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-8 w-8"
+                          title="View Receipt"
+                        >
                           <FileText className="w-4 h-4 text-red-600" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-8 w-8"
+                          title="View Document"
+                        >
                           <div className="text-blue-600">📄</div>
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-8 w-8"
+                          title="Take Photo"
+                        >
                           <Camera className="w-4 h-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-8 w-8"
+                          title="Upload File"
+                        >
                           <FileUp className="w-4 h-4" />
                         </Button>
                       </div>
@@ -613,7 +940,13 @@ export function Remit() {
               </TableBody>
             </Table>
           </Card>
-        </>
+          </TabsContent>
+
+          {/* Post (Remittance) Tab Content */}
+          <TabsContent value="post" className="mt-0">
+            <TransactionListing />
+          </TabsContent>
+        </Tabs>
       )}
 
       {/* Create Tab */}
@@ -690,7 +1023,12 @@ export function Remit() {
                   onChange={(e) => handleInputChange('customerCode', e.target.value)}
                   className="flex-1"
                 />
-                <Button variant="outline" size="icon" className="shrink-0">
+                <Button 
+                  variant="outline" 
+                  size="icon" 
+                  className="shrink-0"
+                  title="Customer Information"
+                >
                   <CreditCard className="w-4 h-4" />
                 </Button>
               </div>
@@ -717,8 +1055,22 @@ export function Remit() {
                   placeholder="ENTER P.NO / NRIC"
                   className="flex-1"
                 />
-                <Button variant="outline" size="icon" className="shrink-0">
+                <Button 
+                  variant="outline" 
+                  size="icon" 
+                  className="shrink-0"
+                  title="View Transaction History"
+                >
                   <FileText className="w-4 h-4" />
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="icon" 
+                  className="shrink-0"
+                  onClick={() => setShowDocumentDialog(true)}
+                  title="View/Upload Documents"
+                >
+                  <IdCard className="w-4 h-4" />
                 </Button>
               </div>
             </div>
@@ -747,11 +1099,14 @@ export function Remit() {
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring mt-1"
                 >
                   <option value="">Select Nationality</option>
-                  <option value="pakistani">Pakistani</option>
-                  <option value="indian">Indian</option>
-                  <option value="american">American</option>
-                  <option value="british">British</option>
-                  <option value="canadian">Canadian</option>
+                  {countriesData
+                    .filter(country => country.status === 'Active')
+                    .map(country => (
+                      <option key={country.id} value={country.name.toLowerCase()}>
+                        {country.name}
+                      </option>
+                    ))
+                  }
                 </select>
               </div>
             </div>
@@ -821,12 +1176,14 @@ export function Remit() {
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring mt-1"
               >
                 <option value="">Select Country</option>
-                <option value="pakistan">Pakistan</option>
-                <option value="india">India</option>
-                <option value="usa">United States</option>
-                <option value="uk">United Kingdom</option>
-                <option value="uae">UAE</option>
-                <option value="saudi_arabia">Saudi Arabia</option>
+                {countriesData
+                  .filter(country => country.status === 'Active')
+                  .map(country => (
+                    <option key={country.id} value={country.name.toLowerCase()}>
+                      {country.name}
+                    </option>
+                  ))
+                }
               </select>
             </div>
 
@@ -963,9 +1320,24 @@ export function Remit() {
                     Beneficiary Screening
                   </Label>
                 </div>
-                <Button variant="default" size="sm" className="bg-blue-600 hover:bg-blue-700">
-                  CORPORATE
-                </Button>
+                <div className="flex gap-2">
+                  <Button 
+                    variant={beneficiaryType === 'individual' ? 'default' : 'outline'} 
+                    size="sm" 
+                    className={beneficiaryType === 'individual' ? 'bg-blue-600 hover:bg-blue-700' : ''}
+                    onClick={() => setBeneficiaryType('individual')}
+                  >
+                    INDIVIDUAL
+                  </Button>
+                  <Button 
+                    variant={beneficiaryType === 'corporate' ? 'default' : 'outline'} 
+                    size="sm" 
+                    className={beneficiaryType === 'corporate' ? 'bg-blue-600 hover:bg-blue-700' : ''}
+                    onClick={() => setBeneficiaryType('corporate')}
+                  >
+                    CORPORATE
+                  </Button>
+                </div>
               </div>
 
               {/* Name with Icons */}
@@ -979,16 +1351,33 @@ export function Remit() {
                     placeholder="ENTER NAME"
                     className="flex-1"
                   />
-                  <Button variant="outline" size="icon">
+                  <Button 
+                    variant="outline" 
+                    size="icon"
+                    title="Beneficiary History"
+                    onClick={() => setShowBeneficiaryHistoryDialog(true)}
+                  >
                     <CreditCard className="w-4 h-4" />
                   </Button>
-                  <Button variant="outline" size="icon">
+                  <Button 
+                    variant="outline" 
+                    size="icon"
+                    title="View/Upload ID"
+                  >
                     <IdCard className="w-4 h-4" />
                   </Button>
-                  <Button variant="outline" size="icon">
+                  <Button 
+                    variant="outline" 
+                    size="icon"
+                    title="View Transaction History"
+                  >
                     <FileText className="w-4 h-4" />
                   </Button>
-                  <Button variant="outline" size="icon">
+                  <Button 
+                    variant="outline" 
+                    size="icon"
+                    title="Biometric Verification"
+                  >
                     <Fingerprint className="w-4 h-4" />
                   </Button>
                 </div>
@@ -1173,13 +1562,25 @@ export function Remit() {
                   </Label>
                 </div>
                 <div className="flex gap-2">
-                  <Button variant="outline" size="icon">
+                  <Button 
+                    variant="outline" 
+                    size="icon"
+                    title="Select Customer"
+                  >
                     <Users className="w-4 h-4" />
                   </Button>
-                  <Button variant="outline" size="icon">
+                  <Button 
+                    variant="outline" 
+                    size="icon"
+                    title="View/Upload ID"
+                  >
                     <IdCard className="w-4 h-4" />
                   </Button>
-                  <Button variant="outline" size="icon">
+                  <Button 
+                    variant="outline" 
+                    size="icon"
+                    title="Biometric Verification"
+                  >
                     <Fingerprint className="w-4 h-4" />
                   </Button>
                 </div>
@@ -1257,6 +1658,254 @@ export function Remit() {
                   Remaining characters: {150 - formData.transactionRemarks.length}
                 </p>
               </div>
+            </Card>
+
+            {/* Rebate Section */}
+            <Card className={`p-6 ${rebateToUpline === 'Yes' && rebateRecipients.length > 0 ? 'border-blue-500 border-2' : ''}`}>
+              <div className="flex items-center justify-between mb-4 pb-2 border-b">
+                <h3 className="text-sidebar-foreground">Rebate</h3>
+                {rebateToUpline === 'Yes' && rebateRecipients.length > 0 && (
+                  <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200">
+                    {rebateRecipients.length} Recipient{rebateRecipients.length > 1 ? 's' : ''} Configured
+                  </Badge>
+                )}
+              </div>
+              
+              {/* Rebate to Upline */}
+              <div className="mb-4">
+                <Label htmlFor="rebateToUpline" className="text-sm mb-2 block">Rebate to Upline</Label>
+                <select
+                  id="rebateToUpline"
+                  value={rebateToUpline}
+                  onChange={(e) => setRebateToUpline(e.target.value)}
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                >
+                  <option value="No">No</option>
+                  <option value="Yes">Yes</option>
+                </select>
+              </div>
+
+              {/* Rebate Type - Only show if Yes is selected */}
+              {rebateToUpline === 'Yes' && (
+                <div className="mb-4">
+                  <Label htmlFor="rebateType" className="text-sm mb-2 block">Rebate Type</Label>
+                  <select
+                    id="rebateType"
+                    value={rebateType}
+                    onChange={(e) => {
+                      setRebateType(e.target.value);
+                      // Reset recipients when changing rebate type
+                      if (e.target.value && rebateRecipients.length === 0) {
+                        setRebateRecipients([{
+                          id: Date.now().toString(),
+                          rebateTo: '',
+                          sharesAmount: '',
+                          shareType: 'amount',
+                          currency: ''
+                        }]);
+                      }
+                    }}
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                  >
+                    <option value="">- Select Rebate Type -</option>
+                    <option value="point_margin">Point & Margin (in %)</option>
+                    <option value="fixed_amount">Fixed Amount (per transaction)</option>
+                  </select>
+                </div>
+              )}
+
+              {/* Rebate Recipients - Only show if rebate type is selected */}
+              {rebateToUpline === 'Yes' && rebateType && (
+                <div className="space-y-4">
+                  {rebateRecipients.map((recipient, index) => (
+                    <div key={recipient.id} className="border rounded-lg p-4 bg-gray-50">
+                      <div className="flex items-center justify-between mb-3">
+                        <h4 className="text-sm">Rebate Recipient</h4>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                          onClick={() => {
+                            setRebateRecipients(prev => prev.filter(r => r.id !== recipient.id));
+                          }}
+                          title="Remove Recipient"
+                        >
+                          <X className="w-4 h-4" />
+                        </Button>
+                      </div>
+                      
+                      <div className="space-y-3">
+                        {/* Rebate To - Searchable Customer Dropdown */}
+                        <div>
+                          <Label htmlFor={`rebateTo-${recipient.id}`} className="text-sm mb-2 block">Rebate To</Label>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button
+                                variant="outline"
+                                role="combobox"
+                                className="w-full justify-between"
+                              >
+                                {recipient.rebateTo
+                                  ? allCustomers.find((customer) => customer.id === recipient.rebateTo)?.name
+                                  : "- Search Customer -"}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-full p-0" align="start">
+                              <Command>
+                                <CommandInput placeholder="Search customer..." />
+                                <CommandList>
+                                  <CommandEmpty>No customer found.</CommandEmpty>
+                                  <CommandGroup heading="Cash Customers">
+                                    {allCustomers
+                                      .filter(customer => customer.type === 'Cash')
+                                      .map((customer) => (
+                                        <CommandItem
+                                          key={customer.id}
+                                          value={customer.name}
+                                          onSelect={() => {
+                                            setRebateRecipients(prev => prev.map(r => 
+                                              r.id === recipient.id ? { ...r, rebateTo: customer.id } : r
+                                            ));
+                                          }}
+                                        >
+                                          <Check
+                                            className={
+                                              recipient.rebateTo === customer.id
+                                                ? "mr-2 h-4 w-4 opacity-100"
+                                                : "mr-2 h-4 w-4 opacity-0"
+                                            }
+                                          />
+                                          <div className="flex flex-col">
+                                            <span>{customer.name}</span>
+                                            <span className="text-xs text-muted-foreground">{customer.id}</span>
+                                          </div>
+                                        </CommandItem>
+                                      ))}
+                                  </CommandGroup>
+                                  <CommandGroup heading="Corporate Customers">
+                                    {allCustomers
+                                      .filter(customer => customer.type === 'Corporate')
+                                      .map((customer) => (
+                                        <CommandItem
+                                          key={customer.id}
+                                          value={customer.name}
+                                          onSelect={() => {
+                                            setRebateRecipients(prev => prev.map(r => 
+                                              r.id === recipient.id ? { ...r, rebateTo: customer.id } : r
+                                            ));
+                                          }}
+                                        >
+                                          <Check
+                                            className={
+                                              recipient.rebateTo === customer.id
+                                                ? "mr-2 h-4 w-4 opacity-100"
+                                                : "mr-2 h-4 w-4 opacity-0"
+                                            }
+                                          />
+                                          <div className="flex flex-col">
+                                            <span>{customer.name}</span>
+                                            <span className="text-xs text-muted-foreground">{customer.id}</span>
+                                          </div>
+                                        </CommandItem>
+                                      ))}
+                                  </CommandGroup>
+                                </CommandList>
+                              </Command>
+                            </PopoverContent>
+                          </Popover>
+                        </div>
+
+                        {/* Recipient Shares Amount/% or Fixed Amount based on rebate type */}
+                        <div>
+                          <div className="flex items-center justify-between mb-2">
+                            <Label htmlFor={`sharesAmount-${recipient.id}`} className="text-sm">
+                              {rebateType === 'fixed_amount' 
+                                ? 'Fixed Amount' 
+                                : 'Recipient Shares Amount/%'}
+                            </Label>
+                            {/* Toggle for Point & Margin only */}
+                            {rebateType === 'point_margin' && (
+                              <div className="flex items-center gap-2 bg-white border rounded-md p-1">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setRebateRecipients(prev => prev.map(r => 
+                                      r.id === recipient.id ? { ...r, shareType: 'amount' } : r
+                                    ));
+                                  }}
+                                  className={`px-3 py-1 text-xs rounded transition-colors ${
+                                    recipient.shareType === 'amount'
+                                      ? 'bg-blue-600 text-white'
+                                      : 'text-gray-600 hover:bg-gray-100'
+                                  }`}
+                                >
+                                  Amount
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setRebateRecipients(prev => prev.map(r => 
+                                      r.id === recipient.id ? { ...r, shareType: 'percentage' } : r
+                                    ));
+                                  }}
+                                  className={`px-3 py-1 text-xs rounded transition-colors ${
+                                    recipient.shareType === 'percentage'
+                                      ? 'bg-blue-600 text-white'
+                                      : 'text-gray-600 hover:bg-gray-100'
+                                  }`}
+                                >
+                                  %
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                          <Input
+                            id={`sharesAmount-${recipient.id}`}
+                            value={recipient.sharesAmount}
+                            onChange={(e) => {
+                              setRebateRecipients(prev => prev.map(r => 
+                                r.id === recipient.id ? { ...r, sharesAmount: e.target.value } : r
+                              ));
+                            }}
+                            placeholder={
+                              rebateType === 'fixed_amount'
+                                ? 'Enter fixed amount'
+                                : recipient.shareType === 'percentage'
+                                  ? 'Enter percentage'
+                                  : 'Enter amount'
+                            }
+                            type="text"
+                          />
+                        </div>
+
+                        {/* Recipient Currency */}
+                        <div>
+                          <Label htmlFor={`currency-${recipient.id}`} className="text-sm mb-2 block">Recipient Currency</Label>
+                          <select
+                            id={`currency-${recipient.id}`}
+                            value={recipient.currency}
+                            onChange={(e) => {
+                              setRebateRecipients(prev => prev.map(r => 
+                                r.id === recipient.id ? { ...r, currency: e.target.value } : r
+                              ));
+                            }}
+                            className="flex h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                          >
+                            <option value="">- Select Currency -</option>
+                            <option value="SGD">SGD - Singapore Dollar</option>
+                            <option value="USD">USD - US Dollar</option>
+                            <option value="EUR">EUR - Euro</option>
+                            <option value="GBP">GBP - British Pound</option>
+                            <option value="MYR">MYR - Malaysian Ringgit</option>
+                            <option value="IDR">IDR - Indonesian Rupiah</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </Card>
 
             {/* Transaction Details */}
@@ -1534,13 +2183,25 @@ export function Remit() {
 
           {/* Agent Details Action Buttons */}
           <div className="flex justify-end gap-3 mb-6">
-            <Button type="button" className="bg-blue-500 hover:bg-blue-600">
+            <Button 
+              type="button" 
+              className="bg-blue-500 hover:bg-blue-600"
+              title="Update Agent Details"
+            >
               Update
             </Button>
-            <Button type="button" className="bg-blue-500 hover:bg-blue-600">
+            <Button 
+              type="button" 
+              className="bg-blue-500 hover:bg-blue-600"
+              title="Save Agent Details"
+            >
               Save
             </Button>
-            <Button type="button" className="bg-blue-500 hover:bg-blue-600">
+            <Button 
+              type="button" 
+              className="bg-blue-500 hover:bg-blue-600"
+              title="Clear Agent Details"
+            >
               Clear
             </Button>
           </div>
@@ -1548,13 +2209,25 @@ export function Remit() {
 
         {/* Action Buttons */}
         <div className="flex justify-end gap-3 mt-6 pt-6 border-t">
-          <Button type="button" variant="outline">
+          <Button 
+            type="button" 
+            variant="outline"
+            title="Cancel Transaction"
+          >
             Cancel
           </Button>
-          <Button type="button" variant="outline">
+          <Button 
+            type="button" 
+            variant="outline"
+            title="Reset Form"
+          >
             Reset
           </Button>
-          <Button type="button" onClick={handleSaveTransaction}>
+          <Button 
+            type="button" 
+            onClick={handleSaveTransaction}
+            title="Save Transaction"
+          >
             Save Transaction
           </Button>
         </div>
@@ -1621,6 +2294,7 @@ export function Remit() {
                         // link.click();
                         console.log('Downloading template for:', receiverType);
                       }}
+                      title="Download Excel Template"
                     >
                       <Download className="w-4 h-4" />
                       Download Template
@@ -1697,6 +2371,7 @@ export function Remit() {
                           };
                           input.click();
                         }}
+                        title="Choose Excel File"
                       >
                         <FileUp className="w-4 h-4 mr-2" />
                         Choose File
@@ -1721,6 +2396,7 @@ export function Remit() {
                         size="sm"
                         onClick={() => setMassCreateFile(null)}
                         className="border-blue-600 text-blue-600 hover:bg-blue-50"
+                        title="Remove Selected File"
                       >
                         <X className="w-4 h-4 mr-2" />
                         Remove File
@@ -1754,6 +2430,7 @@ export function Remit() {
                     alert(`Processing ${massCreateFile.name} for bulk customer creation`);
                   }
                 }}
+                title="Process Bulk Upload"
               >
                 Process Upload
                 <ArrowRight className="w-4 h-4" />
@@ -1959,6 +2636,476 @@ export function Remit() {
             <Button onClick={handleConfirmData} className="bg-green-600 hover:bg-green-700">
               <Check className="w-4 h-4 mr-2" />
               Confirm & Add to Create Form
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Document Viewer/Upload Modal */}
+      {showDocumentDialog && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          {/* Backdrop */}
+          <div 
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            onClick={() => setShowDocumentDialog(false)}
+          />
+          
+          {/* Modal Container */}
+          <div className="relative z-50 w-[90%] max-w-5xl bg-white rounded-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            {/* Header */}
+            <div className="flex items-center justify-between p-6 border-b">
+              <h2 className="text-sidebar-foreground">View IC</h2>
+              <button
+                onClick={() => setShowDocumentDialog(false)}
+                className="p-2 rounded-full hover:bg-gray-100 transition-colors"
+                aria-label="Close"
+              >
+                <X className="w-5 h-5 text-gray-600" />
+              </button>
+            </div>
+            
+            {/* Content - Scrollable */}
+            <div className="flex-1 overflow-y-auto p-6">
+              <div className="grid grid-cols-3 gap-6">
+                {/* NRIC Front */}
+                <div className="space-y-2">
+                  <Label className="text-sm text-gray-600">Nric front :</Label>
+                  <div className="relative aspect-square bg-gray-100 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden group">
+                    {uploadedDocuments.nricFront ? (
+                      <img src={uploadedDocuments.nricFront} alt="NRIC Front" className="w-full h-full object-cover" />
+                    ) : (
+                      <UserCircle2 className="w-20 h-20 text-gray-400" />
+                    )}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const reader = new FileReader();
+                          reader.onloadend = () => {
+                            setUploadedDocuments(prev => ({ ...prev, nricFront: reader.result as string }));
+                          };
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                    />
+                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-all flex items-center justify-center">
+                      <Upload className="w-8 h-8 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* NRIC Back */}
+                <div className="space-y-2">
+                  <Label className="text-sm text-gray-600">Nric back :</Label>
+                  <div className="relative aspect-square bg-gray-100 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden group">
+                    {uploadedDocuments.nricBack ? (
+                      <img src={uploadedDocuments.nricBack} alt="NRIC Back" className="w-full h-full object-cover" />
+                    ) : (
+                      <UserCircle2 className="w-20 h-20 text-gray-400" />
+                    )}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const reader = new FileReader();
+                          reader.onloadend = () => {
+                            setUploadedDocuments(prev => ({ ...prev, nricBack: reader.result as string }));
+                          };
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                    />
+                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-all flex items-center justify-center">
+                      <Upload className="w-8 h-8 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Customer Face */}
+                <div className="space-y-2">
+                  <Label className="text-sm text-gray-600">Customer face :</Label>
+                  <div className="relative aspect-square bg-gray-100 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden group">
+                    {uploadedDocuments.customerFace ? (
+                      <img src={uploadedDocuments.customerFace} alt="Customer Face" className="w-full h-full object-cover" />
+                    ) : (
+                      <UserCircle2 className="w-20 h-20 text-gray-400" />
+                    )}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const reader = new FileReader();
+                          reader.onloadend = () => {
+                            setUploadedDocuments(prev => ({ ...prev, customerFace: reader.result as string }));
+                          };
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                    />
+                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-all flex items-center justify-center">
+                      <Upload className="w-8 h-8 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Address Proof */}
+                <div className="space-y-2">
+                  <Label className="text-sm text-gray-600 uppercase">ADDRESSPROOF DOC:</Label>
+                  <div className="relative aspect-square bg-gray-100 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden group">
+                    {uploadedDocuments.addressProof ? (
+                      <img src={uploadedDocuments.addressProof} alt="Address Proof" className="w-full h-full object-cover" />
+                    ) : (
+                      <UserCircle2 className="w-20 h-20 text-gray-400" />
+                    )}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const reader = new FileReader();
+                          reader.onloadend = () => {
+                            setUploadedDocuments(prev => ({ ...prev, addressProof: reader.result as string }));
+                          };
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                    />
+                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-all flex items-center justify-center">
+                      <Upload className="w-8 h-8 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* MOM Doc */}
+                <div className="space-y-2">
+                  <Label className="text-sm text-gray-600 uppercase">MOM DOC:</Label>
+                  <div className="relative aspect-square bg-gray-100 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden group">
+                    {uploadedDocuments.momDoc ? (
+                      <img src={uploadedDocuments.momDoc} alt="MOM Document" className="w-full h-full object-cover" />
+                    ) : (
+                      <UserCircle2 className="w-20 h-20 text-gray-400" />
+                    )}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const reader = new FileReader();
+                          reader.onloadend = () => {
+                            setUploadedDocuments(prev => ({ ...prev, momDoc: reader.result as string }));
+                          };
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                    />
+                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-all flex items-center justify-center">
+                      <Upload className="w-8 h-8 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Additional Doc */}
+                <div className="space-y-2">
+                  <Label className="text-sm text-gray-600 uppercase">ADDITIONAL DOC:</Label>
+                  <div className="relative aspect-square bg-gray-100 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden group">
+                    {uploadedDocuments.additionalDoc ? (
+                      <img src={uploadedDocuments.additionalDoc} alt="Additional Document" className="w-full h-full object-cover" />
+                    ) : (
+                      <UserCircle2 className="w-20 h-20 text-gray-400" />
+                    )}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const reader = new FileReader();
+                          reader.onloadend = () => {
+                            setUploadedDocuments(prev => ({ ...prev, additionalDoc: reader.result as string }));
+                          };
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                    />
+                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-all flex items-center justify-center">
+                      <Upload className="w-8 h-8 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="flex items-center justify-end gap-3 p-6 border-t bg-gray-50">
+              <Button 
+                variant="outline"
+                onClick={() => setShowDocumentDialog(false)}
+              >
+                Cancel
+              </Button>
+              <Button 
+                className="bg-blue-600 hover:bg-blue-700"
+                onClick={() => {
+                  // Save documents logic here
+                  setShowDocumentDialog(false);
+                }}
+              >
+                Save Documents
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Customer Large Centered Modal */}
+      {showCustomerDialog && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          {/* Backdrop */}
+          <div 
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            onClick={() => setShowCustomerDialog(false)}
+          />
+          
+          {/* Modal Container - 80% width and height, centered */}
+          <div className="relative z-50 w-[80%] h-[80%] bg-white rounded-lg shadow-2xl overflow-hidden flex flex-col">
+            {/* Close Button */}
+            <button
+              onClick={() => setShowCustomerDialog(false)}
+              className="absolute top-4 right-4 z-50 p-2 rounded-full bg-white shadow-lg hover:bg-gray-100 transition-colors border border-gray-200"
+              aria-label="Close"
+            >
+              <X className="w-6 h-6 text-gray-600" />
+            </button>
+            
+            {/* Content - Scrollable */}
+            <div className="flex-1 overflow-y-auto p-8">
+              <CashCustomer 
+                initialView="form" 
+                onClose={() => setShowCustomerDialog(false)}
+                onScan={handleScan}
+                onUpload={handleUpload}
+                scannedData={scannedData}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Assign Agent Dialog */}
+      <Dialog open={showAssignAgentDialog} onOpenChange={setShowAssignAgentDialog}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl">Assign Agent</DialogTitle>
+            <DialogDescription>
+              Assign agent details to convert {selectedUnpostTransactions.length} transaction(s) to Posted
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-6 py-4">
+            {/* Selected Transactions Summary */}
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <div className="flex items-center gap-2 text-sm text-blue-900">
+                <FileText className="w-4 h-4" />
+                <span className="font-medium">
+                  {selectedUnpostTransactions.length} Transaction{selectedUnpostTransactions.length !== 1 ? 's' : ''} Selected
+                </span>
+              </div>
+            </div>
+
+            {/* Agent Details Form */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="assignAgentCode" className="text-sm font-medium">
+                  Agent/Code <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="assignAgentCode"
+                  placeholder="Enter agent code"
+                  value={assignAgentData.agentCode}
+                  onChange={(e) => setAssignAgentData(prev => ({ ...prev, agentCode: e.target.value }))}
+                  className="h-10"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="assignCurrency" className="text-sm font-medium">
+                  Currency <span className="text-red-500">*</span>
+                </Label>
+                <select
+                  id="assignCurrency"
+                  value={assignAgentData.currency}
+                  onChange={(e) => setAssignAgentData(prev => ({ ...prev, currency: e.target.value }))}
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <option value="">Select currency</option>
+                  <option value="SGD">SGD - Singapore Dollar</option>
+                  <option value="USD">USD - US Dollar</option>
+                  <option value="EUR">EUR - Euro</option>
+                  <option value="GBP">GBP - British Pound</option>
+                  <option value="JPY">JPY - Japanese Yen</option>
+                  <option value="MYR">MYR - Malaysian Ringgit</option>
+                  <option value="IDR">IDR - Indonesian Rupiah</option>
+                  <option value="PHP">PHP - Philippine Peso</option>
+                  <option value="THB">THB - Thai Baht</option>
+                  <option value="INR">INR - Indian Rupee</option>
+                  <option value="CNY">CNY - Chinese Yuan</option>
+                </select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="assignRates" className="text-sm font-medium">
+                  Rates <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="assignRates"
+                  type="number"
+                  step="0.0001"
+                  placeholder="0.0000"
+                  value={assignAgentData.rates}
+                  onChange={(e) => setAssignAgentData(prev => ({ ...prev, rates: e.target.value }))}
+                  className="h-10"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="assignComm" className="text-sm font-medium">
+                  Comm <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="assignComm"
+                  type="number"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={assignAgentData.comm}
+                  onChange={(e) => setAssignAgentData(prev => ({ ...prev, comm: e.target.value }))}
+                  className="h-10"
+                />
+              </div>
+            </div>
+
+            {/* Info Message */}
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+              <p className="text-sm text-amber-900">
+                <span className="font-medium">Note:</span> These agent details will be applied to all selected transactions before converting them to Posted status.
+              </p>
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowAssignAgentDialog(false);
+                setAssignAgentData({
+                  agentCode: '',
+                  currency: '',
+                  rates: '',
+                  comm: ''
+                });
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleConfirmAssignAgent}
+              className="bg-green-600 hover:bg-green-700"
+              disabled={!assignAgentData.agentCode || !assignAgentData.currency || !assignAgentData.rates || !assignAgentData.comm}
+            >
+              <Check className="w-4 h-4 mr-2" />
+              Confirm Post
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Beneficiary History Dialog */}
+      <Dialog open={showBeneficiaryHistoryDialog} onOpenChange={setShowBeneficiaryHistoryDialog}>
+        <DialogContent className="max-w-5xl max-h-[85vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle>Beneficiary History</DialogTitle>
+            <DialogDescription>
+              Select a previously used beneficiary to auto-fill the form
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="flex-1 overflow-y-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Bank Name</TableHead>
+                  <TableHead>Account No</TableHead>
+                  <TableHead>Country</TableHead>
+                  <TableHead>Swift Code</TableHead>
+                  <TableHead>Last Used</TableHead>
+                  <TableHead className="text-center">Times Used</TableHead>
+                  <TableHead className="text-center">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {beneficiaryHistory.map((beneficiary) => (
+                  <TableRow key={beneficiary.id} className="hover:bg-gray-50">
+                    <TableCell>{beneficiary.name}</TableCell>
+                    <TableCell>{beneficiary.bankName}</TableCell>
+                    <TableCell className="font-mono text-sm">{beneficiary.accountNo}</TableCell>
+                    <TableCell>{beneficiary.country}</TableCell>
+                    <TableCell className="font-mono text-sm">{beneficiary.swiftCode}</TableCell>
+                    <TableCell>{beneficiary.lastUsed}</TableCell>
+                    <TableCell className="text-center">
+                      <Badge variant="secondary">{beneficiary.timesUsed}</Badge>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Button
+                        size="sm"
+                        className="bg-blue-600 hover:bg-blue-700"
+                        onClick={() => {
+                          // Auto-fill beneficiary information
+                          handleInputChange('beneficiaryName', beneficiary.name);
+                          handleInputChange('beneficiaryTelephone', beneficiary.telephone);
+                          handleInputChange('beneficiaryAddress', beneficiary.address);
+                          handleInputChange('beneficiaryRelation', beneficiary.relation.toLowerCase());
+                          handleInputChange('beneficiaryCountry', beneficiary.country);
+                          handleInputChange('swiftCode', beneficiary.swiftCode);
+                          handleInputChange('bankName', beneficiary.bankName);
+                          handleInputChange('beneficiaryAccountNo', beneficiary.accountNo);
+                          setShowBeneficiaryHistoryDialog(false);
+                        }}
+                      >
+                        <Check className="w-4 h-4 mr-1" />
+                        Select
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+
+            {beneficiaryHistory.length === 0 && (
+              <div className="text-center py-12">
+                <Users className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                <p className="text-muted-foreground">No beneficiary history found for this customer</p>
+                <p className="text-sm text-muted-foreground mt-2">Beneficiaries will appear here after completing transactions</p>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowBeneficiaryHistoryDialog(false)}>
+              Close
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -47,9 +47,9 @@ export function SequenceGenerator() {
   return (
     <div className="p-6">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="mb-6">
         <div>
-          <h1>Sequence Generator</h1>
+          <h1 className="mb-1">Sequence Generator</h1>
           <p className="text-muted-foreground">Create automated multi-channel collection sequences</p>
         </div>
         <div className="flex gap-2">

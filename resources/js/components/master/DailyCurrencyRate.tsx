@@ -144,8 +144,8 @@ export function DailyCurrencyRate() {
         {/* Header Section */}
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-sidebar-foreground mb-2">Daily Currency Rate</h1>
-            <p className="text-sm text-muted-foreground">
+            <h1 className="mb-1">Daily Currency Rate</h1>
+            <p className="text-muted-foreground">
               Manage and update exchange rates for all supported currencies
             </p>
           </div>

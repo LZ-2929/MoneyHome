@@ -94,8 +94,8 @@ export function ScreeningMaster() {
               <Shield className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-sidebar-foreground mb-1">Screening Master</h1>
-              <p className="text-sm text-muted-foreground">
+              <h1 className="mb-1">Screening Master</h1>
+              <p className="text-muted-foreground">
                 Configure system screening thresholds and automation settings
               </p>
             </div>
