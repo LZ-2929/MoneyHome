@@ -4,11 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { apiService } from '@/services/api'
-
-interface LoginProps {
-  onLogin: (username: string, userDetails: any) => void;
-}
+import { apiService } from '@/services/api';
 
 // System users - password is their phone number without spaces/special characters
 const systemUsers = [
@@ -69,37 +65,36 @@ const systemUsers = [
   },
 ];
 
-export default function LoginPage({ onLogin }: LoginProps) {
+export default function LoginPage({ onLogin }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setIsLoading(true);
     try {
-          const response = await apiService.post('/login', {
-              username: username,
-              password: password,
-          });
-          const result = response.data;
-          console.log('Login response:', response);
-          console.log('Login result:', result);
-          if (result.bearer_token) {
-              localStorage.setItem('auth_token', result.bearer_token);
-              window.location.href = '/dashboard';
-          } else {
-              setError(result.error || 'Login failed. Please check your credentials.');
-          }
-      } catch (err : any) {
-          setError(err.response?.data?.error || 'Network error. Please try again.');
-          console.error('Login error:', err);
-      } finally {
-        setIsLoading(false)
+      const response = await apiService.post('/login', {
+        username: username,
+        password: password,
+      });
+      const result = response.data;
+      console.log('Login response:', response);
+      console.log('Login result:', result);
+      if (result.bearer_token) {
+        localStorage.setItem('auth_token', result.bearer_token);
+        window.location.href = '/dashboard';
+      } else {
+        setError(result.error || 'Login failed. Please check your credentials.');
       }
+    } catch (err) {
+      setError(err.response?.data?.error || 'Network error. Please try again.');
+      console.error('Login error:', err);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleQuickLogin = () => {
@@ -108,7 +103,6 @@ export default function LoginPage({ onLogin }: LoginProps) {
     setError('');
     setIsLoading(true);
 
-    // Simulate a small delay for authentication
     setTimeout(() => {
       const user = systemUsers[0]; // Admin user
       setIsLoading(false);
