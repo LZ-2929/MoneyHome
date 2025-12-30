@@ -208,7 +208,7 @@ export default function LoginPage({ onLogin }) {
         {/* Additional Info */}
         <div className="mt-6 text-center">
           <p className="text-xs text-blue-100">
-            © 2024 Haratan Servicing Pte Ltd. All rights reserved.
+            © 2025 Haratan Servicing Pte Ltd. All rights reserved.
           </p>
         </div>
       </div>
