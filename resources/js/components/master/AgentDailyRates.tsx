@@ -22,7 +22,7 @@ import {
   TrendingUp,
   TrendingDown
 } from 'lucide-react';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 
 // Telegram SVG Icon
 const TelegramIcon = () => (
