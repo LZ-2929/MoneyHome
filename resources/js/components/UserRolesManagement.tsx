@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   Users, 
   Shield, 
@@ -58,8 +58,11 @@ import {
   AlertDialogTitle,
 } from './ui/alert-dialog';
 import { Checkbox } from './ui/checkbox';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import { Separator } from './ui/separator';
+import roleService from '@/services/roleServices';
+import permissionService from '@/services/permissionService';
+import { useFetch } from '@/hooks/useFetch';
 
 // Interfaces
 interface User {
@@ -93,6 +96,34 @@ interface UserGroup {
   isActive: boolean;
   createdBy: string;
   createdDate: string;
+}
+
+interface Role {
+  id: number;
+  name: string;
+  description: string;
+  users_count: number;
+  active: boolean;
+  permissions: number[];
+}
+
+interface Permission {
+  id: number;
+  name: string;
+}
+
+interface PermissionAction {
+  id: number;
+  action: string;
+}
+type PermissionList = Record<string, PermissionAction[]>;
+
+
+interface RoleFormInterface {
+  name: string;
+  description: string;
+  active: boolean;
+  permissions: number[];
 }
 
 // Mock Data
@@ -185,72 +216,6 @@ const mockUsers: User[] = [
   },
 ];
 
-const mockUserGroups: UserGroup[] = [
-  {
-    id: 1,
-    groupName: 'Administrator',
-    description: 'Full system access with all permissions',
-    permissions: defaultModules.map(module => ({
-      module: module.name,
-      view: true,
-      create: true,
-      edit: true,
-      delete: module.hasDelete ? true : undefined,
-    })),
-    userCount: 3,
-    isActive: true,
-    createdBy: 'System',
-    createdDate: '2024-01-15',
-  },
-  {
-    id: 2,
-    groupName: 'Manager',
-    description: 'Management level access with limited administrative rights',
-    permissions: defaultModules.map(module => ({
-      module: module.name,
-      view: true,
-      create: module.name !== 'User Management',
-      edit: module.name !== 'User Management',
-      delete: module.hasDelete && module.name !== 'User Management' ? true : undefined,
-    })),
-    userCount: 8,
-    isActive: true,
-    createdBy: 'Admin',
-    createdDate: '2024-02-10',
-  },
-  {
-    id: 3,
-    groupName: 'Operator',
-    description: 'Standard operational access for daily transactions',
-    permissions: defaultModules.map(module => ({
-      module: module.name,
-      view: !module.name.includes('Master') && !module.name.includes('User Management'),
-      create: module.name === 'Remittance' || module.name === 'Buy/Sell Currency',
-      edit: module.name === 'Remittance' || module.name === 'Buy/Sell Currency',
-      delete: false,
-    })),
-    userCount: 15,
-    isActive: true,
-    createdBy: 'Admin',
-    createdDate: '2024-02-15',
-  },
-  {
-    id: 4,
-    groupName: 'Viewer',
-    description: 'Read-only access to reports and data',
-    permissions: defaultModules.map(module => ({
-      module: module.name,
-      view: !module.name.includes('User Management'),
-      create: false,
-      edit: false,
-      delete: false,
-    })),
-    userCount: 5,
-    isActive: true,
-    createdBy: 'Admin',
-    createdDate: '2024-03-01',
-  },
-];
 
 export function UserRolesManagement() {
   const [activeTab, setActiveTab] = useState('users');
@@ -267,6 +232,11 @@ export function UserRolesManagement() {
   const [showResetPasswordDialog, setShowResetPasswordDialog] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [deletingUser, setDeletingUser] = useState<User | null>(null);
+  const [roleList, setRoleList] = useState<Role[] | []>([]);
+  const [permissionList, setPermissionList] = useState<Permission[] | []>([]);
+  const [groupPermission, setGroupPermission] = useState<PermissionList | []>([]);
+
+  const { data: roles, meta, loading, execute: executeRole, error } = useFetch(roleService.getAllRoles);
 
   // User form state
   const [userForm, setUserForm] = useState({
@@ -282,13 +252,13 @@ export function UserRolesManagement() {
   });
 
   // User Groups state
-  const [groups, setGroups] = useState<UserGroup[]>(mockUserGroups);
+  const [groups, setGroups] = useState<UserGroup[]>([]);
   const [groupSearch, setGroupSearch] = useState('');
   const [selectedGroup, setSelectedGroup] = useState<UserGroup | null>(null);
   const [showGroupDialog, setShowGroupDialog] = useState(false);
   const [showDeleteGroupDialog, setShowDeleteGroupDialog] = useState(false);
-  const [editingGroup, setEditingGroup] = useState<UserGroup | null>(null);
-  const [deletingGroup, setDeletingGroup] = useState<UserGroup | null>(null);
+  const [editingGroup, setEditingGroup] = useState<Role | null>(null);
+  const [deletingGroup, setDeletingGroup] = useState<Role | null>(null);
 
   // Group form state
   const [groupForm, setGroupForm] = useState({
@@ -302,6 +272,15 @@ export function UserRolesManagement() {
       delete: module.hasDelete ? false : undefined,
     })),
     isActive: true,
+  });
+
+
+  // Group form state
+  const [roleForm, setRoleForm] = useState<RoleFormInterface>({
+    name: '',
+    description: '',
+    active: true,
+    permissions: []
   });
 
   // User handlers
@@ -423,104 +402,111 @@ export function UserRolesManagement() {
   };
 
   // Group handlers
-  const handleAddGroup = () => {
+  const handleAddGroup = async () => {
     setEditingGroup(null);
-    setGroupForm({
-      groupName: '',
+    setShowGroupDialog(true);
+    setRoleForm({
+      name: '',
       description: '',
-      permissions: defaultModules.map(module => ({
-        module: module.name,
-        view: false,
-        create: false,
-        edit: false,
-        delete: module.hasDelete ? false : undefined,
-      })),
-      isActive: true,
+      active: true,
+      permissions: []
     });
+  };
+
+  const handleEditGroup = (role: Role) => {
+    setEditingGroup(role);
+    setRoleForm({
+      name: role.name,
+      description: role.description,
+      active: role.active,
+      permissions: role.permissions
+    });
+
     setShowGroupDialog(true);
   };
 
-  const handleEditGroup = (group: UserGroup) => {
-    setEditingGroup(group);
-    setGroupForm({
-      groupName: group.groupName,
-      description: group.description,
-      permissions: group.permissions,
-      isActive: group.isActive,
-    });
-    setShowGroupDialog(true);
-  };
-
-  const handleDeleteGroup = (group: UserGroup) => {
-    if (group.userCount > 0) {
-      toast.error(`Cannot delete group with ${group.userCount} assigned users`);
+  const handleDeleteGroup = (role: Role) => {
+    if (role.users_count > 0) {
+      toast.error(`Cannot delete group with ${role.users_count} assigned users`);
       return;
     }
-    setDeletingGroup(group);
+    setDeletingGroup(role);
     setShowDeleteGroupDialog(true);
   };
 
-  const confirmDeleteGroup = () => {
+  const confirmDeleteGroup = async () => {
     if (deletingGroup) {
-      setGroups(groups.filter(g => g.id !== deletingGroup.id));
-      toast.success(`Group "${deletingGroup.groupName}" deleted successfully`);
+      try {
+            await roleService.deleteRole(deletingGroup.id);
+        } catch (e) {
+            const message = e?.response?.data?.message || e?.message || 'Failed to update role';
+            toast.error(message);
+        } finally {
+            const roles = await executeRole();
+            setRoleList(roles.data ?? []);
+        }
+      toast.success(`Group "${deletingGroup.name}" deleted successfully`);
       setShowDeleteGroupDialog(false);
       setDeletingGroup(null);
     }
   };
 
-  const handleSaveGroup = () => {
-    if (!groupForm.groupName || !groupForm.description) {
+  const handleSaveGroup = async() => {
+    if (!roleForm.name || !roleForm.description) {
       toast.error('Please fill in all required fields');
       return;
     }
 
     if (editingGroup) {
-      setGroups(groups.map(g => g.id === editingGroup.id ? {
-        ...g,
-        groupName: groupForm.groupName,
-        description: groupForm.description,
-        permissions: groupForm.permissions,
-        isActive: groupForm.isActive,
-      } : g));
+      try {
+            const updated = await roleService.updateRole(editingGroup.id, {name: roleForm.name, description: roleForm.description, active: roleForm.active});
+            await roleService.assignPermissionsToRole(editingGroup.id, roleForm.permissions || []);
+        } catch (e) {
+            const message = e?.response?.data?.message || e?.message || 'Failed to update role';
+            toast.error(message);
+        } finally {
+            const roles = await executeRole();
+            setRoleList(roles.data ?? []);
+        }
       toast.success('User group updated successfully');
     } else {
-      const newGroup: UserGroup = {
-        id: Math.max(...groups.map(g => g.id)) + 1,
-        groupName: groupForm.groupName,
-        description: groupForm.description,
-        permissions: groupForm.permissions,
-        userCount: 0,
-        isActive: groupForm.isActive,
-        createdBy: 'Admin',
-        createdDate: new Date().toISOString().split('T')[0],
-      };
-      setGroups([...groups, newGroup]);
-      toast.success('User group created successfully');
+      try {
+            const created = await roleService.createRole({name: roleForm.name, description: roleForm.description, active: roleForm.active});
+            const data = created?.data ?? created ?? {};
+            const roleObj = data?.data ?? data;
+            const roleId = roleObj?.id;
+            if (roleId) {
+                await roleService.assignPermissionsToRole(roleId, roleForm.permissions);
+                toast.success('User group created successfully');
+            }
+        } catch (e) {
+            const message = e?.response?.data?.message || e?.message || 'Failed to create role';
+            toast.error(message);
+        } finally {
+          const roles = await executeRole();
+          setRoleList(roles.data ?? []);
+        }
     }
     setShowGroupDialog(false);
   };
 
-  const updatePermission = (moduleIndex: number, field: keyof Permission, value: boolean) => {
-    const newPermissions = [...groupForm.permissions];
-    newPermissions[moduleIndex] = { ...newPermissions[moduleIndex], [field]: value };
-    setGroupForm({ ...groupForm, permissions: newPermissions });
+  const updatePermission = (moduleIndex: number, value: boolean) => {
+     setRoleForm((prev) => {
+      const permissions = value
+        ? [...prev.permissions, moduleIndex] // add
+        : prev.permissions.filter((id) => id !== moduleIndex); // remove
+
+      return { ...prev, permissions };
+    });
   };
 
-  const selectAllPermissions = (field: keyof Permission) => {
-    const newPermissions = groupForm.permissions.map(p => ({
-      ...p,
-      [field]: p[field] !== undefined ? true : p[field]
-    }));
-    setGroupForm({ ...groupForm, permissions: newPermissions });
+  const selectAllViewPermissions = () => {
+    const viewIds = permissionList.filter(p => p.name.endsWith('.view')).map(p => p.id);
+    setRoleForm({ ...roleForm, permissions: viewIds });
   };
 
-  const deselectAllPermissions = (field: keyof Permission) => {
-    const newPermissions = groupForm.permissions.map(p => ({
-      ...p,
-      [field]: p[field] !== undefined ? false : p[field]
-    }));
-    setGroupForm({ ...groupForm, permissions: newPermissions });
+  const deselectAllPermissions = () => {
+    setRoleForm({ ...roleForm, permissions: [] });
   };
 
   // Filters
@@ -535,10 +521,44 @@ export function UserRolesManagement() {
     return matchesSearch && matchesGroup && matchesStatus;
   });
 
-  const filteredGroups = groups.filter(group =>
-    group.groupName.toLowerCase().includes(groupSearch.toLowerCase()) ||
-    group.description.toLowerCase().includes(groupSearch.toLowerCase())
-  );
+  
+  useEffect(() =>{
+    if(activeTab == 'groups') {
+      (async() => {
+        const roles = await executeRole(groupSearch == '' ? null : { name: groupSearch});
+        setRoleList(roles.data ?? []);
+
+        const ACTION_ORDER = ['view', 'create', 'edit', 'delete'];
+        const permissions = await permissionService.getAllPermissions();
+        setPermissionList(permissions.data ?? []);
+
+        const grouped = (permissions.data ?? []).reduce((acc: any, item: any) => {
+            const [module, action] = item.name.split('.');
+            const key = module.charAt(0).toUpperCase() + module.slice(1);
+
+            if (!acc[key]) {
+              acc[key] = [];
+            }
+
+            acc[key].push({
+              id: item.id,
+              action,
+            });
+
+            return acc;
+          }, {});
+
+        Object.keys(grouped).forEach(key => {
+          grouped[key].sort(
+            (a: any, b: any) =>
+              ACTION_ORDER.indexOf(a.action) - ACTION_ORDER.indexOf(b.action)
+          );
+        });
+
+        setGroupPermission(grouped ?? []);
+      })();
+    }
+  },[activeTab, groupSearch]);
 
   return (
     <div className="min-h-screen bg-background p-8">
@@ -723,20 +743,20 @@ export function UserRolesManagement() {
                     </tr>
                   </thead>
                   <tbody className="divide-y">
-                    {filteredGroups.map((group) => (
-                      <tr key={group.id} className="hover:bg-muted/30">
+                    {(roleList ?? []).map((role) => (
+                      <tr key={role.id} className="hover:bg-muted/30">
                         <td className="px-4 py-3 text-sm">
                           <div className="flex items-center gap-2">
                             <Shield className="h-4 w-4 text-cyan-600" />
-                            {group.groupName}
+                            {role.name}
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-sm text-muted-foreground">{group.description}</td>
+                        <td className="px-4 py-3 text-sm text-muted-foreground">{role.description ?? '-'}</td>
                         <td className="px-4 py-3 text-center">
-                          <Badge variant="outline">{group.userCount}</Badge>
+                          <Badge variant="outline">{role.users_count}</Badge>
                         </td>
-                        <td className="px-4 py-3 text-center">
-                          {group.isActive ? (
+                         <td className="px-4 py-3 text-center">
+                          {role.active ? (
                             <Badge className="bg-green-100 text-green-700 hover:bg-green-100">Active</Badge>
                           ) : (
                             <Badge className="bg-red-100 text-red-700 hover:bg-red-100">Inactive</Badge>
@@ -747,7 +767,7 @@ export function UserRolesManagement() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => handleEditGroup(group)}
+                              onClick={() => handleEditGroup(role)}
                               className="h-8 w-8 p-0"
                             >
                               <Edit className="h-4 w-4" />
@@ -755,9 +775,9 @@ export function UserRolesManagement() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => handleDeleteGroup(group)}
+                              onClick={() => handleDeleteGroup(role)}
                               className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
-                              disabled={group.userCount > 0}
+                              disabled={role.users_count > 0}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -771,7 +791,7 @@ export function UserRolesManagement() {
 
               {/* Footer */}
               <div className="p-4 border-t text-sm text-muted-foreground">
-                Showing {filteredGroups.length} of {groups.length} user groups
+                Showing {roleList.length} of {roleList.length} roles
               </div>
             </Card>
           </TabsContent>
@@ -1049,8 +1069,8 @@ export function UserRolesManagement() {
                   </Label>
                   <Input
                     id="groupName"
-                    value={groupForm.groupName}
-                    onChange={(e) => setGroupForm({ ...groupForm, groupName: e.target.value })}
+                    value={roleForm.name}
+                    onChange={(e) => setRoleForm({ ...roleForm, name: e.target.value })}
                     placeholder="e.g., Administrator, Manager"
                   />
                 </div>
@@ -1060,16 +1080,16 @@ export function UserRolesManagement() {
                   </Label>
                   <Input
                     id="description"
-                    value={groupForm.description}
-                    onChange={(e) => setGroupForm({ ...groupForm, description: e.target.value })}
+                    value={roleForm.description}
+                    onChange={(e) => setRoleForm({ ...roleForm, description: e.target.value })}
                     placeholder="Brief description of the role"
                   />
                 </div>
                 <div className="flex items-center gap-2">
                   <Switch
                     id="groupActive"
-                    checked={groupForm.isActive}
-                    onCheckedChange={(checked) => setGroupForm({ ...groupForm, isActive: checked })}
+                    checked={roleForm.active}
+                    onCheckedChange={(checked : boolean) => setRoleForm({ ...roleForm, active: checked })}
                   />
                   <Label htmlFor="groupActive">Active Group</Label>
                 </div>
@@ -1085,14 +1105,14 @@ export function UserRolesManagement() {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => selectAllPermissions('view')}
+                      onClick={() => selectAllViewPermissions()}
                     >
                       Select All View
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => deselectAllPermissions('view')}
+                      onClick={() => deselectAllPermissions()}
                     >
                       Clear All
                     </Button>
@@ -1111,37 +1131,45 @@ export function UserRolesManagement() {
                       </tr>
                     </thead>
                     <tbody className="divide-y">
-                      {groupForm.permissions.map((perm, index) => (
-                        <tr key={perm.module} className="hover:bg-muted/30">
-                          <td className="px-4 py-3">{perm.module}</td>
+                      {Object.keys(groupPermission).map((perm) => {
+                        let actions = groupPermission[perm as keyof typeof groupPermission] as PermissionAction[];
+                        return (
+                        <tr key={perm} className="hover:bg-muted/30">
+                          <td className="px-4 py-3">{perm}</td>
                           <td className="px-4 py-3 text-center">
-                            <Checkbox
-                              checked={perm.view}
-                              onCheckedChange={(checked) => updatePermission(index, 'view', checked as boolean)}
-                            />
-                          </td>
-                          <td className="px-4 py-3 text-center">
-                            <Checkbox
-                              checked={perm.create}
-                              onCheckedChange={(checked) => updatePermission(index, 'create', checked as boolean)}
-                            />
-                          </td>
-                          <td className="px-4 py-3 text-center">
-                            <Checkbox
-                              checked={perm.edit}
-                              onCheckedChange={(checked) => updatePermission(index, 'edit', checked as boolean)}
-                            />
-                          </td>
-                          <td className="px-4 py-3 text-center">
-                            {perm.delete !== undefined && (
+                            {actions[0] && (
                               <Checkbox
-                                checked={perm.delete}
-                                onCheckedChange={(checked) => updatePermission(index, 'delete', checked as boolean)}
+                                checked={roleForm.permissions.includes(actions[0].id)}
+                                onCheckedChange={(checked) => updatePermission(actions[0].id, checked as boolean)}
+                              />
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-center">
+                            {actions[1] && (
+                              <Checkbox
+                                checked={roleForm.permissions.includes(actions[1].id)}
+                                onCheckedChange={(checked) => updatePermission(actions[1].id, checked as boolean)}
+                              />
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-center">
+                            {actions[2] && (
+                              <Checkbox
+                                checked={roleForm.permissions.includes(actions[2].id)}
+                                onCheckedChange={(checked) => updatePermission(actions[2].id, checked as boolean)}
+                              />
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-center">
+                            {actions[3] && (
+                              <Checkbox
+                                checked={roleForm.permissions.includes(actions[3].id)}
+                                onCheckedChange={(checked) => updatePermission(actions[3].id, checked as boolean)}
                               />
                             )}
                           </td>
                         </tr>
-                      ))}
+                      )})}
                     </tbody>
                   </table>
                 </div>
@@ -1201,7 +1229,7 @@ export function UserRolesManagement() {
             <AlertDialogHeader>
               <AlertDialogTitle>Delete User Group</AlertDialogTitle>
               <AlertDialogDescription>
-                Are you sure you want to delete group "{deletingGroup?.groupName}"? This action cannot be undone.
+                Are you sure you want to delete group "{deletingGroup?.name}"? This action cannot be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
