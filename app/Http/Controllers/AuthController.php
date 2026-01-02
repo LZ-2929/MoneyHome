@@ -28,6 +28,10 @@ class AuthController extends Controller
         $token = $tokenResult->token;
         
         $token->save();
+
+        $user->last_login_at = Carbon::now();
+        $user->save();
+        
         return response()->json([
             'bearer_token' => $tokenResult->accessToken,
             'token_type' => 'Bearer',

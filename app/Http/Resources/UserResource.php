@@ -19,7 +19,19 @@ class UserResource extends JsonResource
             'username' => $this->username,
             'email' => $this->email,
             'created_at' => $this->created_at,
-            'updated_at' => $this->updated_at
+            'updated_at' => $this->updated_at,
+            'permissions' => $this->getPermissionNames() ?? [],
         ];
+    }
+
+    /**
+     * Get all permission names assigned to the user (via their roles).
+     */
+    protected function getPermissionNames()
+    {
+        if (! method_exists($this->resource, 'getAllPermissions')) {
+            return [];
+        }
+        return $this->resource->getAllPermissions()->pluck('name')->toArray();
     }
 }

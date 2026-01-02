@@ -62,21 +62,23 @@ import { toast } from 'sonner';
 import { Separator } from './ui/separator';
 import roleService from '@/services/roleServices';
 import permissionService from '@/services/permissionService';
+import userService from '@/services/userServices';
 import { useFetch } from '@/hooks/useFetch';
+import { useDebounce } from '@/hooks/useDebounce';
 
 // Interfaces
 interface User {
-  id: number;
+  id?: number;
   username: string;
-  fullName: string;
+  name: string;
   email: string;
-  phone: string;
-  userGroup: string;
+  phone_no: string;
+  roles: string[];
   location: string;
-  isActive: boolean;
-  lastLogin?: string;
-  createdBy: string;
-  createdDate: string;
+  active: boolean;
+  last_login_at?: string;
+  // createdBy: string;
+  // createdDate: string;
 }
 
 interface Permission {
@@ -107,6 +109,12 @@ interface Role {
   permissions: number[];
 }
 
+interface RoleOption {
+  id: number;
+  name: string;
+}
+
+
 interface Permission {
   id: number;
   name: string;
@@ -126,8 +134,6 @@ interface RoleFormInterface {
   permissions: number[];
 }
 
-// Mock Data
-const userGroups = ['Administrator', 'Manager', 'Operator', 'Viewer'];
 const locations = ['L001 - Main Office', 'L002 - Branch A', 'L003 - Branch B'];
 
 const defaultModules = [
@@ -148,80 +154,12 @@ const defaultModules = [
   { name: 'User Management', hasDelete: true },
 ];
 
-const mockUsers: User[] = [
-  {
-    id: 1,
-    username: 'admin',
-    fullName: 'John Doe',
-    email: 'john.doe@haratan.com.sg',
-    phone: '+65 9123 4567',
-    userGroup: 'Administrator',
-    location: 'L001 - Main Office',
-    isActive: true,
-    lastLogin: '2024-11-14 10:30',
-    createdBy: 'System',
-    createdDate: '2024-01-15',
-  },
-  {
-    id: 2,
-    username: 'sarah.lee',
-    fullName: 'Sarah Lee',
-    email: 'sarah.lee@haratan.com.sg',
-    phone: '+65 9234 5678',
-    userGroup: 'Manager',
-    location: 'L001 - Main Office',
-    isActive: true,
-    lastLogin: '2024-11-15 09:15',
-    createdBy: 'Admin',
-    createdDate: '2024-02-10',
-  },
-  {
-    id: 3,
-    username: 'michael.tan',
-    fullName: 'Michael Tan',
-    email: 'michael.tan@haratan.com.sg',
-    phone: '+65 9345 6789',
-    userGroup: 'Operator',
-    location: 'L002 - Branch A',
-    isActive: true,
-    lastLogin: '2024-11-15 08:45',
-    createdBy: 'Admin',
-    createdDate: '2024-03-05',
-  },
-  {
-    id: 4,
-    username: 'emily.wong',
-    fullName: 'Emily Wong',
-    email: 'emily.wong@haratan.com.sg',
-    phone: '+65 9456 7890',
-    userGroup: 'Viewer',
-    location: 'L001 - Main Office',
-    isActive: true,
-    lastLogin: '2024-11-14 16:20',
-    createdBy: 'Admin',
-    createdDate: '2024-04-20',
-  },
-  {
-    id: 5,
-    username: 'david.chen',
-    fullName: 'David Chen',
-    email: 'david.chen@haratan.com.sg',
-    phone: '+65 9567 8901',
-    userGroup: 'Operator',
-    location: 'L003 - Branch B',
-    isActive: false,
-    lastLogin: '2024-11-10 14:30',
-    createdBy: 'Admin',
-    createdDate: '2024-05-12',
-  },
-];
-
 
 export function UserRolesManagement() {
   const [activeTab, setActiveTab] = useState('users');
   
   // Users state
-  const [users, setUsers] = useState<User[]>(mockUsers);
+  const [users, setUsers] = useState<User[]>();
   const [userSearch, setUserSearch] = useState('');
   const [filterGroup, setFilterGroup] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
@@ -235,45 +173,34 @@ export function UserRolesManagement() {
   const [roleList, setRoleList] = useState<Role[] | []>([]);
   const [permissionList, setPermissionList] = useState<Permission[] | []>([]);
   const [groupPermission, setGroupPermission] = useState<PermissionList | []>([]);
+  const [roleOption, setRoleOption] = useState<RoleOption[] | []>([]);
 
-  const { data: roles, meta, loading, execute: executeRole, error } = useFetch(roleService.getAllRoles);
+  const { loading: roleLoading, execute: executeRole, error: errRole } = useFetch(roleService.getAllRoles);
+  const { loading: userLoading, execute: executeUser, error: errUser } = useFetch(userService.getAll);
 
   // User form state
   const [userForm, setUserForm] = useState({
     username: '',
-    fullName: '',
+    name: '',
     email: '',
-    phone: '',
-    userGroup: '',
+    phone_no: '',
+    role: '',
     location: '',
     password: '',
     confirmPassword: '',
-    isActive: true,
+    active: true,
   });
 
   // User Groups state
-  const [groups, setGroups] = useState<UserGroup[]>([]);
   const [groupSearch, setGroupSearch] = useState('');
-  const [selectedGroup, setSelectedGroup] = useState<UserGroup | null>(null);
   const [showGroupDialog, setShowGroupDialog] = useState(false);
   const [showDeleteGroupDialog, setShowDeleteGroupDialog] = useState(false);
   const [editingGroup, setEditingGroup] = useState<Role | null>(null);
   const [deletingGroup, setDeletingGroup] = useState<Role | null>(null);
 
-  // Group form state
-  const [groupForm, setGroupForm] = useState({
-    groupName: '',
-    description: '',
-    permissions: defaultModules.map(module => ({
-      module: module.name,
-      view: false,
-      create: false,
-      edit: false,
-      delete: module.hasDelete ? false : undefined,
-    })),
-    isActive: true,
-  });
 
+  const debouncedUserSearch = useDebounce(userSearch, 500);
+  const debouncedGroupSearch = useDebounce(groupSearch, 500);
 
   // Group form state
   const [roleForm, setRoleForm] = useState<RoleFormInterface>({
@@ -293,14 +220,14 @@ export function UserRolesManagement() {
     setEditingUser(null);
     setUserForm({
       username: '',
-      fullName: '',
+      name: '',
       email: '',
-      phone: '',
-      userGroup: '',
+      phone_no: '',
+      role: '',
       location: '',
       password: '',
       confirmPassword: '',
-      isActive: true,
+      active: true,
     });
     setShowUserDialog(true);
   };
@@ -309,14 +236,14 @@ export function UserRolesManagement() {
     setEditingUser(user);
     setUserForm({
       username: user.username,
-      fullName: user.fullName,
+      name: user.name,
       email: user.email,
-      phone: user.phone,
-      userGroup: user.userGroup,
+      phone_no: user.phone_no,
+      role: user.roles[0],
       location: user.location,
       password: '',
       confirmPassword: '',
-      isActive: user.isActive,
+      active: user.active,
     });
     setShowUserDialog(true);
     setShowUserDrawer(false);
@@ -351,8 +278,8 @@ export function UserRolesManagement() {
     }
   };
 
-  const handleSaveUser = () => {
-    if (!userForm.username || !userForm.fullName || !userForm.email || !userForm.userGroup || !userForm.location) {
+  const handleSaveUser = async() => {
+    if (!userForm.username || !userForm.name || !userForm.email || !userForm.role || !userForm.location) {
       toast.error('Please fill in all required fields');
       return;
     }
@@ -376,18 +303,34 @@ export function UserRolesManagement() {
       toast.success('User updated successfully');
     } else {
       const newUser: User = {
-        id: Math.max(...users.map(u => u.id)) + 1,
         username: userForm.username,
-        fullName: userForm.fullName,
+        name: userForm.name,
         email: userForm.email,
-        phone: userForm.phone,
-        userGroup: userForm.userGroup,
+        phone_no: userForm.phone_no,
+        roles: [userForm.role],
         location: userForm.location,
-        isActive: userForm.isActive,
-        createdBy: 'Admin',
-        createdDate: new Date().toISOString().split('T')[0],
+        active: userForm.active,
       };
-      setUsers([...users, newUser]);
+
+      try {
+            const created = await userService.create(newUser);
+            const user = created || {};
+            const userId = user.id || (user.data && user.data.id);
+            if (userForm.role && userId) {
+                try {
+                    await roleService.assignRoleToUser(userId, userForm.role);
+                } catch (e) {
+                    console.warn('Failed to assign role to user', e);
+                }
+            }
+
+        } catch (e) {
+            const message = e?.response?.data?.message || e?.message || 'Failed to create user';
+            toast.error(message);
+        } finally {
+          const users = await executeUser();
+          setUsers(users.data ?? []);
+        }
       toast.success('User created successfully');
     }
     setShowUserDialog(false);
@@ -509,23 +452,10 @@ export function UserRolesManagement() {
     setRoleForm({ ...roleForm, permissions: [] });
   };
 
-  // Filters
-  const filteredUsers = users.filter(user => {
-    const matchesSearch = user.fullName.toLowerCase().includes(userSearch.toLowerCase()) ||
-      user.username.toLowerCase().includes(userSearch.toLowerCase()) ||
-      user.email.toLowerCase().includes(userSearch.toLowerCase());
-    const matchesGroup = filterGroup === 'all' || user.userGroup === filterGroup;
-    const matchesStatus = filterStatus === 'all' ||
-      (filterStatus === 'active' && user.isActive) ||
-      (filterStatus === 'inactive' && !user.isActive);
-    return matchesSearch && matchesGroup && matchesStatus;
-  });
-
-  
   useEffect(() =>{
     if(activeTab == 'groups') {
       (async() => {
-        const roles = await executeRole(groupSearch == '' ? null : { name: groupSearch});
+        const roles = await executeRole(debouncedGroupSearch == '' ? null : { name: debouncedGroupSearch});
         setRoleList(roles.data ?? []);
 
         const ACTION_ORDER = ['view', 'create', 'edit', 'delete'];
@@ -558,7 +488,21 @@ export function UserRolesManagement() {
         setGroupPermission(grouped ?? []);
       })();
     }
-  },[activeTab, groupSearch]);
+
+    if(activeTab == 'users') {
+      (async() => {        
+        let params = { query: debouncedUserSearch, role: filterGroup, ...(filterStatus !== 'all' && { active: filterStatus == 'active' ? true : false }) };
+
+        const users = await executeUser(params);
+        setUsers(users.data ?? []);
+
+        if(roleOption.length == 0){ 
+          const roles = await roleService.getRoleOptions();
+          setRoleOption(roles.data.data ?? []);
+        }
+      })();
+    }
+  },[activeTab, debouncedGroupSearch, debouncedUserSearch, filterGroup, filterStatus]);
 
   return (
     <div className="min-h-screen bg-background p-8">
@@ -605,8 +549,8 @@ export function UserRolesManagement() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Groups</SelectItem>
-                      {userGroups.map(group => (
-                        <SelectItem key={group} value={group}>{group}</SelectItem>
+                      {(roleOption ?? []).map(group => (
+                        <SelectItem key={group.id} value={group.name}>{group.name}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -642,30 +586,30 @@ export function UserRolesManagement() {
                     </tr>
                   </thead>
                   <tbody className="divide-y">
-                    {filteredUsers.map((user) => (
+                    {(users ?? []).map((user) => (
                       <tr 
                         key={user.id} 
                         className="hover:bg-muted/30 cursor-pointer"
                         onClick={() => handleViewUser(user)}
                       >
-                        <td className="px-4 py-3 text-sm">{user.fullName}</td>
+                        <td className="px-4 py-3 text-sm">{user.name}</td>
                         <td className="px-4 py-3 text-sm text-muted-foreground">{user.username}</td>
                         <td className="px-4 py-3 text-sm text-muted-foreground">{user.email}</td>
                         <td className="px-4 py-3 text-sm">
                           <Badge variant="outline" className="gap-1">
                             <Shield className="w-3 h-3" />
-                            {user.userGroup}
+                            {user.roles[0]}
                           </Badge>
                         </td>
                         <td className="px-4 py-3 text-center">
-                          {user.isActive ? (
+                          {user.active ? (
                             <Badge className="bg-green-100 text-green-700 hover:bg-green-100">Active</Badge>
                           ) : (
                             <Badge className="bg-red-100 text-red-700 hover:bg-red-100">Inactive</Badge>
                           )}
                         </td>
                         <td className="px-4 py-3 text-sm text-muted-foreground">
-                          {user.lastLogin || 'Never'}
+                          {user.last_login_at || 'Never'}
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center justify-center gap-1" onClick={(e) => e.stopPropagation()}>
@@ -703,7 +647,7 @@ export function UserRolesManagement() {
 
               {/* Footer */}
               <div className="p-4 border-t text-sm text-muted-foreground">
-                Showing {filteredUsers.length} of {users.length} users
+                Showing {(users??[]).length} of {(users??[]).length} users
               </div>
             </Card>
           </TabsContent>
@@ -979,8 +923,8 @@ export function UserRolesManagement() {
                       <SelectValue placeholder="Select user group" />
                     </SelectTrigger>
                     <SelectContent>
-                      {userGroups.map(group => (
-                        <SelectItem key={group} value={group}>{group}</SelectItem>
+                      {(roleOption ?? []).map(group => (
+                        <SelectItem key={group.id} value={group.name}>{group.name}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
