@@ -16,7 +16,7 @@ const roleService = {
         apiClient.post(`${ROLE_API}/${roleId}/permissions`, { permissionIds }),
 
     assignRoleToUser: (userId, roleId) =>
-        apiClient.get(`${ROLE_API}/permissions`, { roleId }),
+        apiClient.post(`/users/${userId}/roles`, { roleId }),
 };
 
 export default roleService;

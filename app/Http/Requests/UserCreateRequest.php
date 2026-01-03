@@ -23,7 +23,7 @@ class UserCreateRequest extends FormRequest
     {
         return [
             'name' => 'required|string|max:255',
-            'username' => 'required',
+            'username' => 'required|unique:users',
             'email' => 'required',
             'phone_no' => 'nullable',
             'location' => 'required',

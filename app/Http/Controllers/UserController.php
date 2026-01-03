@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\UserCreateRequest;
 use App\Http\Requests\UserListRequest;
+use App\Http\Requests\UserUpdateRequest;
 use App\Http\Resources\UserListingResource;
+use App\Http\Resources\UserResource;
 use App\Models\User;
 use Exception;
 use Illuminate\Http\Request;
@@ -31,21 +34,19 @@ class UserController extends Controller
         return response()->json(['data' => $role]);
     }
 
-    public function store(Request $request)
+    public function store(UserCreateRequest $request)
     {
-        $data = $request->validate([]);
-        $role = User::create(['name' => $data['name'], 'description' => $data['description'], 'active' => $data['active'], 'guard_name' => 'web']);
-        return response()->json(['data' => $role], 201);
+        $data = $request->validated();
+        if (isset($data['password'])) $data['password'] = bcrypt($data['password']);
+
+        $user = User::create($data);
+        return (new UserResource($user))->response()->setStatusCode(201);
     }
 
-    public function update(Request $request, $id)
+    public function update(UserUpdateRequest $request, $id)
     {
+        $data = $request->validated();
         $role = User::findOrFail($id);
-        $data = $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable',
-            'active' => 'required|boolean'
-        ]);
         $role->update($data);
         return response()->json(['data' => $role]);
     }

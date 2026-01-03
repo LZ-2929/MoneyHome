@@ -77,6 +77,7 @@ interface User {
   location: string;
   active: boolean;
   last_login_at?: string;
+  password?: string;
   // createdBy: string;
   // createdDate: string;
 }
@@ -89,16 +90,6 @@ interface Permission {
   delete?: boolean;
 }
 
-interface UserGroup {
-  id: number;
-  groupName: string;
-  description: string;
-  permissions: Permission[];
-  userCount: number;
-  isActive: boolean;
-  createdBy: string;
-  createdDate: string;
-}
 
 interface Role {
   id: number;
@@ -216,7 +207,7 @@ export function UserRolesManagement() {
     setShowUserDrawer(true);
   };
 
-  const handleAddUser = () => {
+  const handleAddUser = async () => {
     setEditingUser(null);
     setUserForm({
       username: '',
@@ -255,12 +246,22 @@ export function UserRolesManagement() {
     setShowUserDrawer(false);
   };
 
-  const confirmDeleteUser = () => {
+  const confirmDeleteUser = async () => {
     if (deletingUser) {
-      setUsers(users.filter(u => u.id !== deletingUser.id));
-      toast.success(`User "${deletingUser.fullName}" deleted successfully`);
-      setShowDeleteUserDialog(false);
-      setDeletingUser(null);
+      
+      try {
+            const deleted = await userService.delete(deletingUser.id);
+            toast.success(`User "${deletingUser.name}" deleted successfully`);
+            setShowDeleteUserDialog(false);
+            setDeletingUser(null);
+
+        } catch (e) {
+            const message = e?.response?.data?.message || e?.message || 'Failed to delete user';
+            toast.error(message);
+        } finally {
+          const users = await executeUser();
+          setUsers(users.data ?? []);
+        }
     }
   };
 
@@ -279,6 +280,7 @@ export function UserRolesManagement() {
   };
 
   const handleSaveUser = async() => {
+
     if (!userForm.username || !userForm.name || !userForm.email || !userForm.role || !userForm.location) {
       toast.error('Please fill in all required fields');
       return;
@@ -290,17 +292,33 @@ export function UserRolesManagement() {
     }
 
     if (editingUser) {
-      setUsers(users.map(u => u.id === editingUser.id ? {
-        ...u,
-        username: userForm.username,
-        fullName: userForm.fullName,
-        email: userForm.email,
-        phone: userForm.phone,
-        userGroup: userForm.userGroup,
-        location: userForm.location,
-        isActive: userForm.isActive,
-      } : u));
-      toast.success('User updated successfully');
+      try {
+            const updated = await userService.update(editingUser.id, {
+              name: userForm.name,
+              email: userForm.email,
+              phone_no: userForm.phone_no,
+              roles: [userForm.role],
+              location: userForm.location,
+              active: userForm.active,
+            });
+            const user = updated || {};
+            const userId = user.id || (user.data && user.data.id);
+            if (userForm.role && userId) {
+                try {
+                    await roleService.assignRoleToUser(userId, roleOption.filter(x => x.name == userForm.role)[0].id);
+                } catch (e) {
+                    console.warn('Failed to assign role to user', e);
+                }
+            }
+            toast.success('User updated successfully');
+
+        } catch (e) {
+            const message = e?.response?.data?.message || e?.message || 'Failed to update user';
+            toast.error(message);
+        } finally {
+          const users = await executeUser();
+          setUsers(users.data ?? []);
+        }
     } else {
       const newUser: User = {
         username: userForm.username,
@@ -310,19 +328,20 @@ export function UserRolesManagement() {
         roles: [userForm.role],
         location: userForm.location,
         active: userForm.active,
+        password: userForm.password
       };
-
       try {
             const created = await userService.create(newUser);
             const user = created || {};
             const userId = user.id || (user.data && user.data.id);
             if (userForm.role && userId) {
                 try {
-                    await roleService.assignRoleToUser(userId, userForm.role);
+                    await roleService.assignRoleToUser(userId, roleOption.filter(x => x.name == userForm.role)[0].id);
                 } catch (e) {
                     console.warn('Failed to assign role to user', e);
                 }
             }
+            toast.success('User created successfully');
 
         } catch (e) {
             const message = e?.response?.data?.message || e?.message || 'Failed to create user';
@@ -331,7 +350,6 @@ export function UserRolesManagement() {
           const users = await executeUser();
           setUsers(users.data ?? []);
         }
-      toast.success('User created successfully');
     }
     setShowUserDialog(false);
   };
@@ -490,9 +508,8 @@ export function UserRolesManagement() {
     }
 
     if(activeTab == 'users') {
-      (async() => {        
+      (async() => {
         let params = { query: debouncedUserSearch, role: filterGroup, ...(filterStatus !== 'all' && { active: filterStatus == 'active' ? true : false }) };
-
         const users = await executeUser(params);
         setUsers(users.data ?? []);
 
@@ -541,6 +558,7 @@ export function UserRolesManagement() {
                       value={userSearch}
                       onChange={(e) => setUserSearch(e.target.value)}
                       className="pl-10"
+                      autoComplete="search-query"
                     />
                   </div>
                   <Select value={filterGroup} onValueChange={setFilterGroup}>
@@ -885,8 +903,8 @@ export function UserRolesManagement() {
                   </Label>
                   <Input
                     id="fullName"
-                    value={userForm.fullName}
-                    onChange={(e) => setUserForm({ ...userForm, fullName: e.target.value })}
+                    value={userForm.name}
+                    onChange={(e) => setUserForm({ ...userForm, name: e.target.value })}
                   />
                 </div>
               </div>
@@ -907,8 +925,8 @@ export function UserRolesManagement() {
                   <Label htmlFor="phone">Phone</Label>
                   <Input
                     id="phone"
-                    value={userForm.phone}
-                    onChange={(e) => setUserForm({ ...userForm, phone: e.target.value })}
+                    value={userForm.phone_no}
+                    onChange={(e) => setUserForm({ ...userForm, phone_no: e.target.value })}
                   />
                 </div>
               </div>
@@ -918,7 +936,7 @@ export function UserRolesManagement() {
                   <Label htmlFor="userGroup">
                     User Group <span className="text-red-500">*</span>
                   </Label>
-                  <Select value={userForm.userGroup} onValueChange={(value) => setUserForm({ ...userForm, userGroup: value })}>
+                  <Select value={userForm.role} onValueChange={(value: any) => setUserForm({ ...userForm, role: value })}>
                     <SelectTrigger id="userGroup">
                       <SelectValue placeholder="Select user group" />
                     </SelectTrigger>
@@ -933,7 +951,7 @@ export function UserRolesManagement() {
                   <Label htmlFor="location">
                     Location <span className="text-red-500">*</span>
                   </Label>
-                  <Select value={userForm.location} onValueChange={(value) => setUserForm({ ...userForm, location: value })}>
+                  <Select value={userForm.location} onValueChange={(value: any) => setUserForm({ ...userForm, location: value })}>
                     <SelectTrigger id="location">
                       <SelectValue placeholder="Select location" />
                     </SelectTrigger>
@@ -957,6 +975,7 @@ export function UserRolesManagement() {
                       type="password"
                       value={userForm.password}
                       onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
+                      autoComplete="new-password"
                     />
                   </div>
                   <div className="space-y-2">
@@ -968,6 +987,7 @@ export function UserRolesManagement() {
                       type="password"
                       value={userForm.confirmPassword}
                       onChange={(e) => setUserForm({ ...userForm, confirmPassword: e.target.value })}
+                      autoComplete="confirm-password"
                     />
                   </div>
                 </div>
@@ -976,8 +996,8 @@ export function UserRolesManagement() {
               <div className="flex items-center gap-2">
                 <Switch
                   id="isActive"
-                  checked={userForm.isActive}
-                  onCheckedChange={(checked) => setUserForm({ ...userForm, isActive: checked })}
+                  checked={userForm.active}
+                  onCheckedChange={(checked: boolean) => setUserForm({ ...userForm, active: checked })}
                 />
                 <Label htmlFor="isActive">Active User</Label>
               </div>
@@ -1137,7 +1157,7 @@ export function UserRolesManagement() {
             <AlertDialogHeader>
               <AlertDialogTitle>Delete User</AlertDialogTitle>
               <AlertDialogDescription>
-                Are you sure you want to delete user "{deletingUser?.fullName}"? This action cannot be undone.
+                Are you sure you want to delete user "{deletingUser?.name}"? This action cannot be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

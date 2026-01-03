@@ -11,10 +11,10 @@ Route::post('logout', [AuthController::class, 'logout'])->middleware('web');
 
 Route::middleware('auth:api')->group(function () {
 	Route::post('user', [AuthController::class, 'user']);
+	Route::post('users/{user}/roles', [UserController::class, 'assignRole']);
 	Route::apiResource('users', UserController::class);
 	Route::get('roles/option-listing', [RoleController::class, 'optionListing']);
 	Route::apiResource('roles', RoleController::class);
 	Route::apiResource('permissions', PermissionController::class);
 	Route::post('roles/{role}/permissions', [RoleController::class, 'assignPermissions']);
-	Route::post('users/{user}/roles', [UserController::class, 'assignRole']);
 });

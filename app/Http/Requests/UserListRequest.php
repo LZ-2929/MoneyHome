@@ -28,7 +28,7 @@ class UserListRequest extends FormRequest
 
     public function filters(): array
     {
-        $filters = $this->only(['query', 'role', 'active']);
+        $filters = $this->only(['role', 'active']);
         return $filters;
     }
 }
