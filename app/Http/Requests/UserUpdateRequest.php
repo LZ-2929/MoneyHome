@@ -25,7 +25,7 @@ class UserUpdateRequest extends FormRequest
             'name' => 'required|string|max:255',
             'email' => 'required',
             'phone_no' => 'nullable',
-            'location' => 'required',
+            'location_id' => 'required',
             'active' => 'required'
         ];
     }

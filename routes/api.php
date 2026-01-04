@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\LocationController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
@@ -17,4 +18,5 @@ Route::middleware('auth:api')->group(function () {
 	Route::apiResource('roles', RoleController::class);
 	Route::apiResource('permissions', PermissionController::class);
 	Route::post('roles/{role}/permissions', [RoleController::class, 'assignPermissions']);
+	Route::get('locations/option-listing', [LocationController::class, 'optionListing']);
 });

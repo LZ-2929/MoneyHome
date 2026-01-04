@@ -28,7 +28,8 @@ class User extends Authenticatable
         'name',
         'phone_no',
         'active',
-        'last_login_at'
+        'last_login_at',
+        'location_id'
     ];
 
     /**

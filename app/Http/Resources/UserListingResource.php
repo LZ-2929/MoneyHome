@@ -22,7 +22,8 @@ class UserListingResource extends JsonResource
             'phone_no' => $this->phone_no,
             'active' => $this->active,
             'roles' => $this->getRoleNames() ?? [],
-            'last_login_at' => $this->last_login_at
+            'last_login_at' => $this->last_login_at,
+            'location_id' => $this->location_id
         ];
     }
 

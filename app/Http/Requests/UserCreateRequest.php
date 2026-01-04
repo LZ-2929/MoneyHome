@@ -26,7 +26,7 @@ class UserCreateRequest extends FormRequest
             'username' => 'required|unique:users',
             'email' => 'required',
             'phone_no' => 'nullable',
-            'location' => 'required',
+            'location_id' => 'required',
             'password' => 'required',
             'active' => 'required'
         ];

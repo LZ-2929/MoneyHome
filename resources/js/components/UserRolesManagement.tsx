@@ -63,6 +63,7 @@ import { Separator } from './ui/separator';
 import roleService from '@/services/roleServices';
 import permissionService from '@/services/permissionService';
 import userService from '@/services/userServices';
+import locationService from '@/services/locationService';
 import { useFetch } from '@/hooks/useFetch';
 import { useDebounce } from '@/hooks/useDebounce';
 
@@ -74,7 +75,7 @@ interface User {
   email: string;
   phone_no: string;
   roles: string[];
-  location: string;
+  location_id: string;
   active: boolean;
   last_login_at?: string;
   password?: string;
@@ -125,26 +126,10 @@ interface RoleFormInterface {
   permissions: number[];
 }
 
-const locations = ['L001 - Main Office', 'L002 - Branch A', 'L003 - Branch B'];
-
-const defaultModules = [
-  { name: 'Dashboard', hasDelete: false },
-  { name: 'Remittance', hasDelete: true },
-  { name: 'Buy/Sell Currency', hasDelete: true },
-  { name: 'Customer List', hasDelete: true },
-  { name: 'Transaction Reports', hasDelete: false },
-  { name: 'Currency Master', hasDelete: true },
-  { name: 'Daily Currency Rate', hasDelete: true },
-  { name: 'Agent Management', hasDelete: true },
-  { name: 'Company Master', hasDelete: false },
-  { name: 'Country Master', hasDelete: true },
-  { name: 'Bank Master', hasDelete: true },
-  { name: 'Commission Master', hasDelete: true },
-  { name: 'Compliance Reports', hasDelete: false },
-  { name: 'Profit Reports', hasDelete: false },
-  { name: 'User Management', hasDelete: true },
-];
-
+interface LocationOption {
+  id: string;
+  name: string;
+}
 
 export function UserRolesManagement() {
   const [activeTab, setActiveTab] = useState('users');
@@ -165,6 +150,7 @@ export function UserRolesManagement() {
   const [permissionList, setPermissionList] = useState<Permission[] | []>([]);
   const [groupPermission, setGroupPermission] = useState<PermissionList | []>([]);
   const [roleOption, setRoleOption] = useState<RoleOption[] | []>([]);
+  const [locationOption, setLocationOption] = useState<LocationOption[] | []>([]);
 
   const { loading: roleLoading, execute: executeRole, error: errRole } = useFetch(roleService.getAllRoles);
   const { loading: userLoading, execute: executeUser, error: errUser } = useFetch(userService.getAll);
@@ -176,7 +162,7 @@ export function UserRolesManagement() {
     email: '',
     phone_no: '',
     role: '',
-    location: '',
+    location_id: '',
     password: '',
     confirmPassword: '',
     active: true,
@@ -215,7 +201,7 @@ export function UserRolesManagement() {
       email: '',
       phone_no: '',
       role: '',
-      location: '',
+      location_id: '',
       password: '',
       confirmPassword: '',
       active: true,
@@ -231,7 +217,7 @@ export function UserRolesManagement() {
       email: user.email,
       phone_no: user.phone_no,
       role: user.roles[0],
-      location: user.location,
+      location_id: user.location_id,
       password: '',
       confirmPassword: '',
       active: user.active,
@@ -281,7 +267,7 @@ export function UserRolesManagement() {
 
   const handleSaveUser = async() => {
 
-    if (!userForm.username || !userForm.name || !userForm.email || !userForm.role || !userForm.location) {
+    if (!userForm.username || !userForm.name || !userForm.email || !userForm.role || !userForm.location_id) {
       toast.error('Please fill in all required fields');
       return;
     }
@@ -298,7 +284,7 @@ export function UserRolesManagement() {
               email: userForm.email,
               phone_no: userForm.phone_no,
               roles: [userForm.role],
-              location: userForm.location,
+              location_id: userForm.location_id,
               active: userForm.active,
             });
             const user = updated || {};
@@ -326,7 +312,7 @@ export function UserRolesManagement() {
         email: userForm.email,
         phone_no: userForm.phone_no,
         roles: [userForm.role],
-        location: userForm.location,
+        location_id: userForm.location_id,
         active: userForm.active,
         password: userForm.password
       };
@@ -516,6 +502,11 @@ export function UserRolesManagement() {
         if(roleOption.length == 0){ 
           const roles = await roleService.getRoleOptions();
           setRoleOption(roles.data.data ?? []);
+        }
+
+        if(locationOption.length == 0) {
+          const locations = await locationService.getLocationOptions();
+          setLocationOption(locations.data.data ?? []);
         }
       })();
     }
@@ -777,7 +768,7 @@ export function UserRolesManagement() {
                       <Users className="h-4 w-4 text-muted-foreground mt-0.5" />
                       <div className="flex-1 min-w-0">
                         <p className="text-xs text-muted-foreground">Full Name</p>
-                        <p className="text-sm">{selectedUser.fullName}</p>
+                        <p className="text-sm">{selectedUser.name}</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-3 p-3 bg-muted/30 rounded-lg">
@@ -791,21 +782,21 @@ export function UserRolesManagement() {
                       <Phone className="h-4 w-4 text-muted-foreground mt-0.5" />
                       <div className="flex-1 min-w-0">
                         <p className="text-xs text-muted-foreground">Phone</p>
-                        <p className="text-sm">{selectedUser.phone}</p>
+                        <p className="text-sm">{selectedUser.phone_no}</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-3 p-3 bg-muted/30 rounded-lg">
                       <Shield className="h-4 w-4 text-muted-foreground mt-0.5" />
                       <div className="flex-1 min-w-0">
                         <p className="text-xs text-muted-foreground">Role / Group</p>
-                        <Badge variant="outline" className="mt-1">{selectedUser.userGroup}</Badge>
+                        <Badge variant="outline" className="mt-1">{selectedUser.roles}</Badge>
                       </div>
                     </div>
                     <div className="flex items-start gap-3 p-3 bg-muted/30 rounded-lg">
                       <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
                       <div className="flex-1 min-w-0">
                         <p className="text-xs text-muted-foreground">Location</p>
-                        <p className="text-sm">{selectedUser.location}</p>
+                        <p className="text-sm">{locationOption.filter(x => x.id == selectedUser.location_id)[0]?.name ?? '-'}</p>
                       </div>
                     </div>
                   </div>
@@ -819,7 +810,7 @@ export function UserRolesManagement() {
                   <div className="space-y-3">
                     <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
                       <div className="flex items-center gap-2">
-                        {selectedUser.isActive ? (
+                        {selectedUser.active ? (
                           <CheckCircle2 className="h-4 w-4 text-green-600" />
                         ) : (
                           <XCircle className="h-4 w-4 text-red-600" />
@@ -827,7 +818,7 @@ export function UserRolesManagement() {
                         <span className="text-sm">Account Status</span>
                       </div>
                       <Switch
-                        checked={selectedUser.isActive}
+                        checked={selectedUser.active}
                         onCheckedChange={() => toggleUserStatus(selectedUser)}
                       />
                     </div>
@@ -835,7 +826,7 @@ export function UserRolesManagement() {
                       <Calendar className="h-4 w-4 text-muted-foreground mt-0.5" />
                       <div className="flex-1 min-w-0">
                         <p className="text-xs text-muted-foreground">Last Login</p>
-                        <p className="text-sm">{selectedUser.lastLogin || 'Never'}</p>
+                        <p className="text-sm">{selectedUser.last_login_at || 'Never'}</p>
                       </div>
                     </div>
                   </div>
@@ -951,13 +942,13 @@ export function UserRolesManagement() {
                   <Label htmlFor="location">
                     Location <span className="text-red-500">*</span>
                   </Label>
-                  <Select value={userForm.location} onValueChange={(value: any) => setUserForm({ ...userForm, location: value })}>
+                  <Select value={userForm.location_id} onValueChange={(value: any) => setUserForm({ ...userForm, location_id: value })}>
                     <SelectTrigger id="location">
                       <SelectValue placeholder="Select location" />
                     </SelectTrigger>
                     <SelectContent>
-                      {locations.map(loc => (
-                        <SelectItem key={loc} value={loc}>{loc}</SelectItem>
+                      {locationOption.map(loc => (
+                        <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
