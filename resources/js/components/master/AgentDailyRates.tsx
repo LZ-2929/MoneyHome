@@ -269,10 +269,10 @@ export default function AgentDailyRates() {
     <div className="min-h-screen bg-[#F9FAFB] p-8">
       <div className="max-w-[1600px] mx-auto">
         {/* Header Section */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="mb-6">
           <div>
-            <h1 className="text-sidebar-foreground mb-2">Agent Daily Rates</h1>
-            <p className="text-sm text-muted-foreground">
+            <h1 className="mb-1">Agent Daily Rates</h1>
+            <p className="text-muted-foreground">
               Manage currency rates submitted by agents via Telegram Bot
             </p>
           </div>
@@ -298,7 +298,7 @@ export default function AgentDailyRates() {
             {/* Refresh Button */}
             <TooltipProvider>
               <Tooltip>
-                <TooltipTrigger>
+                <TooltipTrigger asChild>
                   <Button
                     onClick={handleRefresh}
                     disabled={isRefreshing}

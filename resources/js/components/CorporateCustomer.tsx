@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Plus, Building2, Users, DollarSign, TrendingUp, Mail, Phone, MapPin, FileText, Upload } from 'lucide-react';
+import { Search, Plus, Building2, Users, DollarSign, TrendingUp, Mail, Phone, MapPin, FileText, Upload, UserCircle2, X } from 'lucide-react';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -10,6 +10,7 @@ import { Checkbox } from './ui/checkbox';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { Textarea } from './ui/textarea';
 import { Separator } from './ui/separator';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog';
 
 interface CorporateCustomer {
   id: string;
@@ -117,11 +118,23 @@ const mockCorporateCustomers: CorporateCustomer[] = [
   }
 ];
 
-export function CorporateCustomer() {
+interface CorporateCustomerProps {
+  initialView?: 'form' | 'list';
+  onClose?: () => void;
+}
+
+export function CorporateCustomer({ initialView = 'list', onClose }: CorporateCustomerProps = {}) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTab, setSelectedTab] = useState('all');
-  const [showAddForm, setShowAddForm] = useState(false);
+  const [showAddForm, setShowAddForm] = useState(initialView === 'form');
   const [formTab, setFormTab] = useState('general');
+  const [showUploadDialog, setShowUploadDialog] = useState(false);
+  const [uploadedDocuments, setUploadedDocuments] = useState<{
+    businessRegistration?: string;
+    acraDocument?: string;
+    bankStatement?: string;
+    authorizationLetter?: string;
+  }>({});
 
   const filteredCustomers = mockCorporateCustomers.filter(customer => {
     const matchesSearch = customer.companyName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -156,31 +169,32 @@ export function CorporateCustomer() {
   if (showAddForm) {
     return (
       <div className="p-8 max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-sidebar-foreground mb-2">Customers</h1>
-              <div className="flex gap-2 text-sm">
-                <span className="text-blue-600 cursor-pointer">Create</span>
-                <span className="text-muted-foreground">|</span>
-                <span className="text-muted-foreground cursor-pointer" onClick={() => setShowAddForm(false)}>Listing</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
         {/* Form Tabs */}
         <Tabs value={formTab} onValueChange={setFormTab}>
-          <TabsList className="mb-6">
-            <TabsTrigger value="general">General</TabsTrigger>
-            <TabsTrigger value="contact">Contact</TabsTrigger>
-            <TabsTrigger value="beneficiary">Beneficiary</TabsTrigger>
+          <TabsList className="bg-white border border-gray-300 p-0 h-auto w-full justify-start rounded-none mb-6">
+            <TabsTrigger 
+              value="general"
+              className="bg-transparent border-none rounded-none px-8 py-3 data-[state=inactive]:text-gray-500 data-[state=active]:text-blue-600 data-[state=active]:bg-transparent relative data-[state=active]:after:absolute data-[state=active]:after:bottom-0 data-[state=active]:after:left-0 data-[state=active]:after:right-0 data-[state=active]:after:h-[3px] data-[state=active]:after:bg-blue-600 data-[state=active]:after:rounded-none transition-colors"
+            >
+              General
+            </TabsTrigger>
+            <TabsTrigger 
+              value="contact"
+              className="bg-transparent border-none rounded-none px-8 py-3 data-[state=inactive]:text-gray-500 data-[state=active]:text-blue-600 data-[state=active]:bg-transparent relative data-[state=active]:after:absolute data-[state=active]:after:bottom-0 data-[state=active]:after:left-0 data-[state=active]:after:right-0 data-[state=active]:after:h-[3px] data-[state=active]:after:bg-blue-600 data-[state=active]:after:rounded-none transition-colors"
+            >
+              Contact
+            </TabsTrigger>
+            <TabsTrigger 
+              value="beneficiary"
+              className="bg-transparent border-none rounded-none px-8 py-3 data-[state=inactive]:text-gray-500 data-[state=active]:text-blue-600 data-[state=active]:bg-transparent relative data-[state=active]:after:absolute data-[state=active]:after:bottom-0 data-[state=active]:after:left-0 data-[state=active]:after:right-0 data-[state=active]:after:h-[3px] data-[state=active]:after:bg-blue-600 data-[state=active]:after:rounded-none transition-colors"
+            >
+              Beneficiary
+            </TabsTrigger>
           </TabsList>
 
           {/* General Tab */}
           <TabsContent value="general">
-            <Card className="p-6">
+            <Card className="p-8 border-2">
               <h3 className="mb-6">General</h3>
               
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
@@ -558,9 +572,12 @@ export function CorporateCustomer() {
                 <Button className="bg-blue-500 hover:bg-blue-600">Cancel</Button>
                 <Button 
                   className="bg-blue-600 hover:bg-blue-700"
-                  onClick={() => setShowAddForm(false)}
+                  onClick={() => {
+                    setShowAddForm(false);
+                    onClose?.();
+                  }}
                 >
-                  Close [List]
+                  Close [Exit]
                 </Button>
               </div>
             </Card>
@@ -589,8 +606,8 @@ export function CorporateCustomer() {
   return (
     <div className="p-8 max-w-7xl mx-auto">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-sidebar-foreground mb-2">Corporate Customers</h1>
+      <div className="mb-6">
+        <h1 className="mb-1">Corporate Customers</h1>
         <p className="text-muted-foreground">Manage business accounts and corporate clients</p>
       </div>
 
@@ -749,6 +766,190 @@ export function CorporateCustomer() {
           </div>
         </Card>
       </div>
+
+      {/* Upload Documents Dialog */}
+      <Dialog open={showUploadDialog} onOpenChange={setShowUploadDialog}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Upload Corporate Documents</DialogTitle>
+          </DialogHeader>
+
+          <div className="grid grid-cols-2 gap-6 py-4">
+            {/* Business Registration */}
+            <div className="space-y-2">
+              <Label className="text-sm text-gray-600 uppercase">Business Registration</Label>
+              <div className="relative aspect-video bg-gray-100 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden group cursor-pointer hover:border-blue-500 transition-colors">
+                {uploadedDocuments.businessRegistration ? (
+                  <>
+                    <img src={uploadedDocuments.businessRegistration} alt="Business Registration" className="w-full h-full object-cover" />
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setUploadedDocuments(prev => ({ ...prev, businessRegistration: undefined }));
+                      }}
+                      className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full hover:bg-red-600"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </>
+                ) : (
+                  <div className="text-center">
+                    <FileText className="w-12 h-12 text-gray-400 mx-auto mb-2" />
+                    <p className="text-sm text-gray-500">Click to upload</p>
+                  </div>
+                )}
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      const reader = new FileReader();
+                      reader.onloadend = () => {
+                        setUploadedDocuments(prev => ({ ...prev, businessRegistration: reader.result as string }));
+                      };
+                      reader.readAsDataURL(file);
+                    }
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* ACRA Document */}
+            <div className="space-y-2">
+              <Label className="text-sm text-gray-600 uppercase">ACRA Document</Label>
+              <div className="relative aspect-video bg-gray-100 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden group cursor-pointer hover:border-blue-500 transition-colors">
+                {uploadedDocuments.acraDocument ? (
+                  <>
+                    <img src={uploadedDocuments.acraDocument} alt="ACRA Document" className="w-full h-full object-cover" />
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setUploadedDocuments(prev => ({ ...prev, acraDocument: undefined }));
+                      }}
+                      className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full hover:bg-red-600"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </>
+                ) : (
+                  <div className="text-center">
+                    <FileText className="w-12 h-12 text-gray-400 mx-auto mb-2" />
+                    <p className="text-sm text-gray-500">Click to upload</p>
+                  </div>
+                )}
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      const reader = new FileReader();
+                      reader.onloadend = () => {
+                        setUploadedDocuments(prev => ({ ...prev, acraDocument: reader.result as string }));
+                      };
+                      reader.readAsDataURL(file);
+                    }
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Bank Statement */}
+            <div className="space-y-2">
+              <Label className="text-sm text-gray-600 uppercase">Bank Statement</Label>
+              <div className="relative aspect-video bg-gray-100 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden group cursor-pointer hover:border-blue-500 transition-colors">
+                {uploadedDocuments.bankStatement ? (
+                  <>
+                    <img src={uploadedDocuments.bankStatement} alt="Bank Statement" className="w-full h-full object-cover" />
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setUploadedDocuments(prev => ({ ...prev, bankStatement: undefined }));
+                      }}
+                      className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full hover:bg-red-600"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </>
+                ) : (
+                  <div className="text-center">
+                    <FileText className="w-12 h-12 text-gray-400 mx-auto mb-2" />
+                    <p className="text-sm text-gray-500">Click to upload</p>
+                  </div>
+                )}
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      const reader = new FileReader();
+                      reader.onloadend = () => {
+                        setUploadedDocuments(prev => ({ ...prev, bankStatement: reader.result as string }));
+                      };
+                      reader.readAsDataURL(file);
+                    }
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Authorization Letter */}
+            <div className="space-y-2">
+              <Label className="text-sm text-gray-600 uppercase">Authorization Letter</Label>
+              <div className="relative aspect-video bg-gray-100 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden group cursor-pointer hover:border-blue-500 transition-colors">
+                {uploadedDocuments.authorizationLetter ? (
+                  <>
+                    <img src={uploadedDocuments.authorizationLetter} alt="Authorization Letter" className="w-full h-full object-cover" />
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setUploadedDocuments(prev => ({ ...prev, authorizationLetter: undefined }));
+                      }}
+                      className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full hover:bg-red-600"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </>
+                ) : (
+                  <div className="text-center">
+                    <FileText className="w-12 h-12 text-gray-400 mx-auto mb-2" />
+                    <p className="text-sm text-gray-500">Click to upload</p>
+                  </div>
+                )}
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      const reader = new FileReader();
+                      reader.onloadend = () => {
+                        setUploadedDocuments(prev => ({ ...prev, authorizationLetter: reader.result as string }));
+                      };
+                      reader.readAsDataURL(file);
+                    }
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowUploadDialog(false)}>
+              Close
+            </Button>
+            <Button onClick={() => setShowUploadDialog(false)} className="bg-blue-600 hover:bg-blue-700">
+              Save Documents
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

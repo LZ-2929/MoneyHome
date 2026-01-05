@@ -1,90 +1,321 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   LayoutDashboard, 
   Send, 
   ArrowLeftRight, 
-  Users, 
-  Building2,
-  Globe,
-  LogOut
+  LogOut,
+  ChevronDown,
+  ChevronRight,
+  FileText,
+  Shield,
+  Settings,
+  UserCheck,
+  TrendingUp,
 } from 'lucide-react';
-import { Link, router } from '@inertiajs/react';
-import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
-import { logout } from '@/routes';
+import { Link, } from '@inertiajs/react';
+import { useGlobal } from '@/hooks/useGlobal';
 
 interface SidebarProps {
   activeSection: string;
-  onSectionChange: (section: string) => void;
 }
 
-const navigationItems = [
+interface MenuItem {
+  id: string;
+  label: string;
+  icon?: any;
+  children?: MenuItem[];
+}
+
+const navigationItems: MenuItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'remit', label: 'Remit', icon: Send },
-  { id: 'remittance', label: 'Remittance', icon: Globe },
-  { id: 'buysell', label: 'Buy/Sell', icon: ArrowLeftRight },
-  { id: 'cashcustomer', label: 'Cash Customer', icon: Users },
-  { id: 'corporatecustomer', label: 'Corporate Customer', icon: Building2 },
+  { 
+    id: 'kyc', 
+    label: 'KYC', 
+    icon: UserCheck,
+    children: [
+      { id: 'customerlist', label: 'Customer List' },
+      { id: 'setcustomertransactionlimit', label: 'Set Customer Transaction Limit' },
+      { id: 'highriskcustomer', label: 'High Risk Customer' },
+      { id: 'rebatereport', label: 'Rebate' },
+      { id: 'customerbalancereport', label: 'Customer Balance' },
+    ]
+  },
+  { 
+    id: 'buysell', 
+    label: 'Currency Service', 
+    icon: ArrowLeftRight,
+    children: [
+      { id: 'buyselltransactionreport', label: 'Buy/Sell Transaction' },
+      { id: 'dailycurrencyrate', label: 'Daily Currency Rate' },
+      { id: 'locationcurrencystock', label: 'Location Currency Stock' },
+      { id: 'agentdailyrates', label: 'Agent Daily Rate' },
+    ]
+  },
+  { 
+    id: 'compliance', 
+    label: 'Compliance', 
+    icon: Shield,
+    children: [
+      { id: 'suspicioustransactionreport', label: 'Suspicious Transaction Report (STR)' },
+      { id: 'screeningpage', label: 'Screening' },
+      { id: 'maspage', label: 'MAS' },
+      { id: 'haratanalertlist', label: 'Haratan Alert' },
+    ]
+  },
+  { 
+    id: 'ttreport', 
+    label: 'TT Report', 
+    icon: FileText,
+    children: [
+      { id: 'ttauditreport', label: 'TT Audit & History Log' },
+      { id: 'ttagentprocessing', label: 'TT Agent Processing' },
+      { id: 'ttdailysummaryreport', label: 'TT Daily Operation' },
+    ]
+  },
+  { 
+    id: 'profit', 
+    label: 'Profit', 
+    icon: TrendingUp,
+    children: [
+      { id: 'transactionprofitreport', label: 'Transaction Profit Report' },
+      { id: 'remitbireport', label: 'Remit BI Report' },
+      { id: 'gainlossprofitreport', label: 'Gain / Loss Profit' },
+    ]
+  },
+  { 
+    id: 'settings', 
+    label: 'Settings', 
+    icon: Settings,
+    children: [
+      { id: 'companymaster', label: 'Company Settings' },
+      { id: 'userrolesmanagement', label: 'User & Roles Management' },
+      { id: 'systemmasterdata', label: 'System Master Data' },
+    ]
+  },
 ];
 
-export function Sidebar({ activeSection, onSectionChange }: SidebarProps) {
+export function Sidebar({ activeSection }: SidebarProps) {
+  const { state, logout } = useGlobal();
+  const [expandedItems, setExpandedItems] = useState<string[]>([]);
 
-  const cleanup = useMobileNavigation();
-
-  const handleLogout = () => {
-      cleanup();
-      router.flushAll();
+  // Get user initials for avatar
+  const getInitials = (name: string) => {
+    const parts = name.split(' ');
+    if (parts.length >= 2) {
+      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
   };
 
-  return (
-    <div className="w-64 bg-sidebar border-r border-sidebar-border flex flex-col">
-      {/* Header - removed as it's now in TopNavBar */}
-      <div className="h-0"></div>
+  const displayName = state?.user?.username || '';
+  const initials = state?.user?.username ? getInitials(state?.user?.username) : '-';
+  // const displayRole = currentUser?.userGroup || 'Admin';
 
-      {/* Navigation */}
-      <nav className="flex-1 p-4">
-        <ul className="space-y-2">
-          {navigationItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeSection === item.id;
+  const toggleExpanded = (itemId: string) => {
+    setExpandedItems(prev => 
+      prev.includes(itemId) 
+        ? prev.filter(id => id !== itemId)
+        : [...prev, itemId]
+    );
+  };
+
+  const onLogout = () => {
+    logout();
+  };
+
+  const renderMenuItem = (item: MenuItem, level: number = 0) => {
+    const hasChildren = item.children && item.children.length > 0;
+    const isExpanded = expandedItems.includes(item.id);
+    const isActive = activeSection === item.id;
+    const Icon = item.icon;
+
+    // Parent menu item with children
+    if (hasChildren) {
+      return (
+        <li key={item.id} className="relative">
+          <button
+            onClick={() => toggleExpanded(item.id)}
+            className={`
+              w-full flex items-center
+              px-4 py-2.5
+              rounded-lg
+              transition-all duration-200
+              group
+              ${isExpanded
+                ? 'bg-gray-50 text-sidebar-foreground' 
+                : 'text-sidebar-foreground hover:bg-gray-50'
+              }
+            `}
+            title={item.label}
+          >
+            {/* Icon - Fixed width for alignment */}
+            <div className="w-5 h-5 flex items-center justify-center flex-shrink-0">
+              {Icon && <Icon className="w-5 h-5" strokeWidth={1.5} />}
+            </div>
             
-            return (
-              <li key={item.id}>
-                <Link
-                    key={item.label}
-                    href={item.id}
-                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
-                    isActive 
-                      ? 'bg-sidebar-accent text-sidebar-accent-foreground' 
-                      : 'text-sidebar-foreground hover:bg-sidebar-accent/50'
-                  }`}
-                >
-                    <Icon className="w-5 h-5" />
-                    <span>{item.label}</span>
-                </Link>
-              </li>
-            );
-          })}
+            {/* Label - Flex-1 for spacing */}
+            <span className="
+              flex-1 
+              ml-3 
+              text-left 
+              text-sm 
+              font-normal
+              leading-5
+              truncate
+            ">
+              {item.label}
+            </span>
+            
+            {/* Chevron - Fixed position on right */}
+            <div className="w-4 h-4 flex items-center justify-center flex-shrink-0 ml-2">
+              {isExpanded ? (
+                <ChevronDown className="w-4 h-4" strokeWidth={2} />
+              ) : (
+                <ChevronRight className="w-4 h-4" strokeWidth={2} />
+              )}
+            </div>
+          </button>
+          
+          {/* Sub-menu items */}
+          {isExpanded && (
+            <ul className="mt-1 space-y-0.5">
+              {item.children!.map(child => renderMenuItem(child, level + 1))}
+            </ul>
+          )}
+        </li>
+      );
+    }
+
+    // Child menu item (sub-item)
+    if (level > 0) {
+      return (
+        <li key={item.id}>
+          <Link
+                key={item.label}
+                href={item.id}
+                className={`
+                  w-full flex items-center
+                  pl-12 pr-4 py-2
+                  rounded-lg
+                  transition-all duration-200
+                  group
+                  ${isActive 
+                    ? 'bg-blue-600 text-white' 
+                    : 'text-sidebar-foreground hover:bg-gray-100'
+                  }
+                `}
+            >
+            {/* Bullet point for sub-items */}
+            <div className="w-1.5 h-1.5 rounded-full bg-current opacity-40 flex-shrink-0"></div>
+            
+            {/* Label */}
+            <span className="
+              flex-1 
+              ml-3 
+              text-left 
+              text-sm 
+              font-normal
+              leading-5
+              truncate
+            ">
+              {item.label}
+            </span>
+          </Link>
+        </li>
+      );
+    }
+
+    // Top-level menu item without children
+    return (
+      <li key={item.id}>
+          <Link
+                key={item.label}
+                href={item.id}
+                className={`
+                  w-full flex items-center
+                  px-4 py-2.5
+                  rounded-lg
+                  transition-all duration-200
+                  group
+                  ${isActive 
+                    ? 'bg-blue-600 text-white' 
+                    : 'text-sidebar-foreground hover:bg-gray-100'
+                  }
+                `}
+            >
+          {/* Icon - Fixed width for alignment */}
+          <div className="w-5 h-5 flex items-center justify-center flex-shrink-0">
+            {Icon && <Icon className="w-5 h-5" strokeWidth={1.5} />}
+          </div>
+          
+          {/* Label - Flex-1 for spacing */}
+          <span className="
+            flex-1 
+            ml-3 
+            text-left 
+            text-sm 
+            font-normal
+            leading-5
+            truncate
+          ">
+            {item.label}
+          </span>
+        </Link>
+      </li>
+    );
+  };
+
+  useEffect(() => {
+    navigationItems.map(menu => {
+      menu.children?.map(children => {
+        if(children.id === activeSection) {
+          toggleExpanded(menu.id);
+        }
+      })
+    });
+
+  }, []);
+
+  return (
+    <div className="w-64 bg-sidebar border-r border-sidebar-border flex flex-col h-full">
+      {/* Navigation Menu */}
+      <nav className="flex-1 px-3 py-4 overflow-y-auto">
+        <ul className="space-y-1">
+          {navigationItems.map(item => renderMenuItem(item))}
         </ul>
       </nav>
 
-      {/* Footer */}
-      <div className="p-4 border-t border-sidebar-border">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center">
-            <span className="text-sm">JD</span>
+      {/* User Footer */}
+      <div className="px-3 py-3 border-t border-sidebar-border flex-shrink-0">
+        <div className="flex items-center gap-3 px-1">
+          {/* User Avatar */}
+          <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+            <span className="text-xs font-medium text-blue-600">{initials}</span>
           </div>
+          
+          {/* User Info */}
           <div className="flex-1 min-w-0">
-            <p className="text-sm text-sidebar-foreground truncate">John Doe</p>
-            <p className="text-xs text-muted-foreground">Admin</p>
+            <p className="text-sm font-medium text-sidebar-foreground truncate leading-5" title={displayName}>
+              {displayName}
+            </p>
+            {/* <p className="text-xs text-muted-foreground leading-4">{displayRole}</p> */}
           </div>
-          <Link
-            className="p-2 hover:bg-sidebar-accent rounded-lg transition-colors"
+          
+          {/* Logout Button */}
+          <button
+            className="w-8 h-8 flex items-center justify-center hover:bg-red-50 hover:text-red-600 rounded-lg transition-colors flex-shrink-0"
             title="Logout"
-            href={logout()}
-            onClick={handleLogout}
+            onClick={() => {
+              if (onLogout) {
+                if (window.confirm('Are you sure you want to logout?')) {
+                  onLogout();
+                }
+              }
+            }}
           >
-            <LogOut className="w-4 h-4 text-muted-foreground" />
-          </Link>
+            <LogOut className="w-4 h-4" strokeWidth={2} />
+          </button>
         </div>
       </div>
     </div>

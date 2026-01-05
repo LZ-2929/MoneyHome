@@ -62,8 +62,8 @@ export function CompanyMaster() {
               <Building2 className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-sidebar-foreground mb-1">Company Master</h1>
-              <p className="text-sm text-muted-foreground">
+              <h1 className="mb-1">Company Master</h1>
+              <p className="text-muted-foreground">
                 Manage company details and system configuration settings
               </p>
             </div>

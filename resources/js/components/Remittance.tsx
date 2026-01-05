@@ -454,7 +454,7 @@ export function Remittance() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <div className="flex items-center gap-4">
-            <h1 className="text-sidebar-foreground">Transaction</h1>
+            <h1>Transaction</h1>
             <div className="flex gap-2">
               <Button 
                 variant={activeTab === 'listing' ? 'default' : 'link'} 

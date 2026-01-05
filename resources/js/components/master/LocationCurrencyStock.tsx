@@ -10,20 +10,21 @@ import {
   TrendingUp,
   Filter,
   RefreshCw,
-  ChevronDown
+  ChevronDown,
+  Plus,
+  Save,
+  Trash2,
+  X as XIcon,
+  ArrowLeft
 } from 'lucide-react';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Badge } from '../ui/badge';
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from '../ui/breadcrumb';
+import { Label } from '../ui/label';
+import { Checkbox } from '../ui/checkbox';
+import { toast } from 'sonner';
+import { SORTED_CURRENCIES } from './currencyData';
 
 interface CurrencyStock {
   id: string;
@@ -36,6 +37,16 @@ interface CurrencyStock {
   avgRate: number;
   value: number;
   lastUpdate: string;
+}
+
+interface LocationRate {
+  id: string;
+  locationCode: string;
+  buyRate: string;
+  sellRate: string;
+  stock: string;
+  avgCost: string;
+  variance: string;
 }
 
 const mockStockData: CurrencyStock[] = [
@@ -52,11 +63,32 @@ const mockStockData: CurrencyStock[] = [
 ];
 
 export function LocationCurrencyStock() {
+  const [activeView, setActiveView] = useState<'listing' | 'form'>('listing');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortField, setSortField] = useState<keyof CurrencyStock>('value');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const [selectedDate] = useState('27-Oct-2025');
   const [filterType, setFilterType] = useState<'all' | 'bank' | 'agent'>('all');
+
+  // Form state
+  const [formData, setFormData] = useState({
+    code: '',
+    name: '',
+    major: '',
+    minor: '',
+    variancePercent: '',
+    avgCost: '',
+    buyRate: '',
+    sellRate: '',
+    unitsFrom: '',
+    sortOrder: '72',
+    local: false,
+    active: true,
+    rateFollow: false,
+    isWebAllowed: false,
+  });
+
+  const [locationRates, setLocationRates] = useState<LocationRate[]>([]);
 
   // Calculations
   const totalStockValue = mockStockData.reduce((sum, item) => sum + item.value, 0);
@@ -115,6 +147,337 @@ export function LocationCurrencyStock() {
     a.click();
   };
 
+  const handleSave = () => {
+    if (!formData.code || !formData.name) {
+      toast.error('Please fill in required fields (Code and Name)');
+      return;
+    }
+    toast.success('Currency saved successfully');
+    handleClear();
+    setActiveView('listing');
+  };
+
+  const handleDelete = () => {
+    toast.success('Currency deleted successfully');
+    handleClear();
+    setActiveView('listing');
+  };
+
+  const handleClear = () => {
+    setFormData({
+      code: '',
+      name: '',
+      major: '',
+      minor: '',
+      variancePercent: '',
+      avgCost: '',
+      buyRate: '',
+      sellRate: '',
+      unitsFrom: '',
+      sortOrder: '72',
+      local: false,
+      active: true,
+      rateFollow: false,
+      isWebAllowed: false,
+    });
+    setLocationRates([]);
+  };
+
+  const handleCancel = () => {
+    handleClear();
+    setActiveView('listing');
+  };
+
+  // Render form view
+  if (activeView === 'form') {
+    return (
+      <div className="min-h-screen bg-[#F9FAFB] p-8">
+        <div className="max-w-[1400px] mx-auto">
+          {/* Header */}
+          <div className="flex items-center justify-between mb-6">
+            <h1 className="text-sidebar-foreground">Currency</h1>
+            <Button
+              onClick={() => setActiveView('listing')}
+              className="gap-2 bg-blue-500 hover:bg-blue-600"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back
+            </Button>
+          </div>
+
+          {/* Form Card */}
+          <Card className="shadow-lg">
+            <div className="p-6">
+              {/* Tab Header */}
+              <div className="mb-6 border-b">
+                <div className="inline-block px-4 py-2 border-b-2 border-blue-500 text-sm">
+                  Currency
+                </div>
+              </div>
+
+              {/* Form Fields */}
+              <div className="space-y-6">
+                {/* Row 1: Code */}
+                <div className="grid grid-cols-1 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="code">
+                      Code <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="code"
+                      placeholder="ENTER CURRENCY CODE"
+                      value={formData.code}
+                      onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
+                      className="uppercase"
+                    />
+                  </div>
+                </div>
+
+                {/* Row 2: Name */}
+                <div className="grid grid-cols-1 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="name">
+                      Name <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="name"
+                      placeholder="Enter Currency Name"
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                {/* Row 3: Major / Minor */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="major">
+                      Major <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="major"
+                      placeholder="Enter Currency Major"
+                      value={formData.major}
+                      onChange={(e) => setFormData({ ...formData, major: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="minor">
+                      Minor <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="minor"
+                      placeholder="Enter Currency Minor"
+                      value={formData.minor}
+                      onChange={(e) => setFormData({ ...formData, minor: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                {/* Row 4: Variance / Avg Cost */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="variance">Variance in (%)</Label>
+                    <Input
+                      id="variance"
+                      placeholder="Enter Variance in (%)"
+                      value={formData.variancePercent}
+                      onChange={(e) => setFormData({ ...formData, variancePercent: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="avgCost">Avg Cost</Label>
+                    <Input
+                      id="avgCost"
+                      placeholder="Enter Average Cost"
+                      value={formData.avgCost}
+                      onChange={(e) => setFormData({ ...formData, avgCost: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                {/* Row 5: Buy Rate / Sell Rate */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="buyRate">Buy Rate</Label>
+                    <Input
+                      id="buyRate"
+                      placeholder="Enter Buy Rate"
+                      value={formData.buyRate}
+                      onChange={(e) => setFormData({ ...formData, buyRate: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="sellRate">Sell Rate</Label>
+                    <Input
+                      id="sellRate"
+                      placeholder="Enter Sell Rate"
+                      value={formData.sellRate}
+                      onChange={(e) => setFormData({ ...formData, sellRate: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                {/* Row 6: Units From / Local / Active / RateFollow */}
+                <div className="grid grid-cols-4 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="unitsFrom">Units From</Label>
+                    <Input
+                      id="unitsFrom"
+                      placeholder="Enter Units"
+                      value={formData.unitsFrom}
+                      onChange={(e) => setFormData({ ...formData, unitsFrom: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>&nbsp;</Label>
+                    <div className="flex items-center space-x-2 h-10">
+                      <Checkbox
+                        id="local"
+                        checked={formData.local}
+                        onCheckedChange={(checked) => setFormData({ ...formData, local: checked as boolean })}
+                      />
+                      <label htmlFor="local" className="text-sm cursor-pointer">
+                        Local
+                      </label>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>&nbsp;</Label>
+                    <div className="flex items-center space-x-2 h-10">
+                      <Checkbox
+                        id="active"
+                        checked={formData.active}
+                        onCheckedChange={(checked) => setFormData({ ...formData, active: checked as boolean })}
+                      />
+                      <label htmlFor="active" className="text-sm cursor-pointer">
+                        Active ?
+                      </label>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>&nbsp;</Label>
+                    <div className="flex items-center space-x-2 h-10">
+                      <Checkbox
+                        id="rateFollow"
+                        checked={formData.rateFollow}
+                        onCheckedChange={(checked) => setFormData({ ...formData, rateFollow: checked as boolean })}
+                      />
+                      <label htmlFor="rateFollow" className="text-sm cursor-pointer">
+                        RateFollow
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Row 7: Sort Order / isWebAllowed */}
+                <div className="grid grid-cols-4 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="sortOrder">Sort Order</Label>
+                    <Input
+                      id="sortOrder"
+                      placeholder="72"
+                      value={formData.sortOrder}
+                      onChange={(e) => setFormData({ ...formData, sortOrder: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>&nbsp;</Label>
+                    <div className="flex items-center space-x-2 h-10">
+                      <Checkbox
+                        id="isWebAllowed"
+                        checked={formData.isWebAllowed}
+                        onCheckedChange={(checked) => setFormData({ ...formData, isWebAllowed: checked as boolean })}
+                      />
+                      <label htmlFor="isWebAllowed" className="text-sm cursor-pointer">
+                        isWebAllowed
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Location Rates Table */}
+                <div className="space-y-2 pt-4">
+                  <div className="border rounded-lg overflow-hidden">
+                    <table className="w-full">
+                      <thead className="bg-gray-50">
+                        <tr>
+                          <th className="p-3 text-left text-sm border-b">S.No.</th>
+                          <th className="p-3 text-left text-sm border-b">LocationCode</th>
+                          <th className="p-3 text-left text-sm border-b">BuyRate</th>
+                          <th className="p-3 text-left text-sm border-b">SellRate</th>
+                          <th className="p-3 text-left text-sm border-b">Stock</th>
+                          <th className="p-3 text-left text-sm border-b">AvgCost</th>
+                          <th className="p-3 text-left text-sm border-b">Variance</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {locationRates.length === 0 ? (
+                          <tr>
+                            <td colSpan={7} className="p-8 text-center text-muted-foreground text-sm">
+                              No location rates configured
+                            </td>
+                          </tr>
+                        ) : (
+                          locationRates.map((rate, index) => (
+                            <tr key={rate.id} className="border-b">
+                              <td className="p-3 text-sm">{index + 1}</td>
+                              <td className="p-3 text-sm">{rate.locationCode}</td>
+                              <td className="p-3 text-sm">{rate.buyRate}</td>
+                              <td className="p-3 text-sm">{rate.sellRate}</td>
+                              <td className="p-3 text-sm">{rate.stock}</td>
+                              <td className="p-3 text-sm">{rate.avgCost}</td>
+                              <td className="p-3 text-sm">{rate.variance}</td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center justify-end gap-3 pt-6 mt-6 border-t">
+                <Button
+                  onClick={handleSave}
+                  className="gap-2 bg-blue-500 hover:bg-blue-600"
+                >
+                  <Save className="w-4 h-4" />
+                  Save
+                </Button>
+                <Button
+                  onClick={handleDelete}
+                  variant="destructive"
+                  className="gap-2"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  Delete
+                </Button>
+                <Button
+                  onClick={handleCancel}
+                  variant="outline"
+                  className="gap-2"
+                >
+                  <XIcon className="w-4 h-4" />
+                  Cancel
+                </Button>
+                <Button
+                  onClick={() => setActiveView('listing')}
+                  variant="outline"
+                  className="gap-2"
+                >
+                  Close (ESC)
+                </Button>
+              </div>
+            </div>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  // Render listing view
   return (
     <div className="p-8 max-w-[1800px] mx-auto bg-gradient-to-br from-slate-50 to-white min-h-screen">
 
@@ -129,15 +492,22 @@ export function LocationCurrencyStock() {
           </div>
           <div className="flex gap-3">
             <Button variant="outline" className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow">
-              <Calendar className="w-4 h-4 text-teal-600" />
+              <Calendar className="w-4 h-4 text-blue-600" />
               <span>{selectedDate}</span>
               <ChevronDown className="w-4 h-4 text-gray-400" />
             </Button>
             <Button variant="outline" className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow">
-              <RefreshCw className="w-4 h-4 text-teal-600" />
+              <RefreshCw className="w-4 h-4 text-blue-600" />
               Refresh
             </Button>
-            <Button onClick={handleExport} className="gap-2 bg-teal-600 hover:bg-teal-700 shadow-md hover:shadow-lg transition-all">
+            <Button 
+              onClick={() => setActiveView('form')}
+              className="gap-2 bg-blue-600 hover:bg-blue-700 shadow-md hover:shadow-lg transition-all"
+            >
+              <Plus className="w-4 h-4" />
+              Add Currency
+            </Button>
+            <Button onClick={handleExport} className="gap-2 bg-blue-600 hover:bg-blue-700 shadow-md hover:shadow-lg transition-all">
               <Download className="w-4 h-4" />
               Export Data
             </Button>
@@ -148,68 +518,65 @@ export function LocationCurrencyStock() {
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         {/* Total Stock Value */}
-        <Card className="relative overflow-hidden bg-gradient-to-br from-teal-500 to-teal-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+        <Card className="relative overflow-hidden bg-gradient-to-br from-blue-500 to-blue-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
           <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
           <div className="p-6 relative">
             <div className="flex items-center justify-between mb-4">
               <div className="p-3 bg-white/20 rounded-lg backdrop-blur-sm">
                 <Wallet className="w-6 h-6 text-white" />
               </div>
-              <Badge className="bg-white/20 text-white border-0 backdrop-blur-sm">+12.5%</Badge>
+              <Badge className="bg-green-500 text-white border-0">+12.5%</Badge>
             </div>
-            <p className="text-sm text-teal-50 mb-1">Total Stock Value</p>
+            <p className="text-sm text-blue-50 mb-1">Total Stock Value</p>
             <p className="text-3xl text-white mb-1">
               ${totalStockValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </p>
-            <p className="text-xs text-teal-100">SGD Equivalent</p>
+            <p className="text-xs text-blue-100">SGD Equivalent</p>
           </div>
         </Card>
 
         {/* Total Currencies Held by Banks */}
-        <Card className="relative overflow-hidden bg-gradient-to-br from-blue-500 to-blue-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
+        <Card className="relative overflow-hidden bg-white border border-gray-200 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
           <div className="p-6 relative">
             <div className="flex items-center justify-between mb-4">
-              <div className="p-3 bg-white/20 rounded-lg backdrop-blur-sm">
-                <Building2 className="w-6 h-6 text-white" />
+              <div className="p-3 bg-blue-100 rounded-lg">
+                <Building2 className="w-6 h-6 text-blue-600" />
               </div>
-              <Badge className="bg-white/20 text-white border-0 backdrop-blur-sm">Bank</Badge>
+              <Badge className="bg-blue-100 text-blue-700 border-0">Bank</Badge>
             </div>
-            <p className="text-sm text-blue-50 mb-1">Bank Holdings</p>
-            <p className="text-3xl text-white mb-1">{totalBankCurrencies}</p>
-            <p className="text-xs text-blue-100">Currency Types</p>
+            <p className="text-sm text-gray-600 mb-1">Bank Holdings</p>
+            <p className="text-3xl text-gray-900 mb-1">{totalBankCurrencies}</p>
+            <p className="text-xs text-gray-500">Currency Types</p>
           </div>
         </Card>
 
         {/* Total Currencies Held by Agents */}
-        <Card className="relative overflow-hidden bg-gradient-to-br from-purple-500 to-purple-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
+        <Card className="relative overflow-hidden bg-white border border-gray-200 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
           <div className="p-6 relative">
             <div className="flex items-center justify-between mb-4">
-              <div className="p-3 bg-white/20 rounded-lg backdrop-blur-sm">
-                <Users className="w-6 h-6 text-white" />
+              <div className="p-3 bg-gray-100 rounded-lg">
+                <Users className="w-6 h-6 text-gray-600" />
               </div>
-              <Badge className="bg-white/20 text-white border-0 backdrop-blur-sm">Agent</Badge>
+              <Badge className="bg-gray-100 text-gray-700 border-0">Agent</Badge>
             </div>
-            <p className="text-sm text-purple-50 mb-1">Agent Holdings</p>
-            <p className="text-3xl text-white mb-1">{totalAgentCurrencies}</p>
-            <p className="text-xs text-purple-100">Currency Types</p>
+            <p className="text-sm text-gray-600 mb-1">Agent Holdings</p>
+            <p className="text-3xl text-gray-900 mb-1">{totalAgentCurrencies}</p>
+            <p className="text-xs text-gray-500">Currency Types</p>
           </div>
         </Card>
 
         {/* Highest Holding Currency */}
-        <Card className="relative overflow-hidden bg-gradient-to-br from-orange-500 to-orange-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
+        <Card className="relative overflow-hidden bg-white border border-gray-200 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
           <div className="p-6 relative">
             <div className="flex items-center justify-between mb-4">
-              <div className="p-3 bg-white/20 rounded-lg backdrop-blur-sm">
-                <TrendingUp className="w-6 h-6 text-white" />
+              <div className="p-3 bg-blue-100 rounded-lg">
+                <TrendingUp className="w-6 h-6 text-blue-600" />
               </div>
-              <Badge className="bg-white/20 text-white border-0 backdrop-blur-sm">Top</Badge>
+              <Badge className="bg-blue-100 text-blue-700 border-0">Top</Badge>
             </div>
-            <p className="text-sm text-orange-50 mb-1">Highest Value</p>
-            <p className="text-3xl text-white mb-1">{highestHoldingCurrency?.currency}</p>
-            <p className="text-xs text-orange-100">
+            <p className="text-sm text-gray-600 mb-1">Highest Value</p>
+            <p className="text-3xl text-gray-900 mb-1">{highestHoldingCurrency?.currency}</p>
+            <p className="text-xs text-gray-500">
               ${highestHoldingCurrency?.value.toLocaleString('en-US', { minimumFractionDigits: 2 })}
             </p>
           </div>
@@ -224,7 +591,7 @@ export function LocationCurrencyStock() {
               <Button
                 variant={filterType === 'all' ? 'default' : 'outline'}
                 onClick={() => setFilterType('all')}
-                className={filterType === 'all' ? 'bg-teal-600 hover:bg-teal-700' : 'bg-white'}
+                className={filterType === 'all' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-white'}
               >
                 All Locations
               </Button>
@@ -239,7 +606,7 @@ export function LocationCurrencyStock() {
               <Button
                 variant={filterType === 'agent' ? 'default' : 'outline'}
                 onClick={() => setFilterType('agent')}
-                className={filterType === 'agent' ? 'bg-purple-600 hover:bg-purple-700' : 'bg-white'}
+                className={filterType === 'agent' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-white'}
               >
                 <Users className="w-4 h-4 mr-2" />
                 Agents Only

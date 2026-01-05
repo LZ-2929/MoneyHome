@@ -82,9 +82,9 @@ export function TemplateLibrary() {
   return (
     <div className="p-6">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="mb-6">
         <div>
-          <h1>Template Library</h1>
+          <h1 className="mb-1">Template Library</h1>
           <p className="text-muted-foreground">Create and manage your collection message templates</p>
         </div>
         <Button onClick={() => setShowEditor(true)}>
@@ -208,9 +208,9 @@ function TemplateEditor({ onClose }: { onClose: () => void }) {
   return (
     <div className="p-6">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="mb-6">
         <div>
-          <h1>Template Editor</h1>
+          <h1 className="mb-1">Template Editor</h1>
           <p className="text-muted-foreground">Create and customize your collection message templates</p>
         </div>
         <div className="flex gap-2">

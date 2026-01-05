@@ -171,18 +171,13 @@ export default function SuspiciousTransactionReport() {
       <div className="max-w-[1600px] mx-auto">
         {/* Header */}
         <div className="mb-6">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-red-100 rounded-lg">
-              <AlertTriangle className="w-6 h-6 text-red-600" />
-            </div>
             <div>
-              <h1 className="text-sidebar-foreground">Suspicious Transaction Report (STR)</h1>
-              <p className="text-sm text-muted-foreground">
+              <h1 className="mb-1">Suspicious Transaction Report (STR)</h1>
+              <p className="text-muted-foreground">
                 Monitor and manage suspicious transaction reports for AML compliance
               </p>
             </div>
           </div>
-        </div>
 
         {/* Statistics Cards */}
         <div className="grid grid-cols-4 gap-4 mb-6">

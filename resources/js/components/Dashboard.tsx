@@ -43,7 +43,6 @@ import {
   Area,
   AreaChart
 } from 'recharts';
-import { router } from '@inertiajs/react';
 
 interface DashboardProps {
   onNavigate?: (page: string, filter?: any) => void;
@@ -172,30 +171,9 @@ export function Dashboard({ onNavigate, userRole = 'staff' }: DashboardProps) {
   };
 
   const handleCardClick = (destination: string, filter?: any) => {
-    // if (onNavigate) {
-    //   onNavigate(destination, filter);
-    // }
-
-    const pageMapping: { [key: string]: string } = {
-        'transaction-listing': 'transactionlisting',
-        'profit-analysis': 'dashboard', // Placeholder - can be updated when profit page is created
-        'agent-vs-currency': 'dashboard', // Placeholder
-        'high-risk-customer': 'highriskcustomer',
-        'suspicious-transaction-report': 'suspicioustransactionreport',
-        'transaction-screening-report': 'transactionscreeningreport',
-        'daily-currency-rate': 'dailycurrencyrate',
-        'agent-daily-rates': 'agentdailyrates',
-        'cash-customer': 'cashcustomer',
-        'corporate-customer': 'corporatecustomer',
-        'remit': 'remit',
-        'compliance-center': 'suspicioustransactionreport',
-        'agent-profile': 'agentdailyrates',
-        'reports': 'dashboard' // Placeholder
-        };
-
-        console.log(destination);
-        const mappedPage = pageMapping[destination] || destination;
-        router.visit(mappedPage);
+    if (onNavigate) {
+      onNavigate(destination, filter);
+    }
   };
 
   const handleTelegramBotOpen = () => {
@@ -204,18 +182,18 @@ export function Dashboard({ onNavigate, userRole = 'staff' }: DashboardProps) {
   };
 
   return (
-    <div className="p-6 space-y-6 bg-slate-50">
+    <div className="p-6 lg:p-6 md:p-4 sm:p-3 space-y-6 md:space-y-4 bg-slate-50">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 md:mb-4 gap-4 sm:gap-0">
         <div>
-          <h1 className="text-slate-900">Dashboard</h1>
-          <p className="text-slate-600">
+          <h1 className="mb-1">Dashboard</h1>
+          <p className="text-muted-foreground text-sm md:text-base">
             {userRole === 'management' ? 'Management Overview' : 'Operations Dashboard'} - Haratan Servicing Pte Ltd
           </p>
         </div>
-        <div className="flex gap-3 items-center">
+        <div className="flex gap-3 items-center flex-wrap">
           <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-            <SelectTrigger className="w-32">
+            <SelectTrigger className="w-32 md:w-32 sm:w-28">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -232,7 +210,7 @@ export function Dashboard({ onNavigate, userRole = 'staff' }: DashboardProps) {
             disabled={isRefreshing}
           >
             <RefreshCw className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
-            Refresh
+            <span className="hidden sm:inline">Refresh</span>
           </Button>
         </div>
       </div>

@@ -68,9 +68,9 @@ export function ComplianceCenter() {
   return (
     <div className="p-6">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="mb-6">
         <div>
-          <h1>Compliance Center</h1>
+          <h1 className="mb-1">Compliance Center</h1>
           <p className="text-muted-foreground">Manage opt-outs, consent, and regulatory compliance</p>
         </div>
         <Button>

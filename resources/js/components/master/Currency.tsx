@@ -117,10 +117,10 @@ export default function Currency({ onNavigate }: CurrencyProps) {
   return (
     <div className="p-6 space-y-6 bg-slate-50 min-h-screen">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="mb-6">
         <div>
-          <h1 className="text-slate-900">Currency</h1>
-          <p className="text-slate-600">
+          <h1 className="mb-1">Currency</h1>
+          <p className="text-muted-foreground">
             Manage currency configurations and rates
           </p>
         </div>

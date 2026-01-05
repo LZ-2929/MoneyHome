@@ -86,8 +86,8 @@ export function ImportWizard() {
   return (
     <div className="p-6 max-w-4xl mx-auto">
       {/* Header */}
-      <div className="mb-8">
-        <h1>Data Import Wizard</h1>
+      <div className="mb-6">
+        <h1 className="mb-1">Data Import Wizard</h1>
         <p className="text-muted-foreground">Import your customer data and set up collection campaigns</p>
       </div>
 

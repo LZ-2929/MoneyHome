@@ -253,10 +253,10 @@ export function CustomerListCash() {
   return (
     <div className="p-6 space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-sidebar-foreground">Cash Customer Report</h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <h1 className="mb-1">Cash Customer Report</h1>
+          <p className="text-muted-foreground">
             View and manage cash customer listings
           </p>
         </div>

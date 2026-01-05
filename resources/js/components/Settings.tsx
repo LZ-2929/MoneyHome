@@ -9,9 +9,9 @@ export function Settings() {
   return (
     <div className="p-6">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="mb-6">
         <div>
-          <h1>Settings</h1>
+          <h1 className="mb-1">Settings</h1>
           <p className="text-muted-foreground">Configure your account and system preferences</p>
         </div>
       </div>
