@@ -9,9 +9,14 @@ const roleService = {
     updateRole: (id, data) => crudClient.update(ROLE_API, id, data),
     deleteRole: (id) => crudClient.remove(ROLE_API, id),
 
+    getRoleOptions: () => apiClient.get(`${ROLE_API}/option-listing`),
+
      // Assign permissions to role
     assignPermissionsToRole: (roleId, permissionIds) =>
         apiClient.post(`${ROLE_API}/${roleId}/permissions`, { permissionIds }),
+
+    assignRoleToUser: (userId, roleId) =>
+        apiClient.post(`/users/${userId}/roles`, { roleId }),
 };
 
 export default roleService;

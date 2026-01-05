@@ -26,7 +26,7 @@ class RoleListRequest extends FormRequest
 
     public function filters(): array
     {
-        $filters = $this->only(['role']);
+        $filters = $this->only(['role', 'active']);
         return $filters;
     }
 }

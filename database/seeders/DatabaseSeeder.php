@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
         User::firstOrCreate(
             ['email' => 'admin@haratan.com'],
             [
+                'name' => 'admin',
                 'username' => 'admin',
                 'password' => 'admin',
                 'email_verified_at' => now(),

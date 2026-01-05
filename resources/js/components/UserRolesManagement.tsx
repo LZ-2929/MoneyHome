@@ -62,21 +62,25 @@ import { toast } from 'sonner';
 import { Separator } from './ui/separator';
 import roleService from '@/services/roleServices';
 import permissionService from '@/services/permissionService';
+import userService from '@/services/userServices';
+import locationService from '@/services/locationService';
 import { useFetch } from '@/hooks/useFetch';
+import { useDebounce } from '@/hooks/useDebounce';
 
 // Interfaces
 interface User {
-  id: number;
+  id?: number;
   username: string;
-  fullName: string;
+  name: string;
   email: string;
-  phone: string;
-  userGroup: string;
-  location: string;
-  isActive: boolean;
-  lastLogin?: string;
-  createdBy: string;
-  createdDate: string;
+  phone_no: string;
+  roles: string[];
+  location_id: string;
+  active: boolean;
+  last_login_at?: string;
+  password?: string;
+  // createdBy: string;
+  // createdDate: string;
 }
 
 interface Permission {
@@ -87,16 +91,6 @@ interface Permission {
   delete?: boolean;
 }
 
-interface UserGroup {
-  id: number;
-  groupName: string;
-  description: string;
-  permissions: Permission[];
-  userCount: number;
-  isActive: boolean;
-  createdBy: string;
-  createdDate: string;
-}
 
 interface Role {
   id: number;
@@ -106,6 +100,12 @@ interface Role {
   active: boolean;
   permissions: number[];
 }
+
+interface RoleOption {
+  id: number;
+  name: string;
+}
+
 
 interface Permission {
   id: number;
@@ -126,102 +126,16 @@ interface RoleFormInterface {
   permissions: number[];
 }
 
-// Mock Data
-const userGroups = ['Administrator', 'Manager', 'Operator', 'Viewer'];
-const locations = ['L001 - Main Office', 'L002 - Branch A', 'L003 - Branch B'];
-
-const defaultModules = [
-  { name: 'Dashboard', hasDelete: false },
-  { name: 'Remittance', hasDelete: true },
-  { name: 'Buy/Sell Currency', hasDelete: true },
-  { name: 'Customer List', hasDelete: true },
-  { name: 'Transaction Reports', hasDelete: false },
-  { name: 'Currency Master', hasDelete: true },
-  { name: 'Daily Currency Rate', hasDelete: true },
-  { name: 'Agent Management', hasDelete: true },
-  { name: 'Company Master', hasDelete: false },
-  { name: 'Country Master', hasDelete: true },
-  { name: 'Bank Master', hasDelete: true },
-  { name: 'Commission Master', hasDelete: true },
-  { name: 'Compliance Reports', hasDelete: false },
-  { name: 'Profit Reports', hasDelete: false },
-  { name: 'User Management', hasDelete: true },
-];
-
-const mockUsers: User[] = [
-  {
-    id: 1,
-    username: 'admin',
-    fullName: 'John Doe',
-    email: 'john.doe@haratan.com.sg',
-    phone: '+65 9123 4567',
-    userGroup: 'Administrator',
-    location: 'L001 - Main Office',
-    isActive: true,
-    lastLogin: '2024-11-14 10:30',
-    createdBy: 'System',
-    createdDate: '2024-01-15',
-  },
-  {
-    id: 2,
-    username: 'sarah.lee',
-    fullName: 'Sarah Lee',
-    email: 'sarah.lee@haratan.com.sg',
-    phone: '+65 9234 5678',
-    userGroup: 'Manager',
-    location: 'L001 - Main Office',
-    isActive: true,
-    lastLogin: '2024-11-15 09:15',
-    createdBy: 'Admin',
-    createdDate: '2024-02-10',
-  },
-  {
-    id: 3,
-    username: 'michael.tan',
-    fullName: 'Michael Tan',
-    email: 'michael.tan@haratan.com.sg',
-    phone: '+65 9345 6789',
-    userGroup: 'Operator',
-    location: 'L002 - Branch A',
-    isActive: true,
-    lastLogin: '2024-11-15 08:45',
-    createdBy: 'Admin',
-    createdDate: '2024-03-05',
-  },
-  {
-    id: 4,
-    username: 'emily.wong',
-    fullName: 'Emily Wong',
-    email: 'emily.wong@haratan.com.sg',
-    phone: '+65 9456 7890',
-    userGroup: 'Viewer',
-    location: 'L001 - Main Office',
-    isActive: true,
-    lastLogin: '2024-11-14 16:20',
-    createdBy: 'Admin',
-    createdDate: '2024-04-20',
-  },
-  {
-    id: 5,
-    username: 'david.chen',
-    fullName: 'David Chen',
-    email: 'david.chen@haratan.com.sg',
-    phone: '+65 9567 8901',
-    userGroup: 'Operator',
-    location: 'L003 - Branch B',
-    isActive: false,
-    lastLogin: '2024-11-10 14:30',
-    createdBy: 'Admin',
-    createdDate: '2024-05-12',
-  },
-];
-
+interface LocationOption {
+  id: string;
+  name: string;
+}
 
 export function UserRolesManagement() {
   const [activeTab, setActiveTab] = useState('users');
   
   // Users state
-  const [users, setUsers] = useState<User[]>(mockUsers);
+  const [users, setUsers] = useState<User[]>();
   const [userSearch, setUserSearch] = useState('');
   const [filterGroup, setFilterGroup] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
@@ -235,45 +149,35 @@ export function UserRolesManagement() {
   const [roleList, setRoleList] = useState<Role[] | []>([]);
   const [permissionList, setPermissionList] = useState<Permission[] | []>([]);
   const [groupPermission, setGroupPermission] = useState<PermissionList | []>([]);
+  const [roleOption, setRoleOption] = useState<RoleOption[] | []>([]);
+  const [locationOption, setLocationOption] = useState<LocationOption[] | []>([]);
 
-  const { data: roles, meta, loading, execute: executeRole, error } = useFetch(roleService.getAllRoles);
+  const { loading: roleLoading, execute: executeRole, error: errRole } = useFetch(roleService.getAllRoles);
+  const { loading: userLoading, execute: executeUser, error: errUser } = useFetch(userService.getAll);
 
   // User form state
   const [userForm, setUserForm] = useState({
     username: '',
-    fullName: '',
+    name: '',
     email: '',
-    phone: '',
-    userGroup: '',
-    location: '',
+    phone_no: '',
+    role: '',
+    location_id: '',
     password: '',
     confirmPassword: '',
-    isActive: true,
+    active: true,
   });
 
   // User Groups state
-  const [groups, setGroups] = useState<UserGroup[]>([]);
   const [groupSearch, setGroupSearch] = useState('');
-  const [selectedGroup, setSelectedGroup] = useState<UserGroup | null>(null);
   const [showGroupDialog, setShowGroupDialog] = useState(false);
   const [showDeleteGroupDialog, setShowDeleteGroupDialog] = useState(false);
   const [editingGroup, setEditingGroup] = useState<Role | null>(null);
   const [deletingGroup, setDeletingGroup] = useState<Role | null>(null);
 
-  // Group form state
-  const [groupForm, setGroupForm] = useState({
-    groupName: '',
-    description: '',
-    permissions: defaultModules.map(module => ({
-      module: module.name,
-      view: false,
-      create: false,
-      edit: false,
-      delete: module.hasDelete ? false : undefined,
-    })),
-    isActive: true,
-  });
 
+  const debouncedUserSearch = useDebounce(userSearch, 500);
+  const debouncedGroupSearch = useDebounce(groupSearch, 500);
 
   // Group form state
   const [roleForm, setRoleForm] = useState<RoleFormInterface>({
@@ -289,18 +193,18 @@ export function UserRolesManagement() {
     setShowUserDrawer(true);
   };
 
-  const handleAddUser = () => {
+  const handleAddUser = async () => {
     setEditingUser(null);
     setUserForm({
       username: '',
-      fullName: '',
+      name: '',
       email: '',
-      phone: '',
-      userGroup: '',
-      location: '',
+      phone_no: '',
+      role: '',
+      location_id: '',
       password: '',
       confirmPassword: '',
-      isActive: true,
+      active: true,
     });
     setShowUserDialog(true);
   };
@@ -309,14 +213,14 @@ export function UserRolesManagement() {
     setEditingUser(user);
     setUserForm({
       username: user.username,
-      fullName: user.fullName,
+      name: user.name,
       email: user.email,
-      phone: user.phone,
-      userGroup: user.userGroup,
-      location: user.location,
+      phone_no: user.phone_no,
+      role: user.roles[0],
+      location_id: user.location_id,
       password: '',
       confirmPassword: '',
-      isActive: user.isActive,
+      active: user.active,
     });
     setShowUserDialog(true);
     setShowUserDrawer(false);
@@ -328,12 +232,22 @@ export function UserRolesManagement() {
     setShowUserDrawer(false);
   };
 
-  const confirmDeleteUser = () => {
+  const confirmDeleteUser = async () => {
     if (deletingUser) {
-      setUsers(users.filter(u => u.id !== deletingUser.id));
-      toast.success(`User "${deletingUser.fullName}" deleted successfully`);
-      setShowDeleteUserDialog(false);
-      setDeletingUser(null);
+      
+      try {
+            const deleted = await userService.delete(deletingUser.id);
+            toast.success(`User "${deletingUser.name}" deleted successfully`);
+            setShowDeleteUserDialog(false);
+            setDeletingUser(null);
+
+        } catch (e) {
+            const message = e?.response?.data?.message || e?.message || 'Failed to delete user';
+            toast.error(message);
+        } finally {
+          const users = await executeUser();
+          setUsers(users.data ?? []);
+        }
     }
   };
 
@@ -351,8 +265,9 @@ export function UserRolesManagement() {
     }
   };
 
-  const handleSaveUser = () => {
-    if (!userForm.username || !userForm.fullName || !userForm.email || !userForm.userGroup || !userForm.location) {
+  const handleSaveUser = async() => {
+
+    if (!userForm.username || !userForm.name || !userForm.email || !userForm.role || !userForm.location_id) {
       toast.error('Please fill in all required fields');
       return;
     }
@@ -363,32 +278,64 @@ export function UserRolesManagement() {
     }
 
     if (editingUser) {
-      setUsers(users.map(u => u.id === editingUser.id ? {
-        ...u,
-        username: userForm.username,
-        fullName: userForm.fullName,
-        email: userForm.email,
-        phone: userForm.phone,
-        userGroup: userForm.userGroup,
-        location: userForm.location,
-        isActive: userForm.isActive,
-      } : u));
-      toast.success('User updated successfully');
+      try {
+            const updated = await userService.update(editingUser.id, {
+              name: userForm.name,
+              email: userForm.email,
+              phone_no: userForm.phone_no,
+              roles: [userForm.role],
+              location_id: userForm.location_id,
+              active: userForm.active,
+            });
+            const user = updated || {};
+            const userId = user.id || (user.data && user.data.id);
+            if (userForm.role && userId) {
+                try {
+                    await roleService.assignRoleToUser(userId, roleOption.filter(x => x.name == userForm.role)[0].id);
+                } catch (e) {
+                    console.warn('Failed to assign role to user', e);
+                }
+            }
+            toast.success('User updated successfully');
+
+        } catch (e) {
+            const message = e?.response?.data?.message || e?.message || 'Failed to update user';
+            toast.error(message);
+        } finally {
+          const users = await executeUser();
+          setUsers(users.data ?? []);
+        }
     } else {
       const newUser: User = {
-        id: Math.max(...users.map(u => u.id)) + 1,
         username: userForm.username,
-        fullName: userForm.fullName,
+        name: userForm.name,
         email: userForm.email,
-        phone: userForm.phone,
-        userGroup: userForm.userGroup,
-        location: userForm.location,
-        isActive: userForm.isActive,
-        createdBy: 'Admin',
-        createdDate: new Date().toISOString().split('T')[0],
+        phone_no: userForm.phone_no,
+        roles: [userForm.role],
+        location_id: userForm.location_id,
+        active: userForm.active,
+        password: userForm.password
       };
-      setUsers([...users, newUser]);
-      toast.success('User created successfully');
+      try {
+            const created = await userService.create(newUser);
+            const user = created || {};
+            const userId = user.id || (user.data && user.data.id);
+            if (userForm.role && userId) {
+                try {
+                    await roleService.assignRoleToUser(userId, roleOption.filter(x => x.name == userForm.role)[0].id);
+                } catch (e) {
+                    console.warn('Failed to assign role to user', e);
+                }
+            }
+            toast.success('User created successfully');
+
+        } catch (e) {
+            const message = e?.response?.data?.message || e?.message || 'Failed to create user';
+            toast.error(message);
+        } finally {
+          const users = await executeUser();
+          setUsers(users.data ?? []);
+        }
     }
     setShowUserDialog(false);
   };
@@ -509,23 +456,10 @@ export function UserRolesManagement() {
     setRoleForm({ ...roleForm, permissions: [] });
   };
 
-  // Filters
-  const filteredUsers = users.filter(user => {
-    const matchesSearch = user.fullName.toLowerCase().includes(userSearch.toLowerCase()) ||
-      user.username.toLowerCase().includes(userSearch.toLowerCase()) ||
-      user.email.toLowerCase().includes(userSearch.toLowerCase());
-    const matchesGroup = filterGroup === 'all' || user.userGroup === filterGroup;
-    const matchesStatus = filterStatus === 'all' ||
-      (filterStatus === 'active' && user.isActive) ||
-      (filterStatus === 'inactive' && !user.isActive);
-    return matchesSearch && matchesGroup && matchesStatus;
-  });
-
-  
   useEffect(() =>{
     if(activeTab == 'groups') {
       (async() => {
-        const roles = await executeRole(groupSearch == '' ? null : { name: groupSearch});
+        const roles = await executeRole(debouncedGroupSearch == '' ? null : { name: debouncedGroupSearch});
         setRoleList(roles.data ?? []);
 
         const ACTION_ORDER = ['view', 'create', 'edit', 'delete'];
@@ -558,7 +492,25 @@ export function UserRolesManagement() {
         setGroupPermission(grouped ?? []);
       })();
     }
-  },[activeTab, groupSearch]);
+
+    if(activeTab == 'users') {
+      (async() => {
+        let params = { query: debouncedUserSearch, role: filterGroup, ...(filterStatus !== 'all' && { active: filterStatus == 'active' ? true : false }) };
+        const users = await executeUser(params);
+        setUsers(users.data ?? []);
+
+        if(roleOption.length == 0){ 
+          const roles = await roleService.getRoleOptions();
+          setRoleOption(roles.data.data ?? []);
+        }
+
+        if(locationOption.length == 0) {
+          const locations = await locationService.getLocationOptions();
+          setLocationOption(locations.data.data ?? []);
+        }
+      })();
+    }
+  },[activeTab, debouncedGroupSearch, debouncedUserSearch, filterGroup, filterStatus]);
 
   return (
     <div className="min-h-screen bg-background p-8">
@@ -597,6 +549,7 @@ export function UserRolesManagement() {
                       value={userSearch}
                       onChange={(e) => setUserSearch(e.target.value)}
                       className="pl-10"
+                      autoComplete="search-query"
                     />
                   </div>
                   <Select value={filterGroup} onValueChange={setFilterGroup}>
@@ -605,8 +558,8 @@ export function UserRolesManagement() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Groups</SelectItem>
-                      {userGroups.map(group => (
-                        <SelectItem key={group} value={group}>{group}</SelectItem>
+                      {(roleOption ?? []).map(group => (
+                        <SelectItem key={group.id} value={group.name}>{group.name}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -642,30 +595,30 @@ export function UserRolesManagement() {
                     </tr>
                   </thead>
                   <tbody className="divide-y">
-                    {filteredUsers.map((user) => (
+                    {(users ?? []).map((user) => (
                       <tr 
                         key={user.id} 
                         className="hover:bg-muted/30 cursor-pointer"
                         onClick={() => handleViewUser(user)}
                       >
-                        <td className="px-4 py-3 text-sm">{user.fullName}</td>
+                        <td className="px-4 py-3 text-sm">{user.name}</td>
                         <td className="px-4 py-3 text-sm text-muted-foreground">{user.username}</td>
                         <td className="px-4 py-3 text-sm text-muted-foreground">{user.email}</td>
                         <td className="px-4 py-3 text-sm">
                           <Badge variant="outline" className="gap-1">
                             <Shield className="w-3 h-3" />
-                            {user.userGroup}
+                            {user.roles[0]}
                           </Badge>
                         </td>
                         <td className="px-4 py-3 text-center">
-                          {user.isActive ? (
+                          {user.active ? (
                             <Badge className="bg-green-100 text-green-700 hover:bg-green-100">Active</Badge>
                           ) : (
                             <Badge className="bg-red-100 text-red-700 hover:bg-red-100">Inactive</Badge>
                           )}
                         </td>
                         <td className="px-4 py-3 text-sm text-muted-foreground">
-                          {user.lastLogin || 'Never'}
+                          {user.last_login_at || 'Never'}
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center justify-center gap-1" onClick={(e) => e.stopPropagation()}>
@@ -703,7 +656,7 @@ export function UserRolesManagement() {
 
               {/* Footer */}
               <div className="p-4 border-t text-sm text-muted-foreground">
-                Showing {filteredUsers.length} of {users.length} users
+                Showing {(users??[]).length} of {(users??[]).length} users
               </div>
             </Card>
           </TabsContent>
@@ -815,7 +768,7 @@ export function UserRolesManagement() {
                       <Users className="h-4 w-4 text-muted-foreground mt-0.5" />
                       <div className="flex-1 min-w-0">
                         <p className="text-xs text-muted-foreground">Full Name</p>
-                        <p className="text-sm">{selectedUser.fullName}</p>
+                        <p className="text-sm">{selectedUser.name}</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-3 p-3 bg-muted/30 rounded-lg">
@@ -829,21 +782,21 @@ export function UserRolesManagement() {
                       <Phone className="h-4 w-4 text-muted-foreground mt-0.5" />
                       <div className="flex-1 min-w-0">
                         <p className="text-xs text-muted-foreground">Phone</p>
-                        <p className="text-sm">{selectedUser.phone}</p>
+                        <p className="text-sm">{selectedUser.phone_no}</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-3 p-3 bg-muted/30 rounded-lg">
                       <Shield className="h-4 w-4 text-muted-foreground mt-0.5" />
                       <div className="flex-1 min-w-0">
                         <p className="text-xs text-muted-foreground">Role / Group</p>
-                        <Badge variant="outline" className="mt-1">{selectedUser.userGroup}</Badge>
+                        <Badge variant="outline" className="mt-1">{selectedUser.roles}</Badge>
                       </div>
                     </div>
                     <div className="flex items-start gap-3 p-3 bg-muted/30 rounded-lg">
                       <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
                       <div className="flex-1 min-w-0">
                         <p className="text-xs text-muted-foreground">Location</p>
-                        <p className="text-sm">{selectedUser.location}</p>
+                        <p className="text-sm">{locationOption.filter(x => x.id == selectedUser.location_id)[0]?.name ?? '-'}</p>
                       </div>
                     </div>
                   </div>
@@ -857,7 +810,7 @@ export function UserRolesManagement() {
                   <div className="space-y-3">
                     <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
                       <div className="flex items-center gap-2">
-                        {selectedUser.isActive ? (
+                        {selectedUser.active ? (
                           <CheckCircle2 className="h-4 w-4 text-green-600" />
                         ) : (
                           <XCircle className="h-4 w-4 text-red-600" />
@@ -865,7 +818,7 @@ export function UserRolesManagement() {
                         <span className="text-sm">Account Status</span>
                       </div>
                       <Switch
-                        checked={selectedUser.isActive}
+                        checked={selectedUser.active}
                         onCheckedChange={() => toggleUserStatus(selectedUser)}
                       />
                     </div>
@@ -873,7 +826,7 @@ export function UserRolesManagement() {
                       <Calendar className="h-4 w-4 text-muted-foreground mt-0.5" />
                       <div className="flex-1 min-w-0">
                         <p className="text-xs text-muted-foreground">Last Login</p>
-                        <p className="text-sm">{selectedUser.lastLogin || 'Never'}</p>
+                        <p className="text-sm">{selectedUser.last_login_at || 'Never'}</p>
                       </div>
                     </div>
                   </div>
@@ -941,8 +894,8 @@ export function UserRolesManagement() {
                   </Label>
                   <Input
                     id="fullName"
-                    value={userForm.fullName}
-                    onChange={(e) => setUserForm({ ...userForm, fullName: e.target.value })}
+                    value={userForm.name}
+                    onChange={(e) => setUserForm({ ...userForm, name: e.target.value })}
                   />
                 </div>
               </div>
@@ -963,8 +916,8 @@ export function UserRolesManagement() {
                   <Label htmlFor="phone">Phone</Label>
                   <Input
                     id="phone"
-                    value={userForm.phone}
-                    onChange={(e) => setUserForm({ ...userForm, phone: e.target.value })}
+                    value={userForm.phone_no}
+                    onChange={(e) => setUserForm({ ...userForm, phone_no: e.target.value })}
                   />
                 </div>
               </div>
@@ -974,14 +927,13 @@ export function UserRolesManagement() {
                   <Label htmlFor="userGroup">
                     User Group <span className="text-red-500">*</span>
                   </Label>
-                  <Select value={userForm.userGroup} onValueChange={(value: string) => setUserForm({ ...userForm, userGroup: value })}>
-                    
+                  <Select value={userForm.userGroup} onValueChange={(value) => setUserForm({ ...userForm, userGroup: value })}>
                     <SelectTrigger id="userGroup">
                       <SelectValue placeholder="Select user group" />
                     </SelectTrigger>
                     <SelectContent>
-                      {userGroups.map(group => (
-                        <SelectItem key={group} value={group}>{group}</SelectItem>
+                      {(roleOption ?? []).map(group => (
+                        <SelectItem key={group.id} value={group.name}>{group.name}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -990,13 +942,13 @@ export function UserRolesManagement() {
                   <Label htmlFor="location">
                     Location <span className="text-red-500">*</span>
                   </Label>
-                  <Select value={userForm.location} onValueChange={(value: string) => setUserForm({ ...userForm, location: value })}>
+                  <Select value={userForm.location} onValueChange={(value) => setUserForm({ ...userForm, location: value })}>
                     <SelectTrigger id="location">
                       <SelectValue placeholder="Select location" />
                     </SelectTrigger>
                     <SelectContent>
-                      {locations.map(loc => (
-                        <SelectItem key={loc} value={loc}>{loc}</SelectItem>
+                      {locationOption.map(loc => (
+                        <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -1014,6 +966,7 @@ export function UserRolesManagement() {
                       type="password"
                       value={userForm.password}
                       onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
+                      autoComplete="new-password"
                     />
                   </div>
                   <div className="space-y-2">
@@ -1025,6 +978,7 @@ export function UserRolesManagement() {
                       type="password"
                       value={userForm.confirmPassword}
                       onChange={(e) => setUserForm({ ...userForm, confirmPassword: e.target.value })}
+                      autoComplete="confirm-password"
                     />
                   </div>
                 </div>
@@ -1034,7 +988,7 @@ export function UserRolesManagement() {
                 <Switch
                   id="isActive"
                   checked={userForm.isActive}
-                  onCheckedChange={(checked: boolean) => setUserForm({ ...userForm, isActive: checked })}
+                  onCheckedChange={(checked) => setUserForm({ ...userForm, isActive: checked })}
                 />
                 <Label htmlFor="isActive">Active User</Label>
               </div>
@@ -1194,7 +1148,7 @@ export function UserRolesManagement() {
             <AlertDialogHeader>
               <AlertDialogTitle>Delete User</AlertDialogTitle>
               <AlertDialogDescription>
-                Are you sure you want to delete user "{deletingUser?.fullName}"? This action cannot be undone.
+                Are you sure you want to delete user "{deletingUser?.name}"? This action cannot be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RoleListRequest;
 use App\Http\Resources\RoleListingResource;
+use App\Http\Resources\RoleOptionResource;
 use Illuminate\Http\Request;
 use Spatie\Permission\Models\Permission;
 use App\Models\Role;
@@ -71,5 +72,11 @@ class RoleController extends Controller
 
         $role->syncPermissions($permissions);
         return response()->json(['data' => ['role_id' => $role->id, 'permissions' => $permissions->pluck('id')]]);
+    }
+
+
+    public function optionListing()
+    {
+        return RoleOptionResource::collection(Role::where('active', true)->get());
     }
 }

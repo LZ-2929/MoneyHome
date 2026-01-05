@@ -12,8 +12,13 @@ trait QueryFilterableTrait
     protected function applyGeneralFilter(Builder $query, Request $request): Builder
     {
         $filters= $request->filters();
+        // Cast 'active' to boolean
+        if (isset($filters['active'])) {
+            $filters['active'] = filter_var($filters['active'], FILTER_VALIDATE_BOOLEAN);
+        }
+
         foreach($filters as $key => $value) {
-            if(isset($value) && !in_array($key, ['from', 'to'])) {
+            if(isset($value) && !in_array($key, ['from', 'to', 'role'])) {
                 $query->where($key, $value);
             }
 
@@ -33,14 +38,16 @@ trait QueryFilterableTrait
     /**
      * Apply search filter to query
      */
-    protected function applySearchFilter(Builder $query, Request $request, string $requestField = 'name', ?string $field = null): Builder
+    protected function applySearchFilter(Builder $query, Request $request, string $requestField = 'name', ?array $fields = null): Builder
     {
-        $field = $field ?? $requestField;
+        $fields = $fields ?? [$requestField];
         $searchTerm = $request->input($requestField);
 
         if ($searchTerm) {
-            $query->where(function ($q) use ($searchTerm, $field) {
-                $q->where($field, 'like', "%{$searchTerm}%");
+            $query->where(function ($q) use ($searchTerm, $fields) {
+                foreach ($fields as $field) {
+                    $q->orWhere($field, 'like', "%{$searchTerm}%");
+                }
             });
         }
 
