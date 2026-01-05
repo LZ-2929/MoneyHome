@@ -413,7 +413,7 @@ export function CountryMaster() {
                   </Label>
                   <Select
                     value={formData.currency}
-                    onValueChange={(value) => setFormData({ ...formData, currency: value })}
+                    onValueChange={(value: string) => setFormData({ ...formData, currency: value })}
                   >
                     <SelectTrigger className="bg-white border-gray-300">
                       <SelectValue placeholder="Select Currency" />
