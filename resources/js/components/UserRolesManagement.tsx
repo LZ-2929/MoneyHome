@@ -140,6 +140,7 @@ export function UserRolesManagement() {
   const [filterGroup, setFilterGroup] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(false);
   const [showUserDrawer, setShowUserDrawer] = useState(false);
   const [showUserDialog, setShowUserDialog] = useState(false);
   const [showDeleteUserDialog, setShowDeleteUserDialog] = useState(false);
@@ -340,11 +341,39 @@ export function UserRolesManagement() {
     setShowUserDialog(false);
   };
 
-  const toggleUserStatus = (user: User) => {
-    setUsers(users.map(u => u.id === user.id ? { ...u, isActive: !u.isActive } : u));
-    toast.success(`User ${!user.isActive ? 'activated' : 'deactivated'} successfully`);
+  // Toggle user active/inactive status
+  const toggleUserStatus = async (user: User) => {
+    try {
+    setLoading(true);
+
+    const updatedUser = {
+      ...user,
+      active: !user.active,
+    };
+
+    await userService.updateAccountStatus(updatedUser);
+
+    // Update users list
+    setUsers((prev) =>
+      (prev ?? []).map((u) =>
+        u.id === user.id ? updatedUser : u
+      )
+    );
+
+    // Update selected user
     if (selectedUser?.id === user.id) {
-      setSelectedUser({ ...user, isActive: !user.isActive });
+      setSelectedUser(updatedUser);
+    }
+
+    toast.success(
+      `User ${updatedUser.active ? "activated" : "deactivated"} successfully`
+    );
+    } catch (error: any) {
+    toast.error(
+      error?.response?.data?.message || "Failed to update account status"
+      );
+    } finally {
+    setLoading(false);
     }
   };
 
@@ -385,7 +414,7 @@ export function UserRolesManagement() {
     if (deletingGroup) {
       try {
             await roleService.deleteRole(deletingGroup.id);
-        } catch (e: any) {
+        } catch (e) {
             const message = e?.response?.data?.message || e?.message || 'Failed to update role';
             toast.error(message);
         } finally {
@@ -408,7 +437,7 @@ export function UserRolesManagement() {
       try {
             const updated = await roleService.updateRole(editingGroup.id, {name: roleForm.name, description: roleForm.description, active: roleForm.active});
             await roleService.assignPermissionsToRole(editingGroup.id, roleForm.permissions || []);
-        } catch (e: any) {
+        } catch (e) {
             const message = e?.response?.data?.message || e?.message || 'Failed to update role';
             toast.error(message);
         } finally {
@@ -426,7 +455,7 @@ export function UserRolesManagement() {
                 await roleService.assignPermissionsToRole(roleId, roleForm.permissions);
                 toast.success('User group created successfully');
             }
-        } catch (e: any) {
+        } catch (e) {
             const message = e?.response?.data?.message || e?.message || 'Failed to create role';
             toast.error(message);
         } finally {
@@ -819,6 +848,7 @@ export function UserRolesManagement() {
                       </div>
                       <Switch
                         checked={selectedUser.active}
+                        
                         onCheckedChange={() => toggleUserStatus(selectedUser)}
                       />
                     </div>
@@ -927,7 +957,7 @@ export function UserRolesManagement() {
                   <Label htmlFor="userGroup">
                     User Group <span className="text-red-500">*</span>
                   </Label>
-                  <Select value={userForm.userGroup} onValueChange={(value) => setUserForm({ ...userForm, userGroup: value })}>
+                  <Select value={userForm.role} onValueChange={(value:any) => setUserForm({ ...userForm, role: value })}>
                     <SelectTrigger id="userGroup">
                       <SelectValue placeholder="Select user group" />
                     </SelectTrigger>
@@ -942,7 +972,7 @@ export function UserRolesManagement() {
                   <Label htmlFor="location">
                     Location <span className="text-red-500">*</span>
                   </Label>
-                  <Select value={userForm.location} onValueChange={(value) => setUserForm({ ...userForm, location: value })}>
+                  <Select value={userForm.location_id} onValueChange={(value:any) => setUserForm({ ...userForm, location_id: value })}>
                     <SelectTrigger id="location">
                       <SelectValue placeholder="Select location" />
                     </SelectTrigger>
@@ -987,8 +1017,8 @@ export function UserRolesManagement() {
               <div className="flex items-center gap-2">
                 <Switch
                   id="isActive"
-                  checked={userForm.isActive}
-                  onCheckedChange={(checked) => setUserForm({ ...userForm, isActive: checked })}
+                  checked={userForm.active}
+                  onCheckedChange={(checked: boolean) => setUserForm({ ...userForm, active: checked })}
                 />
                 <Label htmlFor="isActive">Active User</Label>
               </div>
