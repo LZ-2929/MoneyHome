@@ -743,7 +743,7 @@ export function CompanyMaster() {
               <Input
                 id="branchPostalCode"
                 value={branchFormData.postal_code}
-                onChange={(e) => handleBranchInputChange('postalCode', e.target.value)}
+                onChange={(e) => handleBranchInputChange('postal_code', e.target.value)}
                 className="h-11"
               />
             </div>
@@ -753,7 +753,7 @@ export function CompanyMaster() {
               <Input
                 id="branchPhoneNumber"
                 value={branchFormData.phone}
-                onChange={(e) => handleBranchInputChange('phoneNumber', e.target.value)}
+                onChange={(e) => handleBranchInputChange('phone', e.target.value)}
                 className="h-11"
               />
             </div>
@@ -763,7 +763,7 @@ export function CompanyMaster() {
               <Input
                 id="branchFaxNumber"
                 value={branchFormData.fax}
-                onChange={(e) => handleBranchInputChange('faxNumber', e.target.value)}
+                onChange={(e) => handleBranchInputChange('fax', e.target.value)}
                 className="h-11"
               />
             </div>
