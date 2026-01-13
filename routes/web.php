@@ -4,6 +4,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
+use App\Http\Controllers\CompanyMasterController;
+
 Route::get('/login', function () {
     return Inertia::render('Login');
 })->name('login');
@@ -111,9 +113,11 @@ Route::middleware(['auth'])->group(function () {
 
 
     {/* Setting */}
-    Route::get('companymaster', function () {
-        return Inertia::render('CompanyMaster');
-    })->name('companymaster');
+    // Route::get('companymaster', function () {
+    //     return Inertia::render('CompanyMaster');
+    // })->name('companymaster');
+    Route::get('companymaster', [CompanyMasterController::class, 'index'])
+    ->name('companymaster');
 
     Route::get('userrolesmanagement', function () {
         return Inertia::render('UserRoleManagement');
