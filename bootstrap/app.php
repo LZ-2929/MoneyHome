@@ -25,15 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'auth' => \Illuminate\Auth\Middleware\Authenticate::class,
-        ]);
-    })
-    //custom for Check Access in Routing
-    ->withMiddleware(function (Middleware $middleware) {
-        $middleware->alias([
             'chkAccess' => \App\Http\Middleware\CheckAccess::class,
         ]);
     })
-
     ->withExceptions(function (Exceptions $exceptions): void {
         //
     })->create();
