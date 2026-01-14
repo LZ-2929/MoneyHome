@@ -119,34 +119,9 @@ export function CompanyMaster() {
     setShowSaveDialog(false);
   };
 
-<<<<<<< HEAD
-=======
 
 
-  // const [formData, setFormData] = useState({
-  //   companyCode: 'HAR',
-  //   companyName: 'Haratan Servicing Pte Ltd',
-  //   companyAddress: '100 Orchard Rd #01-358',
-  //   companyAddress2: 'City Plaza',
-  //   postalCode: '123465',
-  //   country : 'Singapore',
-  //   email: 'info@haratan.com.sg',
-  //   url: 'www.haratan.com.sg',
-  //   phone: '67480024',
-  //   fax: '',
-  //   businessRegNumber: '200613187B',
-  //   uenNo: '200613187B',
-  //   licenseNo: 'PS20201001A',
-  //   taxPercentage: '0.00',
-  //   massLimit: '6000.00',
-  //   massPasswordAttempt: '24',
-  //   passwordValidity: '24',
-  //   commissionNormal: '0.50',
-  //   commissionExpress: '10.00',
-  // });
 
-
->>>>>>> 6822280df55e35cc96457db22129d094995af416
   /* this is for Locations/Branches */
   const { locations } = usePage().props as any;
   //console.log('locations props:', locations);
@@ -264,10 +239,6 @@ export function CompanyMaster() {
 
   
   //EDITING ROW
-<<<<<<< HEAD
-=======
-
->>>>>>> 6822280df55e35cc96457db22129d094995af416
   const handleEditBranch = (branch: any) => {
     setBranchFormData({
       location_code: branch.location_code ?? '',
@@ -284,89 +255,8 @@ export function CompanyMaster() {
     setShowBranchDialog(true);
 
   };
-<<<<<<< HEAD
 
-=======
-  // const [branches, setBranches] = useState([
-  //   {
-  //     id: 1,
-  //     code: 'SG-MAIN',
-  //     name: 'Paya Lebar',
-  //     address: '100 Orchard Road',
-  //     address2: 'City Plaza',
-  //     postalCode: '238840',
-  //     phoneNumber: '+65 6748 0024',
-  //     faxNumber: '',
-  //   },
-  // ]);
-
-  // const [branchFormData, setBranchFormData] = useState({
-  //   code: '',
-  //   name: '',
-  //   address: '',
-  //   postalCode: '',
-  //   phoneNumber: '',
-  //   faxNumber: '',
-  // });
-
-
-
-  // const handleBranchInputChange = (field: string, value: string) => {
-  //   setBranchFormData(prev => ({ ...prev, [field]: value }));
-  // };
-
-
-
-
-  // const handleAddBranch = () => {
-  //   setBranchDialogMode('add');
-  //   setBranchFormData({
-  //     code: '',
-  //     name: '',
-  //     address: '',
-  //     postalCode: '',
-  //     phoneNumber: '',
-  //     faxNumber: '',
-  //   });
-  //   setShowBranchDialog(true);
-  // };
-
-  // const handleEditBranch = (branchId: number) => {
-  //   const branch = branches.find(b => b.id === branchId);
-  //   if (branch) {
-  //     setBranchDialogMode('edit');
-  //     setSelectedBranchId(branchId);
-  //     setBranchFormData({
-  //       code: branch.code,
-  //       name: branch.name,
-  //       address: branch.address,
-  //       postalCode: branch.postalCode,
-  //       phoneNumber: branch.phoneNumber,
-  //       faxNumber: branch.faxNumber,
-  //     });
-  //     setShowBranchDialog(true);
-  //   }
-  // };
-
-  // const handleSaveBranch = () => {
-  //   if (branchDialogMode === 'add') {
-  //     const newBranch = {
-  //       id: branches.length + 1,
-  //       ...branchFormData,
-  //     };
-  //     setBranches([...branches, newBranch]);
-  //   } else if (branchDialogMode === 'edit' && selectedBranchId) {
-  //     setBranches(branches.map(branch =>
-  //       branch.id === selectedBranchId
-  //         ? { ...branch, ...branchFormData }
-  //         : branch
-  //     ));
-  //   }
-  //   setShowBranchDialog(false);
-  //   setSelectedBranchId(null);
-  // };
-  
->>>>>>> 6822280df55e35cc96457db22129d094995af416
+ 
   return (
     <div className="min-h-screen bg-[#F9FAFB] p-8">
       <div className="max-w-[1400px] mx-auto">
