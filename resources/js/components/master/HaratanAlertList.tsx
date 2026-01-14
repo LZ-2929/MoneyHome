@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Search, Plus, Save, X as XIcon, Edit2, Trash2 } from 'lucide-react';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
@@ -15,11 +15,12 @@ import {
 } from '../ui/select';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { toast } from 'sonner';
+import alertService from '@/services/alertServices';
 
 interface AlertListEntry {
   id: number;
   name: string;
-  nricNo: string;
+  nric: string;
   nationality: string;
   country: string;
   type: 'Corporate' | 'Individual';
@@ -35,7 +36,7 @@ export default function HaratanAlertList() {
   
   const [formData, setFormData] = useState({
     name: '',
-    nricNo: '',
+    nric: '',
     nationality: '',
     country: '',
     type: 'Individual' as 'Corporate' | 'Individual',
@@ -43,65 +44,25 @@ export default function HaratanAlertList() {
     description: '',
   });
 
-  // Mock data
-  const [alertList, setAlertList] = useState<AlertListEntry[]>([
-    {
-      id: 1,
-      name: 'CHEN EH EE',
-      nricNo: 'S1416946F',
-      nationality: 'Singapore',
-      country: 'Singapore',
-      type: 'Individual',
-      dob: '1985-05-15',
-      description: 'High risk individual'
-    },
-    {
-      id: 2,
-      name: 'LEONG SAU LIN',
-      nricNo: 'S2583173Z',
-      nationality: 'Singapore',
-      country: 'Singapore',
-      type: 'Individual',
-      dob: '1978-08-22',
-      description: 'Monitor transactions'
-    },
-    {
-      id: 3,
-      name: 'FAWZIAH BINTE MAHMOOD',
-      nricNo: 'S1583572I',
-      nationality: 'Singapore',
-      country: 'Singapore',
-      type: 'Individual',
-      dob: '1990-03-10',
-      description: 'PEP screening required'
-    },
-    {
-      id: 4,
-      name: 'HISH SHU CHEN',
-      nricNo: 'S7410167D',
-      nationality: 'Singapore',
-      country: 'Singapore',
-      type: 'Individual',
-      dob: '1982-11-28',
-      description: 'Enhanced due diligence'
-    },
-    {
-      id: 5,
-      name: 'GOON WAI LENG GILLIAN',
-      nricNo: 'S1504875A',
-      nationality: 'Singapore',
-      country: 'Singapore',
-      type: 'Individual',
-      dob: '1988-07-05',
-      description: 'Sanctions list check'
-    },
-  ]);
+  const [alertList, setAlertList] = useState<AlertListEntry[]>([]);
+
+  useEffect(() => {
+    alertService.getAllAlerts()
+      .then((data) => setAlertList(data))
+      .catch(() => toast.error('Failed to load alerts'));
+  }, []);
 
   // Filter data
-  const filteredList = alertList.filter((entry) =>
-    entry.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    entry.nricNo.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredList = alertList.filter((entry) =>{
+    const name = entry?.name ?? "";
+    const nric = entry?.nric ?? "";
+    const query = searchQuery ?? "";
+
+    return (
+      name.toLowerCase().includes(query.toLowerCase()) ||
+      nric.toLowerCase().includes(query.toLowerCase())
+    );
+  });
 
   // Handlers
   const handleInputChange = (field: keyof typeof formData, value: string) => {
@@ -113,7 +74,7 @@ export default function HaratanAlertList() {
     setSelectedId(null);
     setFormData({
       name: '',
-      nricNo: '',
+      nric: '',
       nationality: '',
       country: '',
       type: 'Individual',
@@ -124,18 +85,18 @@ export default function HaratanAlertList() {
   };
 
   const handleEdit = (entry: AlertListEntry) => {
+    setFormData({
+      name: entry.name || '',
+      nric: entry.nric || '',
+      nationality: entry.nationality || '',
+      country: entry.country || '',
+      type: entry.type || '',
+      dob: entry.dob || '',
+      description: entry.description || '',
+    });
     setIsEditMode(true);
     setSelectedId(entry.id);
-    setFormData({
-      name: entry.name,
-      nricNo: entry.nricNo,
-      nationality: entry.nationality,
-      country: entry.country,
-      type: entry.type,
-      dob: entry.dob,
-      description: entry.description,
-    });
-    setActiveTab('create');
+    setActiveTab("create"); // switch to form
   };
 
   const handleRowClick = (entry: AlertListEntry) => {
@@ -147,50 +108,58 @@ export default function HaratanAlertList() {
       toast.error('Please enter a name');
       return;
     }
-    if (!formData.nricNo.trim()) {
-      toast.error('Please enter Customer P.No/NRIC');
-      return;
-    }
 
-    if (isEditMode && selectedId !== null) {
-      // Update existing
-      setAlertList((prev) =>
-        prev.map((entry) =>
-          entry.id === selectedId
-            ? { ...entry, ...formData }
-            : entry
-        )
-      );
-      toast.success('Alert list entry updated successfully');
-    } else {
-      // Create new
-      const newEntry: AlertListEntry = {
-        id: Math.max(...alertList.map((e) => e.id), 0) + 1,
-        ...formData,
-      };
-      setAlertList((prev) => [...prev, newEntry]);
-      toast.success('Alert list entry created successfully');
-    }
+    const payload = {
+      ...formData,
+      type: formData.type || null,
+      dob: formData.dob || null,
+      nric: formData.nric || null,
+      nationality: formData.nationality || null,
+      country: formData.country || null,
+      description: formData.description || null,
+    };
+
+    const action = isEditMode && selectedId !== null
+      ? alertService.updateAlert(selectedId, payload)
+      : alertService.createAlert(payload);
+
+    action
+      .then(() => {
+        toast.success(isEditMode ? 'Alert updated successfully' : 'Alert created successfully');
+        return alertService.getAllAlerts();
+      })
+      .then((data) => setAlertList(data))
+      .catch(() => toast.error(isEditMode ? 'Update failed' : 'Create failed'));
 
     handleClear();
-    setActiveTab('listing');
+  setActiveTab('listing');
   };
 
   const handleDelete = () => {
-    if (selectedId === null) return;
+  if (selectedId === null) return;
 
-    if (window.confirm('Are you sure you want to delete this entry?')) {
-      setAlertList((prev) => prev.filter((entry) => entry.id !== selectedId));
-      toast.success('Alert list entry deleted successfully');
+  if (window.confirm('Are you sure you want to delete this entry?')) {
+    alertService.deleteAlert(selectedId)
+      .then((res) => {
+      console.log('Delete result:', res);
+      toast.success('Alert deleted successfully');
       handleClear();
       setActiveTab('listing');
-    }
-  };
+      })
+    .catch((err) => {
+      console.error('Delete error:', err);
+      toast.error('Delete failed');
+    })
+    .finally(() => {
+      alertService.getAllAlerts().then((res) => setAlertList(res));
+    });
+  }
+};
 
   const handleClear = () => {
     setFormData({
       name: '',
-      nricNo: '',
+      nric: '',
       nationality: '',
       country: '',
       type: 'Individual',
@@ -269,7 +238,7 @@ export default function HaratanAlertList() {
                           >
                             <TableCell>{index + 1}</TableCell>
                             <TableCell>{entry.name}</TableCell>
-                            <TableCell>{entry.nricNo}</TableCell>
+                            <TableCell>{entry.nric}</TableCell>
                             <TableCell>{entry.nationality}</TableCell>
                             <TableCell>{entry.country}</TableCell>
                             <TableCell>
@@ -300,8 +269,14 @@ export default function HaratanAlertList() {
                                     e.stopPropagation();
                                     setSelectedId(entry.id);
                                     if (window.confirm('Are you sure you want to delete this entry?')) {
-                                      setAlertList((prev) => prev.filter((e) => e.id !== entry.id));
-                                      toast.success('Alert list entry deleted successfully');
+                                      alertService.deleteAlert(entry.id)
+                                        .then(() => {
+                                          toast.success('Alert deleted successfully');
+                                          return alertService.getAllAlerts(); // reload from backend
+                                        })
+                                        .then((data) => setAlertList(data))
+                                        .catch(() => toast.error('Delete failed'));
+                                      handleClear();
                                     }
                                   }}
                                   className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
@@ -378,13 +353,13 @@ export default function HaratanAlertList() {
 
                     {/* NRIC/Passport No */}
                     <div className="space-y-2">
-                      <Label htmlFor="nricNo" className="text-sm">
+                      <Label htmlFor="nric" className="text-sm">
                         Customer P.No/NRIC <span className="text-red-500">*</span>
                       </Label>
                       <Input
-                        id="nricNo"
-                        value={formData.nricNo}
-                        onChange={(e) => handleInputChange('nricNo', e.target.value.toUpperCase())}
+                        id="nric"
+                        value={formData.nric}
+                        onChange={(e) => handleInputChange('nric', e.target.value.toUpperCase())}
                         placeholder="ENTER P.NO / NRIC"
                         className="uppercase"
                       />
