@@ -24,73 +24,81 @@ interface MenuItem {
   label: string;
   icon?: any;
   children?: MenuItem[];
+  permission?: string;
+  permissions?: string[]
 }
 
 const navigationItems: MenuItem[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'remit', label: 'Remit', icon: Send },
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, permission: 'dashboard.view'},
+  { id: 'remit', label: 'Remit', icon: Send, permission: 'remit.view' },
   { 
     id: 'kyc', 
     label: 'KYC', 
     icon: UserCheck,
+    permissions: ['customer.view','customer_transaction_limit.view','high_risk_customer.view','rebate.view','customer_balance.view'],
     children: [
-      { id: 'customerlist', label: 'Customer List' },
-      { id: 'setcustomertransactionlimit', label: 'Set Customer Transaction Limit' },
-      { id: 'highriskcustomer', label: 'High Risk Customer' },
-      { id: 'rebatereport', label: 'Rebate' },
-      { id: 'customerbalancereport', label: 'Customer Balance' },
+      { id: 'customerlist', label: 'Customer List', permission: 'customer.view' },
+      { id: 'setcustomertransactionlimit', label: 'Set Customer Transaction Limit', permission: 'customer_transaction_limit.view' },
+      { id: 'highriskcustomer', label: 'High Risk Customer', permission: 'high_risk_customer.view' },
+      { id: 'rebatereport', label: 'Rebate', permission: 'rebate.view' },
+      { id: 'customerbalancereport', label: 'Customer Balance', permission: 'customer_balance.view' },
     ]
   },
   { 
     id: 'buysell', 
     label: 'Currency Service', 
     icon: ArrowLeftRight,
+    permissions: ['buy_sell_transaction.view','daily_currency_rate.view', 'location_currency_stock.view','agent_daily_rate.view'],
     children: [
-      { id: 'buyselltransactionreport', label: 'Buy/Sell Transaction' },
-      { id: 'dailycurrencyrate', label: 'Daily Currency Rate' },
-      { id: 'locationcurrencystock', label: 'Location Currency Stock' },
-      { id: 'agentdailyrates', label: 'Agent Daily Rate' },
+      { id: 'buyselltransactionreport', label: 'Buy/Sell Transaction', permission: 'buy_sell_transaction.view' },
+      { id: 'dailycurrencyrate', label: 'Daily Currency Rate', permission: 'daily_currency_rate.view'},
+      { id: 'locationcurrencystock', label: 'Location Currency Stock', permission: 'location_currency_stock.view' },
+      { id: 'agentdailyrates', label: 'Agent Daily Rate', permission: 'agent_daily_rate.view' },
     ]
   },
   { 
     id: 'compliance', 
     label: 'Compliance', 
     icon: Shield,
+    permissions: ['str.view','screening_management.view','mas.view','alert_list.view'],
     children: [
-      { id: 'suspicioustransactionreport', label: 'Suspicious Transaction Report (STR)' },
-      { id: 'screeningpage', label: 'Screening' },
-      { id: 'maspage', label: 'MAS' },
-      { id: 'haratanalertlist', label: 'Haratan Alert' },
+      { id: 'suspicioustransactionreport', label: 'Suspicious Transaction Report (STR)', permission: 'str.view' },
+      { id: 'screeningpage', label: 'Screening', permission: 'screening_management.view' },
+      { id: 'maspage', label: 'MAS', permission: 'mas.view' },
+      { id: 'haratanalertlist', label: 'Haratan Alert', permission: 'alert_list.view' },
     ]
   },
   { 
     id: 'ttreport', 
     label: 'TT Report', 
     icon: FileText,
+    permissions: ['audit_history_log.view','agent_processing_report.view','daily_operation_report.view'],
     children: [
-      { id: 'ttauditreport', label: 'TT Audit & History Log' },
-      { id: 'ttagentprocessing', label: 'TT Agent Processing' },
-      { id: 'ttdailysummaryreport', label: 'TT Daily Operation' },
+      { id: 'ttauditreport', label: 'TT Audit & History Log', permission: 'audit_history_log.view' },
+      { id: 'ttagentprocessing', label: 'TT Agent Processing', permission: 'agent_processing_report.view' },
+      { id: 'ttdailysummaryreport', label: 'TT Daily Operation', permission: 'daily_operation_report.view' },
     ]
   },
   { 
     id: 'profit', 
     label: 'Profit', 
     icon: TrendingUp,
+    permissions: ['transaction_profit_report.view','bi_report.view','gain_lost_profit.view'],
     children: [
-      { id: 'transactionprofitreport', label: 'Transaction Profit Report' },
-      { id: 'remitbireport', label: 'Remit BI Report' },
-      { id: 'gainlossprofitreport', label: 'Gain / Loss Profit' },
+      { id: 'transactionprofitreport', label: 'Transaction Profit Report', permission: 'transaction_profit_report.view' },
+      { id: 'remitbireport', label: 'Remit BI Report', permission: 'bi_report.view' },
+      { id: 'gainlossprofitreport', label: 'Gain / Loss Profit', permission: 'gain_lost_profit.view' },
     ]
   },
   { 
     id: 'settings', 
     label: 'Settings', 
     icon: Settings,
+    permissions: ['company_setting.view','user_roles_management.view','system_master_data.view'],
     children: [
-      { id: 'companymaster', label: 'Company Settings' },
-      { id: 'userrolesmanagement', label: 'User & Roles Management' },
-      { id: 'systemmasterdata', label: 'System Master Data' },
+      { id: 'companymaster', label: 'Company Settings', permission: 'company_setting.view' },
+      { id: 'userrolesmanagement', label: 'User & Roles Management', permission: 'user_roles_management.view' },
+      { id: 'systemmasterdata', label: 'System Master Data', permission: 'system_master_data.view' },
     ]
   },
 ];
@@ -124,12 +132,17 @@ export function Sidebar({ activeSection }: SidebarProps) {
     logout();
   };
 
+  
   const renderMenuItem = (item: MenuItem, level: number = 0) => {
     const hasChildren = item.children && item.children.length > 0;
     const isExpanded = expandedItems.includes(item.id);
     const isActive = activeSection === item.id;
     const Icon = item.icon;
-
+    
+    if(!state?.user?.permissions?.includes(item.permission) && !item.permissions?.some(value => state?.user?.permissions.includes(value))) {
+      return;
+    }
+    
     // Parent menu item with children
     if (hasChildren) {
       return (

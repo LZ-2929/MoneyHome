@@ -43,18 +43,17 @@ class UserController extends Controller
         return (new UserResource($user))->response()->setStatusCode(201);
     }
 
-    public function update(UserUpdateRequest $request, $id)
+    public function update(UserUpdateRequest $request, User $user)
     {
         $data = $request->validated();
-        $role = User::findOrFail($id);
-        $role->update($data);
-        return response()->json(['data' => $role]);
+        $user->update($data);
+        return response()->json(['data' => $user]);
     }
 
-    public function destroy($id)
+    public function destroy(User $user)
     {
-        $role = User::findOrFail($id);
-        $role->delete();
+        $this->authorize('delete', $user);
+        $user->delete();
         return response()->json(null, 204);
     }
 
