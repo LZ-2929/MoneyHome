@@ -6,7 +6,8 @@ use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
+use App\Models\Role;
+use Illuminate\Support\Facades\DB;
 
 class RoleSeeder extends Seeder
 {
@@ -15,8 +16,10 @@ class RoleSeeder extends Seeder
      */
     public function run(): void
     {
+        DB::statement('SET FOREIGN_KEY_CHECKS=0;');
+        DB::table('roles')->truncate();
         // Ensure Superadmin role exists
-        $super = Role::firstOrCreate(['name' => 'Superadmin']);
+        $super = Role::firstOrCreate(['name' => 'Superadmin'], ['description' => 'Superadmin']);
 
         $user = User::first();
         if (!$user->hasRole($super->name)) {

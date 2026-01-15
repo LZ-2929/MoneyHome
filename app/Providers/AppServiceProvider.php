@@ -2,11 +2,16 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Facades\Schema; //this is for Rain Dev Envi
+use App\Models\User;
+use App\Policies\UserPolicy;
+use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
+     protected $policies = [
+        User::class => UserPolicy::class,
+    ];
+
     /**
      * Register any application services.
      */
@@ -20,7 +25,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
-        Schema::defaultStringLength(191);  //this is for Rain Dev Envi
+        $this->registerPolicies();
     }
 }

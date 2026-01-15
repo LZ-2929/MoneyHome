@@ -16,3 +16,10 @@ export function isSameUrl(
 export function resolveUrl(url: NonNullable<InertiaLinkProps['href']>): string {
     return typeof url === 'string' ? url : url.url;
 }
+
+
+export function getPermissionByModule(permissions = [''], module: string) {
+    return permissions
+    .filter(item => item.startsWith(`${module}.`))   // keep only items with the prefix
+    .map(item => item.slice(`${module}.`.length));   // remove the prefix
+}
