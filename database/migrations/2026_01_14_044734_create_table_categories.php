@@ -21,7 +21,7 @@ return new class extends Migration
             $table->boolean('active')->default(true);
 
             // Only for SWIFT (nullable for others)
-            $table->string('branch', 100)->nullable();
+            // $table->string('branch', 100)->nullable();
             $table->unsignedBigInteger('country_id')->nullable();
             
             // SWIFT -> is_IFSC, PURPOSE -> isWebAllowed (store in single column)
@@ -29,6 +29,7 @@ return new class extends Migration
 
             $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('updated_by')->nullable();
+            $table->unsignedBigInteger('deleted_by')->nullable();
             $table->softDeletes();
 
             $table->timestamps();            

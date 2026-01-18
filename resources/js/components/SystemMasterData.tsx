@@ -17,7 +17,7 @@ export function SystemMasterData() {
 
   return (
     <div className="min-h-screen bg-background p-8">
-      <div className="max-w-[1600px] mx-auto">
+      <div className="max-w-[1800px] mx-auto">
 
         {/* Header */}
         <div className="mb-8">
