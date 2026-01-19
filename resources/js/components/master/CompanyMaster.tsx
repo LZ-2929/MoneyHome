@@ -487,27 +487,27 @@ export function CompanyMaster() {
               {/* Branches Table */}
               <div className="border rounded-lg overflow-hidden">
                 <table className="w-full">
-                  <thead>
-                    <tr className="bg-gray-50 border-b">
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+                  <thead className="sticky top-0 bg-gradient-to-r from-[#0077B6] to-[#1E88E5] text-white z-10">
+                    <tr>
+                      <th className="px-4 py-3 text-left text-sm">
                         Code
                       </th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+                      <th className="px-4 py-3 text-left text-sm">
                         Name
                       </th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+                      <th className="px-4 py-3 text-left text-sm">
                         Address
                       </th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+                      <th className="px-4 py-3 text-left text-sm">
                         Postal Code
                       </th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+                      <th className="px-4 py-3 text-left text-sm">
                         Phone Number
                       </th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+                      <th className="px-4 py-3 text-left text-sm">
                         Fax Number
                       </th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+                      <th className="px-4 py-3 text-left text-sm">
                         Status
                       </th>
                       <th></th>
@@ -517,7 +517,7 @@ export function CompanyMaster() {
                     {locationList.length === 0 ? (
 
                       <tr>
-                        <td colSpan={7} className="px-4 py-6 text-center text-muted-foreground">
+                        <td colSpan={7} className="px-4 py-3 text-left text-sm">
                           No branches found!
                         </td>
                       </tr>

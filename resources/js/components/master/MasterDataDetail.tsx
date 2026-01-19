@@ -387,19 +387,19 @@ export function MasterDataDetail({ master, onBack }: Props) {
           ) : (
             <div className="overflow-x-auto">
               <table className="min-w-full table-auto w-full">
-                <thead className="bg-muted/50 border-b">
+                <thead className="sticky top-0 bg-gradient-to-r from-[#0077B6] to-[#1E88E5] text-white z-10">
                   <tr>
-                    <th className="px-4 py-3 text-left text-sm text-muted-foreground">Code</th>
-                    <th className="px-4 py-3 text-left text-sm text-muted-foreground">{ master.id === "SWIFT" ? "Bank" : "Name"}</th>
-                    <th className="px-4 py-3 text-left text-sm text-muted-foreground">{ master.id === "SWIFT" ? "Branch" : "Description"}</th>
-                    <th className="px-4 py-3 text-left text-sm text-muted-foreground">Status</th>
+                    <th className="px-4 py-3 text-left text-sm">Code</th>
+                    <th className="px-4 py-3 text-left text-sm">{ master.id === "SWIFT" ? "Bank" : "Name"}</th>
+                    <th className="px-4 py-3 text-left text-sm">{ master.id === "SWIFT" ? "Branch" : "Description"}</th>
+                    <th className="px-4 py-3 text-left text-sm">Status</th>
 
                     {(master.id === "SWIFT" || master.id === "PURPOSE") && (
-                      <th className="px-4 py-3 text-left text-sm text-muted-foreground">{ master.id === "SWIFT" ? "is IFSC" : "is Web Allowed"}</th>
+                      <th className="px-4 py-3 text-left text-sm">{ master.id === "SWIFT" ? "is IFSC" : "is Web Allowed"}</th>
                     )}
 
-                    <th className="px-4 py-3 text-left text-sm text-muted-foreground">Last Update</th>
-                    <th className="px-4 py-3 text-left text-sm text-muted-foreground">Actions</th>
+                    <th className="px-4 py-3 text-left text-sm">Last Update</th>
+                    <th className="px-4 py-3 text-left text-sm">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
