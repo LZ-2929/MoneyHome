@@ -121,28 +121,6 @@ export function CompanyMaster() {
 
 
 
-  // const [formData, setFormData] = useState({
-  //   companyCode: 'HAR',
-  //   companyName: 'Haratan Servicing Pte Ltd',
-  //   companyAddress: '100 Orchard Rd #01-358',
-  //   companyAddress2: 'City Plaza',
-  //   postalCode: '123465',
-  //   country : 'Singapore',
-  //   email: 'info@haratan.com.sg',
-  //   url: 'www.haratan.com.sg',
-  //   phone: '67480024',
-  //   fax: '',
-  //   businessRegNumber: '200613187B',
-  //   uenNo: '200613187B',
-  //   licenseNo: 'PS20201001A',
-  //   taxPercentage: '0.00',
-  //   massLimit: '6000.00',
-  //   massPasswordAttempt: '24',
-  //   passwordValidity: '24',
-  //   commissionNormal: '0.50',
-  //   commissionExpress: '10.00',
-  // });
-
 
   /* this is for Locations/Branches */
   const { locations } = usePage().props as any;
@@ -261,7 +239,6 @@ export function CompanyMaster() {
 
   
   //EDITING ROW
-
   const handleEditBranch = (branch: any) => {
     setBranchFormData({
       location_code: branch.location_code ?? '',
@@ -278,85 +255,8 @@ export function CompanyMaster() {
     setShowBranchDialog(true);
 
   };
-  // const [branches, setBranches] = useState([
-  //   {
-  //     id: 1,
-  //     code: 'SG-MAIN',
-  //     name: 'Paya Lebar',
-  //     address: '100 Orchard Road',
-  //     address2: 'City Plaza',
-  //     postalCode: '238840',
-  //     phoneNumber: '+65 6748 0024',
-  //     faxNumber: '',
-  //   },
-  // ]);
 
-  // const [branchFormData, setBranchFormData] = useState({
-  //   code: '',
-  //   name: '',
-  //   address: '',
-  //   postalCode: '',
-  //   phoneNumber: '',
-  //   faxNumber: '',
-  // });
-
-
-
-  // const handleBranchInputChange = (field: string, value: string) => {
-  //   setBranchFormData(prev => ({ ...prev, [field]: value }));
-  // };
-
-
-
-
-  // const handleAddBranch = () => {
-  //   setBranchDialogMode('add');
-  //   setBranchFormData({
-  //     code: '',
-  //     name: '',
-  //     address: '',
-  //     postalCode: '',
-  //     phoneNumber: '',
-  //     faxNumber: '',
-  //   });
-  //   setShowBranchDialog(true);
-  // };
-
-  // const handleEditBranch = (branchId: number) => {
-  //   const branch = branches.find(b => b.id === branchId);
-  //   if (branch) {
-  //     setBranchDialogMode('edit');
-  //     setSelectedBranchId(branchId);
-  //     setBranchFormData({
-  //       code: branch.code,
-  //       name: branch.name,
-  //       address: branch.address,
-  //       postalCode: branch.postalCode,
-  //       phoneNumber: branch.phoneNumber,
-  //       faxNumber: branch.faxNumber,
-  //     });
-  //     setShowBranchDialog(true);
-  //   }
-  // };
-
-  // const handleSaveBranch = () => {
-  //   if (branchDialogMode === 'add') {
-  //     const newBranch = {
-  //       id: branches.length + 1,
-  //       ...branchFormData,
-  //     };
-  //     setBranches([...branches, newBranch]);
-  //   } else if (branchDialogMode === 'edit' && selectedBranchId) {
-  //     setBranches(branches.map(branch =>
-  //       branch.id === selectedBranchId
-  //         ? { ...branch, ...branchFormData }
-  //         : branch
-  //     ));
-  //   }
-  //   setShowBranchDialog(false);
-  //   setSelectedBranchId(null);
-  // };
-  
+ 
   return (
     <div className="min-h-screen bg-[#F9FAFB] p-8">
       <div className="max-w-[1400px] mx-auto">
@@ -587,27 +487,27 @@ export function CompanyMaster() {
               {/* Branches Table */}
               <div className="border rounded-lg overflow-hidden">
                 <table className="w-full">
-                  <thead>
-                    <tr className="bg-gray-50 border-b">
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+                  <thead className="sticky top-0 bg-gradient-to-r from-[#0077B6] to-[#1E88E5] text-white z-10">
+                    <tr>
+                      <th className="px-4 py-3 text-left text-sm">
                         Code
                       </th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+                      <th className="px-4 py-3 text-left text-sm">
                         Name
                       </th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+                      <th className="px-4 py-3 text-left text-sm">
                         Address
                       </th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+                      <th className="px-4 py-3 text-left text-sm">
                         Postal Code
                       </th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+                      <th className="px-4 py-3 text-left text-sm">
                         Phone Number
                       </th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+                      <th className="px-4 py-3 text-left text-sm">
                         Fax Number
                       </th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+                      <th className="px-4 py-3 text-left text-sm">
                         Status
                       </th>
                       <th></th>
@@ -617,7 +517,7 @@ export function CompanyMaster() {
                     {locationList.length === 0 ? (
 
                       <tr>
-                        <td colSpan={7} className="px-4 py-6 text-center text-muted-foreground">
+                        <td colSpan={7} className="px-4 py-3 text-left text-sm">
                           No branches found!
                         </td>
                       </tr>

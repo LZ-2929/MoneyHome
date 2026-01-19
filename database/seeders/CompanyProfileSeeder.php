@@ -19,7 +19,7 @@ class CompanyProfileSeeder extends Seeder
                 'company_name' => 'Haratan Servicing Pte Ltd',
                 'address' => '810 Geylang Rd #01-108',
                 'address2' => 'City Plaza',
-                'postalCode' => '409286',
+                'postal_code' => '409286',
                 'country' => 'Singapore',
                 'email' => 'info@haratan.com.sg',
                 'url' => 'https://www.haratan.com.sg',
