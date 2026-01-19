@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Role;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -55,17 +56,17 @@ class PermissionSeeder extends Seeder
             Permission::firstOrCreate(['name' => $permission]);
         }
 
-        // // Create roles
-        // $superadmin = Role::firstOrCreate(['name' => 'Superadmin']);
-        // $admin = Role::firstOrCreate(['name' => 'Admin']);
+        // Create roles
+        $superadmin = Role::firstOrCreate(['name' => 'Superadmin']);
+        $admin = Role::firstOrCreate(['name' => 'Admin']);
 
-        // // Assign all permissions to Superadmin
-        // $superadmin->syncPermissions($permissions);
+        // Assign all permissions to Superadmin
+        $superadmin->syncPermissions($permissions);
 
-        // // Assign all view permissions to Admin
-        // $adminPermissions = array_filter($permissions, function($perm) {
-        //     return strpos($perm, 'delete') === false;
-        // });
-        // $admin->syncPermissions($adminPermissions);
+        // Assign all view permissions to Admin
+        $adminPermissions = array_filter($permissions, function($perm) {
+            return strpos($perm, 'delete') === false;
+        });
+        $admin->syncPermissions($adminPermissions);
     }
 }
