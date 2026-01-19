@@ -338,7 +338,7 @@ export default function CommissionMaster() {
       <div className="max-w-[1800px] mx-auto">
         {/* Header */}
         <div className="mb-6">
-          <h1 className="mb-1">Commission Master</h1>
+          <h1 className="mb-1">Commission Settings</h1>
           <p className="text-muted-foreground">
             Manage commission rates for different currencies and transaction types
           </p>

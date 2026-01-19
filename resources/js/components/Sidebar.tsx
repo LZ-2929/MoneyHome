@@ -89,6 +89,7 @@ const navigationItems: MenuItem[] = [
     icon: Settings,
     children: [
       { id: 'companymaster', label: 'Company Settings' },
+      { id: 'commissionmaster', label: 'Commission Settings' },
       { id: 'userrolesmanagement', label: 'User & Roles Management' },
       { id: 'systemmasterdata', label: 'System Master Data' },
     ]

@@ -83,6 +83,10 @@ Route::get('/', function () {
         return Inertia::render('CompanyMaster');
     })->name('companymaster');
 
+    Route::get('commissionmaster', function () {
+        return Inertia::render('CommissionMaster');
+    })->name('commissionmaster');
+
     Route::get('screeningmaster', function () {
         return Inertia::render('ScreeningMaster');
     })->name('screeningmaster');

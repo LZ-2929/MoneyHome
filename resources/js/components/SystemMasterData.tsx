@@ -7,11 +7,9 @@ import {
   Building2, 
   FileText, 
   UserCheck, 
-  AlertCircle, 
   Link2, 
   Target, 
   DollarSign,
-  Shield,
   Search,
   ChevronRight
 } from 'lucide-react';
@@ -85,34 +83,6 @@ const masterDataCards: MasterDataCard[] = [
     description: 'Define transaction purpose codes for remittances',
     icon: Target,
     route: 'purposemaster'
-  },
-  {
-    id: 'commission',
-    title: 'Commission Master',
-    description: 'Configure commission rates and fee structures',
-    icon: DollarSign,
-    route: 'commissionmaster'
-  },
-  {
-    id: 'screening',
-    title: 'Screening Master',
-    description: 'Configure screening databases and sanctions lists',
-    icon: Search,
-    route: 'screeningmaster'
-  },
-  {
-    id: 'masalert',
-    title: 'MAS Alert List',
-    description: 'Manage Monetary Authority of Singapore alert list',
-    icon: AlertCircle,
-    route: 'masalertlist'
-  },
-  {
-    id: 'haratanalert',
-    title: 'Haratan Alert List',
-    description: 'Manage internal company alert and watchlist',
-    icon: Shield,
-    route: 'haratanalertlist'
   },
   {
     id: 'relationship',
