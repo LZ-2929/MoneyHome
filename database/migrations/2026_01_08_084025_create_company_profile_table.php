@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('company_name', 100);
             $table->string('address', 150);
             $table->string('address2', 150)->nullable();
-            $table->string('postalCode', 10);
+            $table->string('postal_code', 10);
             $table->string('country', 50);
             $table->string('email', 50);
             $table->string('url', 150)->nullable();
