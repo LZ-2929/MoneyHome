@@ -17,7 +17,6 @@ return new class extends Migration
             $table->string('email')->nullable();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-            $table->integer('role_id')->default(0);
             $table->rememberToken();
             $table->timestamps();
         });
@@ -35,7 +34,6 @@ return new class extends Migration
             $table->text('user_agent')->nullable();
             $table->longText('payload');
             $table->integer('last_activity')->index();
-            $table->integer('role_id');
         });
     }
 
