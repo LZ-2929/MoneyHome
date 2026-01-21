@@ -9,8 +9,8 @@ use App\Http\Controllers\CompanyMasterController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\CategoryController;
 
-Route::post('login', [AuthController::class, 'login']);
-Route::post('logout', [AuthController::class, 'logout']);
+Route::post('login', [AuthController::class, 'login'])->middleware('web');
+Route::post('logout', [AuthController::class, 'logout'])->middleware('web');
 
 
 Route::middleware('auth:api')->group(function () {
