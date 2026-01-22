@@ -75,6 +75,10 @@ Route::get('/', function () {
         return Inertia::render('LocationCurrencyStock');
     })->name('locationcurrencystock');
 
+    Route::get('currencystockupdate', function () {
+        return Inertia::render('CurrencyStockUpdate');
+    })->name('currencystockupdate');
+
     Route::get('dailycurrencyrate', function () {
         return Inertia::render('DailyCurrencyRate');
     })->name('dailycurrencyrate');

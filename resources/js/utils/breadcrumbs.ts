@@ -19,11 +19,12 @@ export const breadcrumbMap: Record<string, BreadcrumbConfig> = {
   rebatereport: { label: 'Rebate', parent: 'KYC' },
   customerbalancereport: { label: 'Customer Balance', parent: 'KYC' },
   
-  // Currency Service Module
-  buyselltransactionreport: { label: 'Buy/Sell Transaction', parent: 'Currency Service' },
-  dailycurrencyrate: { label: 'Daily Currency Rate', parent: 'Currency Service' },
-  locationcurrencystock: { label: 'Location Currency Stock', parent: 'Currency Service' },
-  agentdailyrates: { label: 'Agent Daily Rate', parent: 'Currency Service' },
+  // Finance Module
+  buyselltransactionreport: { label: 'Buy/Sell Transaction', parent: 'Finance' },
+  dailycurrencyrate: { label: 'Daily Currency Rate', parent: 'Finance' },
+  locationcurrencystock: { label: 'Location Currency Stock', parent: 'Finance' },
+  currencystockupdate: { label: 'Currency Stock Update', parent: 'Finance' },
+  agentdailyrates: { label: 'Agent Daily Rate', parent: 'Finance' },
   
   // Compliance Module
   suspicioustransactionreport: { label: 'Suspicious Transaction Report (STR)', parent: 'Compliance' },
