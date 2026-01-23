@@ -23,6 +23,7 @@ class PermissionSeeder extends Seeder
         DB::table('permissions')->truncate();
 
         $permissions = [
+
             'dashboard.view',
             'remit.view', 'remit.create', 'remit.edit', 'remit.delete',
             'customer.view', 'customer.create', 'customer.edit', 'customer.delete',
@@ -44,11 +45,11 @@ class PermissionSeeder extends Seeder
             'transaction_profit_report.view',
             'bi_report.view',
             'gain_lost_profit_report.view',
-            'company_setting.view', 'company_setting.create', 'company_setting.edit',
+            'company_setting.view', 'company_setting.create', 'company_setting.edit', 'company_setting.delete',
             'user_roles_management.view',
             'user.create', 'user.edit', 'user.delete',
             'roles.create', 'roles.edit', 'roles.delete',
-            'system_master_data.view',
+            'system_master_data.view', 'system_master_data.create', 'system_master_data.edit', 'system_master_data.delete',
         ];
 
         // Create permissions

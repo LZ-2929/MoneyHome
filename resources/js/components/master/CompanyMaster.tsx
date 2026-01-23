@@ -2,7 +2,7 @@ import React, { useState, useEffect  } from 'react';
 import { usePage } from '@inertiajs/react';
 import { apiService } from '@/services/api';
 
-import { Building2, Save, X, Plus, Pencil } from 'lucide-react';
+import { Building2, Save, X, Plus, Pencil, Edit } from 'lucide-react';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -31,6 +31,9 @@ import {
   DialogTitle,
 } from '../ui/dialog';
 
+import { useGlobal } from '@/hooks/useGlobal';
+import { getPermissionByModule } from '@/lib/utils'
+import { PermissionView } from '@/components/PermissionView'
 
 export function CompanyMaster() {
 
@@ -40,6 +43,9 @@ export function CompanyMaster() {
   const [branchDialogMode, setBranchDialogMode] = useState<'add' | 'edit'>('add');
   const [selectedBranchId, setSelectedBranchId] = useState<number | null>(null);
 
+  const { state } = useGlobal();
+  const userPermissions = getPermissionByModule(state?.user?.permissions, 'company_setting');
+  
   /* this is for Company Profile */
   const { company, settings } = usePage().props as any;
 
@@ -273,6 +279,7 @@ export function CompanyMaster() {
               </p>
             </div>
           </div>
+          <PermissionView permission="edit" permissions={userPermissions}>
           <Button 
             className="gap-2 bg-[#1E88E5] hover:bg-[#1976D2] transition-all duration-200 shadow-md hover:shadow-lg"
             onClick={handleSave}
@@ -280,6 +287,7 @@ export function CompanyMaster() {
             <Save className="w-4 h-4" />
             Save Changes
           </Button>
+          </PermissionView>
         </div>
 
         {/* Main Card */}
@@ -474,6 +482,7 @@ export function CompanyMaster() {
                 <h3 className="text-lg font-semibold text-sidebar-foreground">
                   Branches
                 </h3>
+                <PermissionView permission="create" permissions={userPermissions}>
                 <Button
                   size="sm"
                   onClick={handleAddBranch}
@@ -482,6 +491,7 @@ export function CompanyMaster() {
                   <Plus className="w-4 h-4" />
                   Add
                 </Button>
+                </PermissionView>
               </div>
 
               {/* Branches Table */}
@@ -546,22 +556,23 @@ export function CompanyMaster() {
                         <td className="px-4 py-3">
                           <Badge
                             variant={branch.active ? 'default' : 'secondary'}
-                            className={branch.active ? 'bg-green-600' : ''}
+                            className={branch.active ? 'bg-green-100 text-green-700 hover:bg-green-100' : 'bg-red-100 text-red-700 hover:bg-red-100'}
                           >
                             {branch.active ? 'Active' : 'Inactive'}
                           </Badge>
                         </td>
 
                         <td className="px-4 py-3">
+                          <PermissionView permission="edit" permissions={userPermissions}>
                           <Button
                             variant="ghost"
                             size="sm"
                             className="text-[#1E88E5] hover:text-[#1976D2] hover:bg-blue-50"
                             onClick={() => handleEditBranch(branch)}
                           >
-                            <Pencil className="w-3 h-3 mr-1" />
-                            Edit
+                            <Edit className="h-4 w-4" />
                           </Button>
+                          </PermissionView>
                         </td>
                       </tr>
                       )
