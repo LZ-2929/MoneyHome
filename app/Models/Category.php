@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Category extends Model
-{
+{   
+    use SoftDeletes;
+
     protected $table = 'categories';
 
     protected $fillable = [
@@ -16,6 +19,11 @@ class Category extends Model
         'active',
         'country_id',
         'is_true'       
+    ];
+
+    protected $casts = [
+        'active'   => 'boolean',
+        'is_true'  => 'boolean',
     ];
 
 }
