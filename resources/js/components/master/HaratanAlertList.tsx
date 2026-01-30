@@ -4,7 +4,6 @@ import { Card } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { Badge } from '../ui/badge';
 import {
   Select,
@@ -232,7 +231,7 @@ export default function HaratanAlertList() {
                   </div>
                   <Button
                     onClick={handleNew}
-                    className="gap-2 bg-blue-600 hover:bg-blue-700"
+                    className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
                   >
                     <Plus className="w-4 h-4" />
                     New Entry
@@ -241,80 +240,86 @@ export default function HaratanAlertList() {
 
                 {/* Table */}
                 <div className="border rounded-lg overflow-hidden">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="bg-gray-50">
-                        <TableHead className="w-20">S.No.</TableHead>
-                        <TableHead>Name</TableHead>
-                        <TableHead>NRIC/P.No</TableHead>
-                        <TableHead>Nationality</TableHead>
-                        <TableHead>Country</TableHead>
-                        <TableHead className="w-32">Type</TableHead>
-                        <TableHead className="w-32 text-center">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
+                  <table className="w-full border-collapse">
+                    <thead className="sticky top-0 bg-table-header z-10">
+                      <tr className="bg-[#001f3d] text-white">
+                        <th className="w-20 px-3 py-2 text-left text-sm">S.No.</th>
+                        <th className="px-3 py-2 text-left text-sm">Name</th>
+                        <th className="px-3 py-2 text-left text-sm">NRIC/P.No</th>
+                        <th className="px-3 py-2 text-left text-sm">Nationality</th>
+                        <th className="px-3 py-2 text-left text-sm">Country</th>
+                        <th className="w-32 px-3 py-2 text-left text-sm">Type</th>
+                        <th className="w-32 px-3 py-2 text-center text-sm">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
                       {filteredList.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                        <tr>
+                          <td
+                            colSpan={7}
+                            className="text-center py-8 text-muted-foreground"
+                          >
                             No entries found
-                          </TableCell>
-                        </TableRow>
+                          </td>
+                        </tr>
                       ) : (
                         filteredList.map((entry, index) => (
-                          <TableRow
+                          <tr
                             key={entry.id}
                             className="cursor-pointer hover:bg-gray-50 transition-colors"
                             onClick={() => handleRowClick(entry)}
                           >
-                            <TableCell>{index + 1}</TableCell>
-                            <TableCell>{entry.name}</TableCell>
-                            <TableCell>{entry.nricNo}</TableCell>
-                            <TableCell>{entry.nationality}</TableCell>
-                            <TableCell>{entry.country}</TableCell>
-                            <TableCell>
-                              <Badge
-                                variant="secondary"
-                                className={entry.type === 'Individual' ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800'}
+                            <td className="px-3 py-2">{index + 1}</td>
+                            <td className="px-3 py-2">{entry.name}</td>
+                            <td className="px-3 py-2">{entry.nricNo}</td>
+                            <td className="px-3 py-2">{entry.nationality}</td>
+                            <td className="px-3 py-2">{entry.country}</td>
+                            <td className="px-3 py-2">
+                              <span
+                                className={
+                                  entry.type === "Individual"
+                                    ? "inline-block px-2 py-1 rounded bg-blue-100 text-blue-800 text-xs"
+                                    : "inline-block px-2 py-1 rounded bg-purple-100 text-purple-800 text-xs"
+                                }
                               >
                                 {entry.type}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>
+                              </span>
+                            </td>
+                            <td className="px-3 py-2">
                               <div className="flex items-center justify-center gap-2">
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
+                                <button
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     handleEdit(entry);
                                   }}
-                                  className="h-8 w-8"
+                                  className="h-8 w-8 flex items-center justify-center rounded hover:bg-gray-100"
                                 >
                                   <Edit2 className="w-4 h-4" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
+                                </button>
+                                <button
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setSelectedId(entry.id);
-                                    if (window.confirm('Are you sure you want to delete this entry?')) {
-                                      setAlertList((prev) => prev.filter((e) => e.id !== entry.id));
-                                      toast.success('Alert list entry deleted successfully');
+                                    if (
+                                      window.confirm("Are you sure you want to delete this entry?")
+                                    ) {
+                                      setAlertList((prev) =>
+                                        prev.filter((e) => e.id !== entry.id)
+                                      );
+                                      toast.success("Alert list entry deleted successfully");
                                     }
                                   }}
-                                  className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                  className="h-8 w-8 flex items-center justify-center rounded text-red-600 hover:text-red-700 hover:bg-red-50"
                                 >
                                   <Trash2 className="w-4 h-4" />
-                                </Button>
+                                </button>
                               </div>
-                            </TableCell>
-                          </TableRow>
+                            </td>
+                          </tr>
                         ))
                       )}
-                    </TableBody>
-                  </Table>
+                    </tbody>
+                  </table>
                 </div>
 
                 {/* Summary */}
@@ -500,7 +505,7 @@ export default function HaratanAlertList() {
                         handleClear();
                         setActiveTab('listing');
                       }}
-                      className="gap-2"
+                      className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                     >
                       <XIcon className="w-4 h-4" />
                       Exit
@@ -509,24 +514,14 @@ export default function HaratanAlertList() {
                       <Button
                         variant="outline"
                         onClick={handleNew}
-                        className="gap-2"
+                        className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                       >
                         <Plus className="w-4 h-4" />
                         New
                       </Button>
-                      {isEditMode && (
-                        <Button
-                          variant="destructive"
-                          onClick={handleDelete}
-                          className="gap-2"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                          Delete
-                        </Button>
-                      )}
                       <Button
                         onClick={handleSave}
-                        className="gap-2 bg-blue-600 hover:bg-blue-700 min-w-[120px]"
+                        className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
                       >
                         <Save className="w-4 h-4" />
                         Save

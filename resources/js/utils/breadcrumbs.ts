@@ -57,9 +57,10 @@ export const breadcrumbMap: Record<string, BreadcrumbConfig> = {
   companymaster: { label: 'Company Settings', parent: 'Settings' },
   userrolesmanagement: { label: 'User & Roles Management', parent: 'Settings' },
   systemmasterdata: { label: 'System Master Data', parent: 'Settings' },
+  commissionmaster: { label: 'Commission Master', parent: 'Settings'},
   
   // Master Data (from System Master Data) - with parentRoute for navigation back
-  countrymaster: { label: 'Country Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
+  /*countrymaster: { label: 'Country Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   nationalitymaster: { label: 'Nationality Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   settlementmodemaster: { label: 'Settlement Mode Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   sourceofincomemaster: { label: 'Source of Income', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
@@ -67,11 +68,10 @@ export const breadcrumbMap: Record<string, BreadcrumbConfig> = {
   bankmaster: { label: 'Bank Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   swiftmaster: { label: 'Swift Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   purposemaster: { label: 'Purpose Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
-  commissionmaster: { label: 'Commission Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   screeningmaster: { label: 'Screening Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   relationshipmaster: { label: 'Relationship Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   natureofbusinessmaster: { label: 'Nature of Business Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
-  
+  */
   // Other pages
   transactionlisting: { label: 'Transaction Listing' },
   usergroup: { label: 'User Group' },

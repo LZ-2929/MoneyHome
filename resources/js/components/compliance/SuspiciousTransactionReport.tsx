@@ -20,7 +20,8 @@ import {
   Clock,
   CheckCircle2,
   XCircle,
-  Send
+  Send,
+  X
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -167,7 +168,7 @@ export default function SuspiciousTransactionReport() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] p-8">
+    <div className="p-8">
       <div className="max-w-[1600px] mx-auto">
         {/* Header */}
         <div className="mb-6">
@@ -232,10 +233,10 @@ export default function SuspiciousTransactionReport() {
           <div className="p-6">
             <div className="grid grid-cols-3 gap-4 mb-4">
               <div className="space-y-2">
-                <Label className="text-xs text-[#6B7280]">From Date</Label>
+                <Label>From Date</Label>
                 <Popover>
                   <PopoverTrigger asChild>
-                    <Button variant="outline" className="w-full h-11 rounded-lg justify-start text-left border-gray-300">
+                    <Button variant="outline" className="w-full rounded-lg justify-start text-left border-gray-300">
                       <CalendarIcon className="mr-2 h-4 w-4" />
                       {fromDate.toLocaleDateString('en-SG', { year: 'numeric', month: 'short', day: 'numeric' })}
                     </Button>
@@ -247,10 +248,10 @@ export default function SuspiciousTransactionReport() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs text-[#6B7280]">To Date</Label>
+                <Label>To Date</Label>
                 <Popover>
                   <PopoverTrigger asChild>
-                    <Button variant="outline" className="w-full h-11 rounded-lg justify-start text-left border-gray-300">
+                    <Button variant="outline" className="w-full rounded-lg justify-start text-left border-gray-300">
                       <CalendarIcon className="mr-2 h-4 w-4" />
                       {toDate.toLocaleDateString('en-SG', { year: 'numeric', month: 'short', day: 'numeric' })}
                     </Button>
@@ -262,20 +263,20 @@ export default function SuspiciousTransactionReport() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs text-[#6B7280]">Search</Label>
+                <Label>Search</Label>
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                   <Input
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Report #, Customer name, ID..."
-                    className="h-11 rounded-lg pl-10 border-gray-300"
+                    className="rounded-lg pl-10 border-gray-300"  
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs text-[#6B7280]">Status</Label>
+                <Label>Status</Label>
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
                   <SelectTrigger className="h-11 rounded-lg border-gray-300">
                     <SelectValue />
@@ -291,7 +292,7 @@ export default function SuspiciousTransactionReport() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs text-[#6B7280]">Priority</Label>
+                <Label>Priority</Label>
                 <Select value={priorityFilter} onValueChange={setPriorityFilter}>
                   <SelectTrigger className="h-11 rounded-lg border-gray-300">
                     <SelectValue />
@@ -306,8 +307,8 @@ export default function SuspiciousTransactionReport() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs text-[#6B7280]">&nbsp;</Label>
-                <Button className="w-full h-11 bg-blue-600 hover:bg-blue-700 gap-2">
+                <Label>&nbsp;</Label>
+                <Button className="w-full bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200 gap-2">
                   <Download className="w-4 h-4" />
                   Export Report
                 </Button>
@@ -320,16 +321,16 @@ export default function SuspiciousTransactionReport() {
         <Card className="shadow-lg">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 sticky top-0 z-10">
+              <thead className="sticky top-0 bg-table-header z-10">
                 <tr className="border-b border-gray-200">
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Report #</th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Customer</th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Transaction Date</th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Amount</th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Priority</th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Status</th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Flagged By</th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Actions</th>
+                  <th className="px-6 py-4 text-left text-sm tracking-wider">Report #</th>
+                  <th className="px-6 py-4 text-left text-sm tracking-wider">Customer</th>
+                  <th className="px-6 py-4 text-left text-sm tracking-wider">Transaction Date</th>
+                  <th className="px-6 py-4 text-left text-sm tracking-wider">Amount</th>
+                  <th className="px-6 py-4 text-left text-sm tracking-wider">Priority</th>
+                  <th className="px-6 py-4 text-left text-sm tracking-wider">Status</th>
+                  <th className="px-6 py-4 text-left text-sm tracking-wider">Flagged By</th>
+                  <th className="px-6 py-4 text-left text-sm tracking-wider">Actions</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
@@ -472,13 +473,13 @@ export default function SuspiciousTransactionReport() {
                     setShowDetailsModal(false);
                     setShowSubmitModal(true);
                   }}
-                  className="bg-red-600 hover:bg-red-700 gap-2"
+                  className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
                 >
                   <Send className="w-4 h-4" />
                   Submit to Authority
                 </Button>
               ) : null}
-              <Button variant="outline" onClick={() => setShowDetailsModal(false)}>
+              <Button variant="outline" className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow" onClick={() => setShowDetailsModal(false)}>
                 Close
               </Button>
             </DialogFooter>
@@ -516,10 +517,11 @@ export default function SuspiciousTransactionReport() {
             </div>
 
             <DialogFooter>
-              <Button variant="outline" onClick={() => setShowSubmitModal(false)}>
+              <Button variant="outline" className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow" onClick={() => setShowSubmitModal(false)}>
+                <X className="w-4 h-4" />
                 Cancel
               </Button>
-              <Button onClick={handleSubmitToAuthority} className="bg-red-600 hover:bg-red-700 gap-2">
+              <Button onClick={handleSubmitToAuthority} className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200">
                 <Send className="w-4 h-4" />
                 Confirm Submission
               </Button>

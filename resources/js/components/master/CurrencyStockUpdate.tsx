@@ -3,24 +3,16 @@ import {
   Plus, 
   Download, 
   Search, 
-  Filter,
-  Trash2,
   Save,
-  Send,
-  Calendar,
-  TrendingUp,
   DollarSign,
   Package,
-  RefreshCw,
-  ChevronDown,
-  Edit2,
   X as XIcon,
-  FileText
+  FileText,
+  ArrowLeft
 } from 'lucide-react';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
-import { Badge } from '../ui/badge';
 import { Label } from '../ui/label';
 import {
   Select,
@@ -29,14 +21,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../ui/select';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../ui/table';
 import {
   Tooltip,
   TooltipContent,
@@ -253,10 +237,11 @@ export function CurrencyStockUpdate() {
             <h1 className="mb-1 text-2xl font-semibold">New Stock Purchase Entry</h1>
             <p className="text-muted-foreground">Record manual currency stock purchases</p>
           </div>
-          <Button 
+          <Button className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
             onClick={() => setActiveView('listing')}
             variant="outline"
           >
+            <ArrowLeft className="w-4 h-4" />
             Back to Listing
           </Button>
         </div>
@@ -445,6 +430,7 @@ export function CurrencyStockUpdate() {
             {/* Action Buttons */}
             <div className="flex gap-3 justify-end pt-4 border-t">
               <Button 
+                className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
                 variant="outline"
                 onClick={() => {
                   setFormData({
@@ -461,7 +447,7 @@ export function CurrencyStockUpdate() {
                 Clear
               </Button>
               <Button 
-                className="bg-blue-600 hover:bg-blue-700 text-white"
+                className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
                 onClick={handleSaveEntry}
               >
                 <Save className="w-4 h-4 mr-2" />
@@ -486,7 +472,7 @@ export function CurrencyStockUpdate() {
           </div>
           <Button 
             onClick={() => setActiveView('entry')}
-            className="gap-2 bg-blue-600 hover:bg-blue-700 text-white"
+            className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
           >
             <Plus className="w-4 h-4" />
             New Purchase Entry
@@ -561,12 +547,12 @@ export function CurrencyStockUpdate() {
         </div>
 
         {/* Export Buttons */}
-        <div className="flex gap-2 mt-4 pt-4 border-t">
-          <Button variant="outline" size="sm">
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white">
             <Download className="w-4 h-4 mr-2" />
             Export CSV
           </Button>
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white">
             <FileText className="w-4 h-4 mr-2" />
             Export PDF
           </Button>
@@ -576,67 +562,73 @@ export function CurrencyStockUpdate() {
       {/* Stock Entries Table */}
       <Card>
         <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-gray-50">
-                <TableHead className="w-[60px]">S.No</TableHead>
-                <TableHead className="w-[200px]">Lot ID</TableHead>
-                <TableHead className="w-[120px]">Source</TableHead>
-                <TableHead className="w-[80px]">Currency</TableHead>
-                <TableHead className="w-[130px] text-right">Buy Amount</TableHead>
-                <TableHead className="w-[120px] text-right">Buy Rate</TableHead>
-                <TableHead className="w-[110px]">Date</TableHead>
-                <TableHead className="w-[150px] text-right">Remaining Balance</TableHead>
-                <TableHead className="w-[100px]">Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+          <table className="w-full border-collapse text-sm">
+            <thead className="sticky top-0 bg-table-header z-10">
+              <tr>
+                <th className="p-3 border-b">S.No.</th>
+                <th className="p-3 border-b text-left">Lot ID</th>
+                <th className="p-3 border-b text-left">Source</th>
+                <th className="p-3 border-b text-left">Currency</th>
+                <th className="p-3 border-b text-right">Buy Amount</th>
+                <th className="p-3 border-b text-right">Buy Rate</th>
+                <th className="p-3 border-b text-left">Date</th>
+                <th className="p-3 border-b text-right">Remaining Balance</th>
+                <th className="p-3 border-b">Status</th>
+              </tr>
+            </thead>
+
+            <tbody>
               {filteredEntries.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                <tr>
+                  <td colSpan={9} className="text-center py-8 text-muted-foreground">
                     No stock entries found
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               ) : (
                 filteredEntries.map((entry, index) => (
-                  <TableRow key={entry.id}>
-                    <TableCell>{index + 1}</TableCell>
-                    <TableCell>
+                  <tr key={entry.id} className="hover:bg-gray-50">
+                    <td className="p-3 text-center border-b">{index + 1}</td>
+                    <td className="p-3 border-b">
                       <span className="font-mono text-xs">{entry.lotId}</span>
-                    </TableCell>
-                    <TableCell>{entry.source}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                    </td>
+                    <td className="p-3 border-b">{entry.source}</td>
+                    <td className="p-3 border-b">
+                      <span className="bg-blue-50 text-blue-700 border border-blue-200 px-2 py-1 rounded text-xs">
                         {entry.currency}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">{formatNumber(entry.buyAmount)}</TableCell>
-                    <TableCell className="text-right">{entry.buyRate.toFixed(8)}</TableCell>
-                    <TableCell>{entry.date}</TableCell>
-                    <TableCell className="text-right">
-                      <span className={entry.remainingBalance === 0 ? 'text-red-600' : 'text-green-600'}>
+                      </span>
+                    </td>
+                    <td className="p-3 text-right border-b">{formatNumber(entry.buyAmount)}</td>
+                    <td className="p-3 text-right border-b">{entry.buyRate.toFixed(8)}</td>
+                    <td className="p-3 border-b">{entry.date}</td>
+                    <td className="p-3 text-right border-b">
+                      <span
+                        className={
+                          entry.remainingBalance === 0
+                            ? 'text-red-600'
+                            : 'text-green-600'
+                        }
+                      >
                         {formatNumber(entry.remainingBalance)}
                       </span>
-                    </TableCell>
-                    <TableCell>
-                      <Badge 
-                        variant="outline"
+                    </td>
+                    <td className="p-3 text-center border-b">
+                      <span
                         className={
-                          entry.status === 'Open' 
-                            ? 'bg-green-100 text-green-700 border-green-200' 
+                          entry.status === 'Open'
+                            ? 'bg-green-100 text-green-700 border border-green-200 px-2 py-1 rounded text-xs'
                             : entry.status === 'Pending'
-                            ? 'bg-yellow-100 text-yellow-700 border-yellow-200'
-                            : 'bg-gray-100 text-gray-700 border-gray-200'
+                            ? 'bg-yellow-100 text-yellow-700 border border-yellow-200 px-2 py-1 rounded text-xs'
+                            : 'bg-gray-100 text-gray-700 border border-gray-200 px-2 py-1 rounded text-xs'
                         }
                       >
                         {entry.status}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
+                      </span>
+                    </td>
+                  </tr>
                 ))
               )}
-            </TableBody>
-          </Table>
+            </tbody>
+          </table>
         </div>
       </Card>
 

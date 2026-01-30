@@ -16,11 +16,13 @@ import {
   Download, 
   Clock,
   Bot,
-  CheckCircle2,
   Activity,
   FileText,
   TrendingUp,
-  TrendingDown
+  TrendingDown,
+  Eraser,
+  XIcon,
+  Save
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -48,6 +50,11 @@ interface LocationData {
   name: string;
 }
 
+interface CurrencyData {
+  code: string;
+  name: string;
+}
+
 export default function AgentDailyRates() {
   const [date, setDate] = useState<Date>(new Date());
   const [locationCode, setLocationCode] = useState('');
@@ -67,6 +74,16 @@ export default function AgentDailyRates() {
     { code: 'L003', name: 'Singapore West Branch' },
     { code: 'L004', name: 'Kuala Lumpur Office' },
     { code: 'L005', name: 'Bangkok Office' },
+  ];
+
+  // Mock data for locations
+  const currencies: CurrencyData[] = [
+    { code: 'USD', name: 'US Dollar' },
+    { code: 'EUR', name: 'Euro' },
+    { code: 'GBP', name: 'British Pound' },
+    { code: 'JPY', name: 'Japanese Yen' },
+    { code: 'AUD', name: 'Australian Dollar' },
+    { code: 'CNY', name: 'Chinese Yuan' },
   ];
 
   // Mock rate data
@@ -289,7 +306,7 @@ export default function AgentDailyRates() {
             {/* Connect Agent Bot Button */}
             <Button
               onClick={() => setShowTelegramModal(true)}
-              className="gap-2 bg-[#0088cc] hover:bg-[#0077b3] shadow-md hover:shadow-lg transition-all duration-200"
+              className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
             >
               <TelegramIcon />
               Connect Agent Bot
@@ -303,7 +320,7 @@ export default function AgentDailyRates() {
                     onClick={handleRefresh}
                     disabled={isRefreshing}
                     size="icon"
-                    className="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 shadow-md hover:shadow-lg transition-all duration-200"
+                    variant="outline" className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                   >
                     <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
                   </Button>
@@ -321,53 +338,60 @@ export default function AgentDailyRates() {
           <div className="p-6">
             <div className="grid grid-cols-3 gap-4 mb-4">
               {/* Row 1 */}
-              <div className="space-y-2">
-                <Label className="text-xs text-[#6B7280]">Location Code</Label>
-                <Select value={locationCode} onValueChange={handleLocationChange}>
-                  <SelectTrigger className="h-11 rounded-lg border-gray-300">
-                    <SelectValue placeholder="Select location" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {locations.map(loc => (
-                      <SelectItem key={loc.code} value={loc.code}>
-                        {loc.code}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <div>
+                  <Label htmlFor="location-filter">Location Code</Label>
+                  <Select value={locationCode} onValueChange={handleLocationChange}>
+                    <SelectTrigger id="location-filter" className="mt-2">
+                      <SelectValue placeholder="Choose a location" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Location</SelectItem>
+                      {locations.map(loc => (
+                        <SelectItem key={loc.code} value={loc.code}>{loc.code}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
               </div>
 
-              <div className="space-y-2">
-                <Label className="text-xs text-[#6B7280]">Location Name</Label>
+              <div>
+                <Label htmlFor="locationName">Location Name</Label>
                 <Input
+                  id="locationName" 
                   value={locationName}
                   readOnly
-                  className="h-11 rounded-lg bg-gray-50 border-gray-300"
+                  className="mt-2"
                   placeholder="Auto-filled"
                 />
               </div>
 
+              {/* Date Picker */}
               <div className="space-y-2">
-                <Label className="text-xs text-[#6B7280]">Date</Label>
-                <Popover>
+              <Label htmlFor="date">
+                Date
+              </Label>
+              <Popover>
                   <PopoverTrigger asChild>
                     <Button
                       variant="outline"
-                      className="w-full h-11 rounded-lg justify-start text-left border-gray-300"
+                      className="w-full justify-start text-left font-normal"
                     >
                       <CalendarIcon className="mr-2 h-4 w-4" />
-                      {date.toLocaleDateString('en-SG', {
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric'
-                      })}
+                      {date ? date.toLocaleDateString('en-SG', { 
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric' 
+                      }) : <span>Pick a date</span>}
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0" align="start">
                     <Calendar
                       mode="single"
                       selected={date}
-                      onSelect={(newDate) => newDate && setDate(newDate)}
+                      onSelect={(newDate) => {
+                        if (newDate) {
+                          setDate(newDate);
+                        }
+                      }}
                       initialFocus
                     />
                   </PopoverContent>
@@ -375,35 +399,33 @@ export default function AgentDailyRates() {
               </div>
 
               {/* Row 2 */}
-              <div className="space-y-2">
-                <Label className="text-xs text-[#6B7280]">Currency Code</Label>
-                <Select value={currencyFilter} onValueChange={setCurrencyFilter}>
-                  <SelectTrigger className="h-11 rounded-lg border-gray-300">
-                    <SelectValue placeholder="All currencies" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Currencies</SelectItem>
-                    <SelectItem value="USD">USD</SelectItem>
-                    <SelectItem value="EUR">EUR</SelectItem>
-                    <SelectItem value="GBP">GBP</SelectItem>
-                    <SelectItem value="JPY">JPY</SelectItem>
-                    <SelectItem value="AUD">AUD</SelectItem>
-                    <SelectItem value="CNY">CNY</SelectItem>
-                  </SelectContent>
-                </Select>
+              <div>
+                  <Label htmlFor="currency-filter">Currency Code</Label>
+                  <Select value={currencyFilter} onValueChange={setCurrencyFilter}>
+                    <SelectTrigger id="currency-filter" className="mt-2">
+                      <SelectValue placeholder="Choose a currency" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Currencies</SelectItem>
+                      {currencies.map(currency => (
+                        <SelectItem key={currency.code} value={currency.code}>{currency.code}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
               </div>
 
-              <div className="col-span-2 space-y-2">
-                <Label className="text-xs text-[#6B7280]">Search</Label>
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <Input
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search by currency code or source..."
-                    className="h-11 rounded-lg pl-10 border-gray-300"
-                  />
-                </div>
+              <div className="md:col-span-2">
+                <Label htmlFor="search">Search</Label>
+                  <div className="relative mt-2">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input 
+                      id="search"
+                      placeholder="Search by currency code or source..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-10"
+                       />
+                  </div>
               </div>
             </div>
 
@@ -411,39 +433,31 @@ export default function AgentDailyRates() {
             <div className="flex items-center gap-3 pt-4 border-t border-gray-200">
               <Button
                 onClick={handleSave}
-                className="gap-2 bg-blue-600 hover:bg-blue-700 shadow-md"
+                className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
               >
-                <CheckCircle2 className="w-4 h-4" />
-                Save (F7)
+                <Save className="w-4 h-4" />
+                Save
               </Button>
               <Button
                 onClick={handleClear}
                 variant="outline"
-                className="gap-2 border-gray-300"
+                className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
               >
-                <RefreshCw className="w-4 h-4" />
-                Clear (F3)
+                <Eraser className="w-4 h-4" />
+                Clear
               </Button>
-              <Button
-                onClick={() => window.history.back()}
-                variant="outline"
-                className="gap-2 border-red-300 text-red-600 hover:bg-red-50"
-              >
-                Close (Esc)
-              </Button>
-              
               <div className="ml-auto flex gap-3">
                 <Button
                   onClick={() => setShowSyncLog(true)}
                   variant="outline"
-                  className="gap-2 border-gray-300"
+                  className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                 >
-                  <FileText className="w-4 h-4" />
+                  <RefreshCw className="w-4 h-4" />
                   Sync Log
                 </Button>
                 <Button
                   variant="outline"
-                  className="gap-2 border-gray-300"
+                  className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                 >
                   <Download className="w-4 h-4" />
                   Export CSV
@@ -457,24 +471,24 @@ export default function AgentDailyRates() {
         <Card className="shadow-lg">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 sticky top-0 z-10">
+              <thead className="sticky top-0 bg-table-header z-10">
                 <tr className="border-b border-gray-200">
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-sm tracking-wider">
                     Currency Code
                   </th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-sm tracking-wider">
                     Exchange Rate
                   </th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-sm tracking-wider">
                     Conversion Rate
                   </th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-sm tracking-wider">
                     Trend
                   </th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-sm tracking-wider">
                     Source
                   </th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-sm tracking-wider">
                     Last Updated
                   </th>
                 </tr>
