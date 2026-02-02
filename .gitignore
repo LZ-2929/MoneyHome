@@ -26,3 +26,7 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+package-lock.json
+/config/database.php
+composer.json
+composer.lock

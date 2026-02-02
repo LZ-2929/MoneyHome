@@ -66,6 +66,9 @@ import userService from '@/services/userServices';
 import locationService from '@/services/locationService';
 import { useFetch } from '@/hooks/useFetch';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useGlobal } from '@/hooks/useGlobal';
+import { getPermissionByModule } from '@/lib/utils'
+import { PermissionView } from '@/components/PermissionView'
 
 // Interfaces
 interface User {
@@ -153,8 +156,11 @@ export function UserRolesManagement() {
   const [roleOption, setRoleOption] = useState<RoleOption[] | []>([]);
   const [locationOption, setLocationOption] = useState<LocationOption[] | []>([]);
 
+  const { state } = useGlobal();
   const { loading: roleLoading, execute: executeRole, error: errRole } = useFetch(roleService.getAllRoles);
   const { loading: userLoading, execute: executeUser, error: errUser } = useFetch(userService.getAll);
+  const userPermissions = getPermissionByModule(state?.user?.permissions, 'user');
+  const rolesPermissions = getPermissionByModule(state?.user?.permissions, 'roles');
 
   // User form state
   const [userForm, setUserForm] = useState({
@@ -497,7 +503,9 @@ export function UserRolesManagement() {
 
         const grouped = (permissions.data ?? []).reduce((acc: any, item: any) => {
             const [module, action] = item.name.split('.');
-            const key = module.charAt(0).toUpperCase() + module.slice(1);
+            const key = module.split('_')
+                    .map((word : any) => word.charAt(0).toUpperCase() + word.slice(1))
+                    .join(' ')
 
             if (!acc[key]) {
               acc[key] = [];
@@ -512,6 +520,15 @@ export function UserRolesManagement() {
           }, {});
 
         Object.keys(grouped).forEach(key => {
+            grouped[key] = ACTION_ORDER.map(action => {
+                return {
+                    id: grouped[key].filter((x: any) => x.action == action)[0]?.id ?? null,    
+                    action,
+                  };
+              });
+        });
+
+        Object.keys(grouped).forEach(key => {
           grouped[key].sort(
             (a: any, b: any) =>
               ACTION_ORDER.indexOf(a.action) - ACTION_ORDER.indexOf(b.action)
@@ -524,7 +541,7 @@ export function UserRolesManagement() {
 
     if(activeTab == 'users') {
       (async() => {
-        let params = { query: debouncedUserSearch, role: filterGroup, ...(filterStatus !== 'all' && { active: filterStatus == 'active' ? true : false }) };
+        const params = { query: debouncedUserSearch, role: filterGroup, ...(filterStatus !== 'all' && { active: filterStatus == 'active' ? true : false }) };
         const users = await executeUser(params);
         setUsers(users.data ?? []);
 
@@ -602,10 +619,12 @@ export function UserRolesManagement() {
                       <SelectItem value="inactive">Inactive</SelectItem>
                     </SelectContent>
                   </Select>
-                  <Button onClick={handleAddUser} className="bg-cyan-500 hover:bg-cyan-600 gap-2">
-                    <Plus className="h-4 w-4" />
-                    Add User
-                  </Button>
+                  <PermissionView permission="create" permissions={userPermissions}>
+                    <Button onClick={handleAddUser} className="bg-cyan-500 hover:bg-cyan-600 gap-2">
+                      <Plus className="h-4 w-4" />
+                      Add User
+                    </Button>
+                  </PermissionView>
                 </div>
               </div>
 
@@ -1117,42 +1136,23 @@ export function UserRolesManagement() {
                     </thead>
                     <tbody className="divide-y">
                       {Object.keys(groupPermission).map((perm) => {
-                        let actions = groupPermission[perm as keyof typeof groupPermission] as PermissionAction[];
+                        const actions = groupPermission[perm as keyof typeof groupPermission] as PermissionAction[];
                         return (
                         <tr key={perm} className="hover:bg-muted/30">
                           <td className="px-4 py-3">{perm}</td>
-                          <td className="px-4 py-3 text-center">
-                            {actions[0] && (
-                              <Checkbox
-                                checked={roleForm.permissions.includes(actions[0].id)}
-                                onCheckedChange={(checked) => updatePermission(actions[0].id, checked as boolean)}
-                              />
-                            )}
-                          </td>
-                          <td className="px-4 py-3 text-center">
-                            {actions[1] && (
-                              <Checkbox
-                                checked={roleForm.permissions.includes(actions[1].id)}
-                                onCheckedChange={(checked) => updatePermission(actions[1].id, checked as boolean)}
-                              />
-                            )}
-                          </td>
-                          <td className="px-4 py-3 text-center">
-                            {actions[2] && (
-                              <Checkbox
-                                checked={roleForm.permissions.includes(actions[2].id)}
-                                onCheckedChange={(checked) => updatePermission(actions[2].id, checked as boolean)}
-                              />
-                            )}
-                          </td>
-                          <td className="px-4 py-3 text-center">
-                            {actions[3] && (
-                              <Checkbox
-                                checked={roleForm.permissions.includes(actions[3].id)}
-                                onCheckedChange={(checked) => updatePermission(actions[3].id, checked as boolean)}
-                              />
-                            )}
-                          </td>
+                          {
+                            actions.map((x) => {
+                              return (x.id !== null) ? (
+                                <td className="px-4 py-3 text-center">
+                                  <Checkbox
+                                    checked={roleForm.permissions.includes(x.id)}
+                                    onCheckedChange={(checked) => updatePermission(x.id, checked as boolean)}
+                                  />
+                                </td>
+                              ) : <td className="px-4 py-3 text-center"></td>
+                            })
+                          }
+                        
                         </tr>
                       )})}
                     </tbody>

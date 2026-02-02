@@ -1,10 +1,17 @@
-import React, { useState } from 'react';
-import { Building2, Save, X, Plus, Pencil } from 'lucide-react';
+import React, { useState, useEffect  } from 'react';
+import { usePage } from '@inertiajs/react';
+import { apiService } from '@/services/api';
+
+import { Building2, Save, X, Plus, Pencil, Edit } from 'lucide-react';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Switch } from '../ui/switch';
+import { Badge } from '../ui/badge';
+
+import { toast } from 'sonner';
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,53 +31,71 @@ import {
   DialogTitle,
 } from '../ui/dialog';
 
+import { useGlobal } from '@/hooks/useGlobal';
+import { getPermissionByModule } from '@/lib/utils'
+import { PermissionView } from '@/components/PermissionView'
+
 export function CompanyMaster() {
+
   const [isActive, setIsActive] = useState(true);
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [showBranchDialog, setShowBranchDialog] = useState(false);
   const [branchDialogMode, setBranchDialogMode] = useState<'add' | 'edit'>('add');
   const [selectedBranchId, setSelectedBranchId] = useState<number | null>(null);
+
+  const { state } = useGlobal();
+  const userPermissions = getPermissionByModule(state?.user?.permissions, 'company_setting');
   
+  /* this is for Company Profile */
+  const { company, settings } = usePage().props as any;
+
   const [formData, setFormData] = useState({
-    companyCode: 'HAR',
-    companyName: 'Haratan Servicing Pte Ltd',
-    companyAddress: '100 Orchard Rd',
-    postalCode: '#01-358 City Plaza, Singapore',
-    email: 'info@haratan.com.sg',
-    url: 'www.haratan.com.sg',
-    phone: '67480024',
-    fax: '',
-    businessRegNumber: '200613187B',
-    uenNo: '200613187B',
-    licenseNo: 'PS20201001A',
-    taxPercentage: '0.00',
-    massLimit: '6000.00',
-    massPasswordAttempt: '24',
-    passwordValidity: '24',
-    commissionNormal: '0.50',
-    commissionExpress: '10.00',
-  });
-
-  const [branches, setBranches] = useState([
-    {
-      id: 1,
-      code: 'SG-MAIN',
-      name: 'Paya Lebar',
-      address: '100 Orchard Road',
-      postalCode: 'Singapore 238840',
-      phoneNumber: '+65 6748 0024',
-      faxNumber: '',
-    },
-  ]);
-
-  const [branchFormData, setBranchFormData] = useState({
-    code: '',
-    name: '',
-    address: '',
+    companyCode: '',
+    companyName: '',
+    companyAddress: '',
+    companyAddress2: '',
     postalCode: '',
-    phoneNumber: '',
-    faxNumber: '',
+    country: '',
+    email: '',
+    url: '',
+    businessRegNumber: '',
+    uenNo: '',
+    licenseNo: '',
+    taxPercentage: '',
+    massLimit: '',
+    maxPasswordAttempt: '',
+    passwordValidity: '',
+    commissionNormal: '',
+    commissionExpress: '',
   });
+
+
+  useEffect(() => {
+    if (!company) return;
+
+    setFormData({
+      companyCode: company.company_code ?? '',
+      companyName: company.company_name ?? '',
+      companyAddress: company.address ?? '',
+      companyAddress2: company.address2 ?? '',
+      postalCode: company.postal_code ?? '',
+      country: company.country ?? '',
+      email: company.email ?? '',
+      url: company.url ?? '',
+      businessRegNumber: company.business_reg_no ?? '',
+      uenNo: company.bussiness_reg_no ?? '',
+      licenseNo: company.license_no ?? '',
+
+      taxPercentage: settings?.TAX_PERCENT ?? '0',
+      massLimit: settings?.MASS_TRANS_LIMIT ?? '0',
+      maxPasswordAttempt: settings?.MAX_PASSWORD_ATTEMPT ?? '0',
+      passwordValidity: settings?.PASSWORD_VALIDITY ?? '0',
+      commissionNormal: settings?.COMMISSION_NORMAL ?? '0',
+      commissionExpress: settings?.COMMISSION_EXPRESS ?? '0',
+      rateMargin: settings?.RATE_MARGIN ?? '0',
+    });
+  }, [company, settings]);
+
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -84,60 +109,163 @@ export function CompanyMaster() {
     setShowSaveDialog(true);
   };
 
-  const confirmSave = () => {
+  const confirmSave = async () => {
     // Save logic here
+    try {
+      // Send the data to the backend (PUT request)
+      await apiService.post('/saveCompanySetting', formData);
+
+      toast.success('Company Settings updated', {
+        description: 'All changes have been saved successfully.',
+      });
+
+    } catch (error) {
+      console.error('Failed to save changes', error);
+      
+      toast.error('Failed to save changes', {
+        description: error?.response?.data?.message ?? 'Please try again.',
+      });
+    }
+
     setShowSaveDialog(false);
-    console.log('Company settings saved:', formData);
   };
 
+
+  /* this is for Locations/Branches */
+  const { locations } = usePage().props as any;
+  //console.log('locations props:', locations);
+
+  const [locationList, setLocationList] = useState<any[]>([]);
+  const [editingBranchId, setEditingBranchId] = useState<number | null>(null);
+
+  //console.log('locations props:', locations);
+
+  useEffect(() => {
+      setLocationList(Array.isArray(locations) ? locations : []);
+    }, [locations]);
+
+  
+  //ADD NEW ROW
   const handleAddBranch = () => {
-    setBranchDialogMode('add');
     setBranchFormData({
-      code: '',
+      location_code: '',
       name: '',
       address: '',
-      postalCode: '',
-      phoneNumber: '',
-      faxNumber: '',
+      postal_code: '',
+      phone: '',
+      fax: '',
+      active: true, 
     });
-    setShowBranchDialog(true);
+
+    setEditingBranchId(null);
+    setBranchDialogMode('add'); 
+    setShowBranchDialog(true); 
   };
 
-  const handleEditBranch = (branchId: number) => {
-    const branch = branches.find(b => b.id === branchId);
-    if (branch) {
-      setBranchDialogMode('edit');
-      setSelectedBranchId(branchId);
-      setBranchFormData({
-        code: branch.code,
-        name: branch.name,
-        address: branch.address,
-        postalCode: branch.postalCode,
-        phoneNumber: branch.phoneNumber,
-        faxNumber: branch.faxNumber,
-      });
-      setShowBranchDialog(true);
-    }
+  const [branchFormData, setBranchFormData] = useState({
+    location_code: '',
+    name: '',
+    address: '',
+    postal_code: '',
+    phone: '',
+    fax: '',
+    active: true,
+  });
+
+  const handleBranchInputChange = (field: string, value: any) => {
+    setBranchFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleSaveBranch = () => {
-    if (branchDialogMode === 'add') {
-      const newBranch = {
-        id: branches.length + 1,
-        ...branchFormData,
+
+  const handleSaveBranch = async () => {
+    try {
+
+      const payload = {
+        location_code: branchFormData.location_code.toUpperCase(),
+        name: branchFormData.name,
+        address: branchFormData.address,
+        postal_code: branchFormData.postal_code,
+        phone: branchFormData.phone,
+        fax: branchFormData.fax,
+        active: branchFormData.active,
       };
-      setBranches([...branches, newBranch]);
-    } else if (branchDialogMode === 'edit' && selectedBranchId) {
-      setBranches(branches.map(branch =>
-        branch.id === selectedBranchId
-          ? { ...branch, ...branchFormData }
-          : branch
-      ));
-    }
-    setShowBranchDialog(false);
-    setSelectedBranchId(null);
+
+
+      if (branchDialogMode === 'add') {
+        const res = await apiService.post('/company/branches', payload);
+        toast.success('Branch added successfully');
+
+        const newBranch = res.data?.data;
+        if (newBranch) {
+          // setLocationList((prev) => [...prev, newBranch]); //put on bottom when added
+          setLocationList((prev) => [newBranch, ...prev]); //put on top when added
+        }
+
+      }else{
+        if (!editingBranchId) throw new Error('Missing branch id');
+
+        const res = await apiService.put(`/company/branches/${editingBranchId}`, payload);
+
+        const updatedBranch = res.data?.data;
+        if (updatedBranch) {
+          setLocationList((prev) =>
+          prev.map((b) => (b.id === editingBranchId ? updatedBranch : b)));
+        }
+
+        toast.success('Branch updated successfully');
+      }
+
+
+      setShowBranchDialog(false); // Close the dialog after success
+      setEditingBranchId(null);
+
+      //reset form
+      setBranchFormData({
+        location_code: '',
+        name: '',
+        address: '',
+        postal_code: '',
+        phone: '',
+        fax: '',
+        active: true,
+      });
+
+      // Reload table or fetch the latest list
+      // const list = await reloadBranches();
+      // setLocationList(Array.isArray(list) ? list : []);
+
+    } catch (error: any) {
+      toast.error(branchDialogMode === 'add' ? 'Failed to add Branch' : 'Failed to update Branch', {
+        description: error?.response?.data?.message ?? 'Please try again.',
+      });
+    }    
   };
+
+  const reloadBranches = async () => {
+    const res = await apiService.get('/company/branches'); // or whatever your GET endpoint is
+    return res.data?.data ?? res.data ?? []; // supports both {data:[]} and []
+  };
+
   
+  //EDITING ROW
+  const handleEditBranch = (branch: any) => {
+    setBranchFormData({
+      location_code: branch.location_code ?? '',
+      name: branch.name ?? '',
+      address: branch.address ?? '',
+      postal_code: branch.postal_code ?? '',
+      phone: branch.phone ?? '',
+      fax: branch.fax ?? '',
+      active: !!branch.active,
+    });
+
+    setEditingBranchId(branch.id);
+    setBranchDialogMode('edit');
+    setShowBranchDialog(true);
+
+  };
+
+ 
   return (
     <div className="min-h-screen bg-[#F9FAFB] p-8">
       <div className="max-w-[1400px] mx-auto">
@@ -154,6 +282,7 @@ export function CompanyMaster() {
               </p>
             </div>
           </div>
+          <PermissionView permission="edit" permissions={userPermissions}>
           <Button 
             className="gap-2 bg-[#1E88E5] hover:bg-[#1976D2] transition-all duration-200 shadow-md hover:shadow-lg"
             onClick={handleSave}
@@ -161,11 +290,12 @@ export function CompanyMaster() {
             <Save className="w-4 h-4" />
             Save Changes
           </Button>
+          </PermissionView>
         </div>
 
         {/* Main Card */}
         <Card className="shadow-lg rounded-2xl border-0">
-          <div className="p-12">
+          <div className="p-8">
             {/* Company Profile and System Configuration Row */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-12">
               {/* Company Profile Section */}
@@ -195,11 +325,31 @@ export function CompanyMaster() {
                   </div>
 
                   <div className="space-y-2">
+                    <Label htmlFor="companyAddress2">Company Address 2</Label>
+                    <Input
+                      id="companyAddres2"
+                      value={formData.companyAddress2}
+                      onChange={(e) => handleInputChange('companyAddress2', e.target.value)}
+                      className="h-11"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
                     <Label htmlFor="postalCode">Postal Code</Label>
                     <Input
                       id="postalCode"
                       value={formData.postalCode}
                       onChange={(e) => handleInputChange('postalCode', e.target.value)}
+                      className="h-11"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="country">Country</Label>
+                    <Input
+                      id="country"
+                      value={formData.country}
+                      onChange={(e) => handleInputChange('country', e.target.value)}
                       className="h-11"
                     />
                   </div>
@@ -246,6 +396,16 @@ export function CompanyMaster() {
                     />
                   </div>
 
+                </div>
+              </div>
+
+              {/* System Configuration Section */}
+              <div>
+                <h3 className="text-lg font-semibold text-sidebar-foreground mb-6">
+                  System Configuration
+                </h3>
+                <div className="space-y-4">
+
                   <div className="space-y-2">
                     <Label htmlFor="taxPercentage">Tax Percentage</Label>
                     <Input
@@ -268,22 +428,14 @@ export function CompanyMaster() {
                       className="h-11"
                     />
                   </div>
-                </div>
-              </div>
 
-              {/* System Configuration Section */}
-              <div>
-                <h3 className="text-lg font-semibold text-sidebar-foreground mb-6">
-                  System Configuration
-                </h3>
-                <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="massPasswordAttempt">Max Password Attempt</Label>
+                    <Label htmlFor="maxPasswordAttempt">Max Password Attempt</Label>
                     <Input
-                      id="massPasswordAttempt"
+                      id="maxPasswordAttempt"
                       type="number"
-                      value={formData.massPasswordAttempt}
-                      onChange={(e) => handleInputChange('massPasswordAttempt', e.target.value)}
+                      value={formData.maxPasswordAttempt}
+                      onChange={(e) => handleInputChange('maxPasswordAttempt', e.target.value)}
                       className="h-11"
                     />
                   </div>
@@ -322,6 +474,20 @@ export function CompanyMaster() {
                       className="h-11"
                     />
                   </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="rateMargin">Rate Margin</Label>
+                    <Input
+                      id="rateMargin"
+                      type="number"
+                      step="0.01"
+                      value={formData.rateMargin}
+                      onChange={(e) => handleInputChange('rateMargin', e.target.value)}
+                      className="h-11"
+                    />
+                  </div>
+
+
                 </div>
               </div>
             </div>
@@ -332,6 +498,7 @@ export function CompanyMaster() {
                 <h3 className="text-lg font-semibold text-sidebar-foreground">
                   Branches
                 </h3>
+                <PermissionView permission="create" permissions={userPermissions}>
                 <Button
                   size="sm"
                   onClick={handleAddBranch}
@@ -340,41 +507,52 @@ export function CompanyMaster() {
                   <Plus className="w-4 h-4" />
                   Add
                 </Button>
+                </PermissionView>
               </div>
 
               {/* Branches Table */}
               <div className="border rounded-lg overflow-hidden">
                 <table className="w-full">
-                  <thead>
-                    <tr className="bg-gray-50 border-b">
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+                  <thead className="sticky top-0 bg-gradient-to-r from-[#0077B6] to-[#1E88E5] text-white z-10">
+                    <tr>
+                      <th className="px-4 py-3 text-left text-sm">
                         Code
                       </th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+                      <th className="px-4 py-3 text-left text-sm">
                         Name
                       </th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+                      <th className="px-4 py-3 text-left text-sm">
                         Address
                       </th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+                      <th className="px-4 py-3 text-left text-sm">
                         Postal Code
                       </th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+                      <th className="px-4 py-3 text-left text-sm">
                         Phone Number
                       </th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+                      <th className="px-4 py-3 text-left text-sm">
                         Fax Number
                       </th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+                      <th className="px-4 py-3 text-left text-sm">
                         Status
                       </th>
+                      <th></th>
                     </tr>
                   </thead>
                   <tbody>
-                    {branches.map((branch) => (
+                    {locationList.length === 0 ? (
+
+                      <tr>
+                        <td colSpan={7} className="px-4 py-3 text-left text-sm">
+                          No branches found!
+                        </td>
+                      </tr>
+                      ) : (
+                    
+                      locationList.map((branch) => (
                       <tr key={branch.id} className="border-b last:border-0 hover:bg-gray-50">
                         <td className="px-4 py-3">
-                          <span className="text-sm text-sidebar-foreground">{branch.code}</span>
+                          <span className="text-sm text-sidebar-foreground">{branch.location_code}</span>
                         </td>
                         <td className="px-4 py-3">
                           <span className="text-sm text-sidebar-foreground">{branch.name}</span>
@@ -383,7 +561,7 @@ export function CompanyMaster() {
                           <span className="text-sm text-muted-foreground">{branch.address || '-'}</span>
                         </td>
                         <td className="px-4 py-3">
-                          <span className="text-sm text-muted-foreground">{branch.postalCode || '-'}</span>
+                          <span className="text-sm text-muted-foreground">{branch.postal_code || '-'}</span>
                         </td>
                         <td className="px-4 py-3">
                           <span className="text-sm text-muted-foreground">{branch.phoneNumber || '-'}</span>
@@ -392,17 +570,28 @@ export function CompanyMaster() {
                           <span className="text-sm text-muted-foreground">{branch.faxNumber || '-'}</span>
                         </td>
                         <td className="px-4 py-3">
+                          <Badge
+                            variant={branch.active ? 'default' : 'secondary'}
+                            className={branch.active ? 'bg-green-100 text-green-700 hover:bg-green-100' : 'bg-red-100 text-red-700 hover:bg-red-100'}
+                          >
+                            {branch.active ? 'Active' : 'Inactive'}
+                          </Badge>
+                        </td>
+
+                        <td className="px-4 py-3">
+                          <PermissionView permission="edit" permissions={userPermissions}>
                           <Button
                             variant="ghost"
                             size="sm"
                             className="text-[#1E88E5] hover:text-[#1976D2] hover:bg-blue-50"
-                            onClick={() => handleEditBranch(branch.id)}
+                            onClick={() => handleEditBranch(branch)}
                           >
-                            <Pencil className="w-3 h-3 mr-1" />
-                            Edit
+                            <Edit className="h-4 w-4" />
                           </Button>
+                          </PermissionView>
                         </td>
                       </tr>
+                      )
                     ))}
                   </tbody>
                 </table>
@@ -450,9 +639,9 @@ export function CompanyMaster() {
               <Label htmlFor="branchCode">Branch Code</Label>
               <Input
                 id="branchCode"
-                value={branchFormData.code}
-                onChange={(e) => handleBranchInputChange('code', e.target.value)}
-                className="h-11"
+                value={branchFormData.location_code}
+                onChange={(e) => handleBranchInputChange('location_code', e.target.value.toUpperCase())}
+                className="h-11 uppercase" 
               />
             </div>
 
@@ -480,8 +669,8 @@ export function CompanyMaster() {
               <Label htmlFor="branchPostalCode">Postal Code</Label>
               <Input
                 id="branchPostalCode"
-                value={branchFormData.postalCode}
-                onChange={(e) => handleBranchInputChange('postalCode', e.target.value)}
+                value={branchFormData.postal_code}
+                onChange={(e) => handleBranchInputChange('postal_code', e.target.value)}
                 className="h-11"
               />
             </div>
@@ -490,8 +679,8 @@ export function CompanyMaster() {
               <Label htmlFor="branchPhoneNumber">Phone Number</Label>
               <Input
                 id="branchPhoneNumber"
-                value={branchFormData.phoneNumber}
-                onChange={(e) => handleBranchInputChange('phoneNumber', e.target.value)}
+                value={branchFormData.phone}
+                onChange={(e) => handleBranchInputChange('phone', e.target.value)}
                 className="h-11"
               />
             </div>
@@ -500,11 +689,25 @@ export function CompanyMaster() {
               <Label htmlFor="branchFaxNumber">Fax Number</Label>
               <Input
                 id="branchFaxNumber"
-                value={branchFormData.faxNumber}
-                onChange={(e) => handleBranchInputChange('faxNumber', e.target.value)}
+                value={branchFormData.fax}
+                onChange={(e) => handleBranchInputChange('fax', e.target.value)}
                 className="h-11"
               />
             </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="branchStatus">Status</Label>
+              <select
+                id="branchStatus"
+                value={branchFormData.active ? '1' : '0'}
+                onChange={(e) => handleBranchInputChange('active', e.target.value === "1")}
+                className="flex h-10 w-full rounded-md border border-input bg-input-background bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring mt-1"
+              >
+                <option value="1">Active</option>
+                <option value="0">Inactive</option>
+              </select>
+            </div>
+
           </div>
           <DialogFooter>
             <Button
