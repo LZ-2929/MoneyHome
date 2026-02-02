@@ -97,6 +97,7 @@ const navigationItems: MenuItem[] = [
     permissions: ['company_setting.view','user_roles_management.view','system_master_data.view'],
     children: [
       { id: 'companymaster', label: 'Company Settings', permission: 'company_setting.view' },
+      { id: 'commissionmaster', label: 'Commission Settings', permission: 'commission_master.view' },
       { id: 'userrolesmanagement', label: 'User & Roles Management', permission: 'user_roles_management.view' },
       { id: 'systemmasterdata', label: 'System Master Data', permission: 'system_master_data.view' },
     ]

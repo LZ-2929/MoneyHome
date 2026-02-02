@@ -1,10 +1,12 @@
 <?php
 
+use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\AlertController;
 use App\Http\Controllers\CompanyMasterController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\CategoryController;
@@ -23,6 +25,8 @@ Route::middleware('auth:api')->group(function () {
 	Route::apiResource('permissions', PermissionController::class);
 	Route::post('roles/{role}/permissions', [RoleController::class, 'assignPermissions']);
 	Route::get('locations/option-listing', [LocationController::class, 'optionListing']);
+	Route::apiResource('alerts', AlertController::class);
+
 	Route::post('/saveCompanySetting', [CompanyMasterController::class, 'update']);
 
 	Route::apiResource('company/branches', BranchController::class);

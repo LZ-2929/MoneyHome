@@ -34,7 +34,8 @@ export const breadcrumbMap: Record<string, BreadcrumbConfig> = {
   // Screening Sub-pages (from Screening Page) - with parentRoute for navigation back
   transactionscreeningreport: { label: 'Transaction Screening', parent: 'Screening', parentRoute: 'screeningpage' },
   ttscreeningrejectedreport: { label: 'Screening Reject Report', parent: 'Screening', parentRoute: 'screeningpage' },
-  
+  screeningmaster: { label: 'Screening Master', parent: 'Screening', parentRoute: 'screeningpage' },
+
   // MAS Sub-pages (from MAS Page) - with parentRoute for navigation back
   masalertlist: { label: 'MAS Alert List', parent: 'MAS', parentRoute: 'maspage' },
   ttmasreport: { label: 'TT MAS Report', parent: 'MAS', parentRoute: 'maspage' },
@@ -54,6 +55,7 @@ export const breadcrumbMap: Record<string, BreadcrumbConfig> = {
   
   // Settings Module
   companymaster: { label: 'Company Settings', parent: 'Settings' },
+  commissionmaster: { label: 'Commission', parent: 'Settings' },
   userrolesmanagement: { label: 'User & Roles Management', parent: 'Settings' },
   systemmasterdata: { label: 'System Master Data', parent: 'Settings' },
   
@@ -66,8 +68,6 @@ export const breadcrumbMap: Record<string, BreadcrumbConfig> = {
   bankmaster: { label: 'Bank Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   swiftmaster: { label: 'Swift Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   purposemaster: { label: 'Purpose Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
-  commissionmaster: { label: 'Commission Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
-  screeningmaster: { label: 'Screening Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   relationshipmaster: { label: 'Relationship Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   natureofbusinessmaster: { label: 'Nature of Business Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   

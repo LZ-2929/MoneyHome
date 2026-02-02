@@ -101,6 +101,10 @@ export function CompanyMaster() {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
+  const handleBranchInputChange = (field: string, value: string) => {
+    setBranchFormData(prev => ({ ...prev, [field]: value }));
+  };
+
   const handleSave = () => {
     setShowSaveDialog(true);
   };
@@ -125,8 +129,6 @@ export function CompanyMaster() {
 
     setShowSaveDialog(false);
   };
-
-
 
 
   /* this is for Locations/Branches */
@@ -426,7 +428,6 @@ export function CompanyMaster() {
                       className="h-11"
                     />
                   </div>
-
 
                   <div className="space-y-2">
                     <Label htmlFor="maxPasswordAttempt">Max Password Attempt</Label>
