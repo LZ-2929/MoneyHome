@@ -6,7 +6,7 @@ export function useFetch(fetchFunction) {
         // Do not throw here to avoid breaking render — return a disabled execute that rejects.
         const execute = async () => {
             const msg = 'useFetch: fetchFunction is not a function — check the service import/export';
-            // eslint-disable-next-line no-console
+             
             console.error(msg, fetchFunction);
             return Promise.reject(new TypeError(msg));
         };

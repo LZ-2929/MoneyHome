@@ -13,4 +13,10 @@ class LocationController extends Controller
         $r = Location::where('active', true);
         return LocationOptionResource::collection($r->get());
     }
+
+    public function getBranches()
+    {
+        $branches = Location::whereNull('deleted_at')->get();
+        return response()->json($branches);  // Return branches as JSON
+    }    
 }

@@ -18,7 +18,7 @@ import {
   Phone,
 } from 'lucide-react';
 
-import { formatDate } from '../../utils/dateUtils';
+import { formatDateFull } from '../../utils/dateUtils';
 
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
@@ -297,10 +297,13 @@ export function MasterDataDetail({ master, onBack }: Props) {
     try{
 
       const payload = {
-        category : master.id,
+        category: master.id,
         code: formData.code.toUpperCase(),
         name: formData.name,
-        description: formData.description,
+        description:
+          dialogMode === 'add' && master.id === 'CURRENCY'
+            ? '0'
+            : formData.description,
         country_id: formData.country_id,
         active: formData.active,
         is_true: formData.is_true,
@@ -414,7 +417,9 @@ export function MasterDataDetail({ master, onBack }: Props) {
                   <tr>
                     <th className="px-4 py-3 text-left text-sm">Code</th>
                     <th className="px-4 py-3 text-left text-sm">{ master.id === "SWIFT" ? "Bank" : "Name"}</th>
+                    {(master.id !== "CURRENCY") && (
                     <th className="px-4 py-3 text-left text-sm">{ master.id === "SWIFT" ? "Branch" : "Description"}</th>
+                    )}
                     <th className="px-4 py-3 text-left text-sm">Status</th>
 
                     {(master.id === "SWIFT" || master.id === "PURPOSE") && (
@@ -430,7 +435,9 @@ export function MasterDataDetail({ master, onBack }: Props) {
                     <tr key={categoryItem.id}>
                       <td className="px-4 py-2">{categoryItem.code}</td>
                       <td className="px-4 py-2">{categoryItem.name}</td>
+                      {(master.id !== "CURRENCY") && (
                       <td className="px-4 py-2">{categoryItem.description}</td>
+                      )}
                       <td className="px-4 py-2">
                           {categoryItem.active ? (
                             <Badge className="bg-green-100 text-green-700 hover:bg-green-100">Active</Badge>
@@ -443,7 +450,7 @@ export function MasterDataDetail({ master, onBack }: Props) {
                         <td className="px-4 py-2">{categoryItem.is_true}</td>
                       )}
                                             
-                      <td className="px-4 py-2">{formatDate(categoryItem.updated_at)}</td>
+                      <td className="px-4 py-2">{formatDateFull(categoryItem.updated_at)}</td>
                       <td className="px-4 py-2">
                         {/* Actions */}
                             <PermissionView permission="edit" permissions={userPermissions}>
@@ -570,7 +577,8 @@ export function MasterDataDetail({ master, onBack }: Props) {
                   />
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-2" 
+                  style={{ display: master.id !== "CURRENCY" ? "block" : "none" }}>
                   <Label htmlFor="itemDescription">
                     {master.id === "SWIFT" ? "Branch" : "Description"} <span className="text-red-500">*</span>
                   </Label>

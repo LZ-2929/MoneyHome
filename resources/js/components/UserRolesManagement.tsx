@@ -512,7 +512,7 @@ export function UserRolesManagement() {
 
     if(activeTab == 'users') {
       (async() => {
-        let params = { query: debouncedUserSearch, role: filterGroup, ...(filterStatus !== 'all' && { active: filterStatus == 'active' ? true : false }) };
+        const params = { query: debouncedUserSearch, role: filterGroup, ...(filterStatus !== 'all' && { active: filterStatus == 'active' ? true : false }) };
         const users = await executeUser(params);
         setUsers(users.data ?? []);
 
@@ -1106,7 +1106,7 @@ export function UserRolesManagement() {
                     </thead>
                     <tbody className="divide-y">
                       {Object.keys(groupPermission).map((perm) => {
-                        let actions = groupPermission[perm as keyof typeof groupPermission] as PermissionAction[];
+                        const actions = groupPermission[perm as keyof typeof groupPermission] as PermissionAction[];
                         return (
                         <tr key={perm} className="hover:bg-muted/30">
                           <td className="px-4 py-3">{perm}</td>
