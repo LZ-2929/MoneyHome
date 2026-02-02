@@ -89,12 +89,15 @@ class CurrencyRatesController extends Controller
                     ->where('id', $currencyId)
                     ->value('description');  // Get the description field
 
+                    $rateX = is_numeric($xe_rate) ? (float)$xe_rate : 0;
+
                     // Set math_type based on the description value
                     $mathType = ($xe_rate && (float)$xe_rate >= 1) ? 1 : 0;
 
                     $rows[] = [
                         'currency_id' => $currencyId,
                         'branch_id'   => $branch->id,
+                        'rate_xe'     => $rateX,
                         'active'      => true,
                         'math_type'   => $mathType,
                     ];

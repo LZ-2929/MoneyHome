@@ -816,7 +816,7 @@ export function DailyCurrencyRate() {
                         <Input
                           type="number"
                           step="0.0001"
-                          value={currency.rate_calc}
+                          value={currency.rate_calc === Infinity ? 0 : currency.rate_calc}
                           readOnly
                           className="max-w-[150px] h-9 border-gray-300 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 text-right"
                         />
@@ -830,16 +830,17 @@ export function DailyCurrencyRate() {
                             Number(currency.rate_calc)
                           );
 
-                          const color =
-                            margin > 0
-                              ? 'text-green-600'
-                              : margin < 0
-                              ? 'text-red-600'
-                              : 'text-gray-500';
+                        const color =
+                          margin === Infinity || margin === -Infinity
+                            ? 'text-green-600'  // Apply green for Infinity or -Infinity
+                            : margin >= 0
+                            ? 'text-green-600'
+                            : 'text-red-600';
 
                           return (
                             <span className={`text-sm font-medium ${color}`}>
-                              {formatMargin(margin)}
+                              {/* {formatMargin(margin)} */}
+                              {margin === Infinity || margin === -Infinity ? '0.00000000' : formatMargin(margin)}
                             </span>
                           );
                         })()}
