@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\CurrencyListingResource;
 use Illuminate\Http\Request;
 use App\Models\Category;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 class CategoryController extends Controller
 {
@@ -12,7 +12,12 @@ class CategoryController extends Controller
      * Display a listing of the resource.
      */
 
-    use SoftDeletes;
+    public function currencyOptionListing(Request $request)
+    {
+        $r = Category::where('active', true)
+        ->where('category', 'CURRENCY');
+        return CurrencyListingResource::collection($r->get());
+    }
 
     public function index(Request $request)
     {

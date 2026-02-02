@@ -92,6 +92,7 @@ export function CompanyMaster() {
       passwordValidity: settings?.PASSWORD_VALIDITY ?? '0',
       commissionNormal: settings?.COMMISSION_NORMAL ?? '0',
       commissionExpress: settings?.COMMISSION_EXPRESS ?? '0',
+      rateMargin: settings?.RATE_MARGIN ?? '0',
     });
   }, [company, settings]);
 
@@ -232,7 +233,7 @@ export function CompanyMaster() {
       // setLocationList(Array.isArray(list) ? list : []);
 
     } catch (error: any) {
-      toast.error(branchDialogMode === 'add' ? 'Failed to add Branch' : 'Fsailed to update Branch', {
+      toast.error(branchDialogMode === 'add' ? 'Failed to add Branch' : 'Failed to update Branch', {
         description: error?.response?.data?.message ?? 'Please try again.',
       });
     }    
@@ -472,6 +473,20 @@ export function CompanyMaster() {
                       className="h-11"
                     />
                   </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="rateMargin">Rate Margin</Label>
+                    <Input
+                      id="rateMargin"
+                      type="number"
+                      step="0.01"
+                      value={formData.rateMargin}
+                      onChange={(e) => handleInputChange('rateMargin', e.target.value)}
+                      className="h-11"
+                    />
+                  </div>
+
+
                 </div>
               </div>
             </div>

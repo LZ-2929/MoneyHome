@@ -38,3 +38,199 @@
   background-color: #007bff;
   color: white;
 }
+
+
+/* Calendar container */
+/* General Calendar Container */
+.rdp-root {
+  padding: 1rem; /* Padding around the calendar */
+  display: flex;
+  flex-direction: column;
+}
+
+/* Caption (Month-Year) Layout */
+.rdp-caption {
+  display: flex;
+  justify-content: space-between; /* Align chevrons and month-year header */
+  align-items: center;
+  width: 100%;
+}
+
+.rdp-month_caption {
+  font-size: 1rem;
+  font-weight: 500;
+  flex-grow: 1; /* Takes up space between chevrons */
+  text-align: center;
+}
+
+.rdp-month_caption span {
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+/* Navigation Buttons (Chevron Previous/Next) */
+.rdp-nav {
+  display: flex;
+  gap: 8px; /* Space between the chevrons */
+  align-items: center;
+}
+
+.rdp-button_previous,
+.rdp-button_next {
+  background-color: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rdp-button_previous svg,
+.rdp-button_next svg {
+  width: 1.5rem; /* Chevron icon size */
+  height: 1.5rem;
+  fill: #000; /* Chevron color */
+}
+
+/* Table (Days Grid) */
+.rdp-month_grid {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+}
+
+/* Days of the Week Header */
+.rdp-weekdays {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.rdp-weekday {
+  text-align: center;
+  width: 2rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+/* Individual Days */
+.rdp-week {
+  display: flex;
+  justify-content: space-between;
+}
+
+.rdp-day_button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0.5rem;
+  border-radius: 4px;
+  background-color: transparent;
+  cursor: pointer;
+  font-size: 0.875rem;
+  width: 2rem;
+  height: 2rem;
+  text-align: center;
+  color: #333; /* Default text color */
+}
+
+.rdp-day_button:hover {
+  background-color: #f0f0f0;
+}
+
+.rdp-day_button:focus {
+  outline: none;
+  border: 2px solid #007bff;
+  background-color: #f0f0f0;
+}
+
+/* Selected Day */
+.rdp-day_selected {
+  background-color: #007bff;
+  color: white;
+}
+
+.rdp-day_today {
+  background-color: #f0f0f0;
+  color: #007bff;
+}
+
+/* Disabled and Outside Days */
+.rdp-day_disabled {
+  color: #b0b0b0;
+}
+
+.rdp-day_outside {
+  color: #d0d0d0;
+}
+
+/* Styling for the previous and next chevrons */
+.rdp-button_previous svg,
+.rdp-button_next svg {
+  fill: #007bff; /* Chevron color */
+}
+
+.rdp-button_previous {
+  margin-right: 0.5rem;
+}
+
+.rdp-button_next {
+  margin-left: 0.5rem;
+}
+
+/* Add spacing between weeks */
+.rdp-week {
+  margin-bottom: 0.5rem;
+}
+
+.rdp-week .rdp-day_button {
+  font-size: 0.875rem; /* Adjust day size */
+  text-align: center;
+  line-height: 2rem;
+}
+
+/* Styling for the whole calendar */
+.rdp-root {
+  border: 1px solid #ddd; /* Add border around the calendar */
+  border-radius: 8px;
+  background-color: white;
+}
+
+.rdp-caption {
+  padding: 0.5rem;
+  border-bottom: 1px solid #eee; /* Divider line under month-year */
+}
+
+/* Optional: Hover effect for the calendar */
+.rdp-root:hover {
+  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+
+/* For previous and next month days */
+.rdp-outside .rdp-day_button{
+  color: #c8c8c8;
+}
+
+/* Optional: Style when hovering over the outside days */
+.rdp-outside .rdp-day_button:hover {
+  background-color: #f0f0f0; /* Optional: Light hover effect */
+}
+
+/* Target the <td> with the data-selected attribute */
+.rdp-root td[data-selected="true"] .rdp-day_button {
+  background-color: #2563eb !important; /* Change to your desired color */
+  color: white !important; /* Ensures the text is visible */
+  border-radius: 50%; /* Optional: make the selected date more circular */
+}
+
+/* Optional: Add a different color when hovering over the selected day */
+.rdp-root td[data-selected="true"]:hover .rdp-day_button {
+  background-color: #2563eb !important; /* Slightly darker shade on hover */
+}
+
+input[data-slot="input"].text-right {
+  padding-right: 0 !important; /* Removes extra padding */
+  text-align: right !important; /* Ensures the text aligns to the right */
+}
