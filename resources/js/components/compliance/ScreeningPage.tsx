@@ -1,13 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   Shield, 
   Search, 
   XCircle,
   Settings,
-  ChevronRight 
+  ChevronRight,
+  X
 } from 'lucide-react';
 import { Card } from '../ui/card';
 import { Badge } from '../ui/badge';
+import { ScreeningMaster } from "../master/ScreeningMaster";
+import { Button } from '../ui/button';
 
 interface ScreeningCard {
   id: string;
@@ -41,24 +44,55 @@ const screeningCards: ScreeningCard[] = [
     route: 'ttscreeningrejectedreport',
     badge: 'Reports',
     badgeColor: 'bg-red-50 text-red-700 border-red-200'
-  },
-  {
-    id: 'screeningmaster',
-    title: 'Screening Master',
-    description: 'Configure screening databases and sanctions lists',
-    icon: Settings,
-    route: 'screeningmaster',
-    badge: 'Settings',
-    badgeColor: 'bg-blue-50 text-blue-700 border-blue-200'
   }
 ];
 
 export default function ScreeningPage({ onNavigate }: ScreeningPageProps) {
+  const [showScreeningMaster, setShowScreeningMaster] = useState(false);
+
   const handleCardClick = (route: string) => {
-    if (onNavigate) {
+    if (route === "screeningmaster") {
+      setShowScreeningMaster(true);
+    } else if (onNavigate) {
       onNavigate(route);
     }
   };
+
+  const handleScreeningMasterClick = () => {
+    setShowScreeningMaster(true);
+  };
+
+  // If showing screening master popup
+  if (showScreeningMaster) {
+    return (
+      <div className="p-8">
+        <div className="max-w-[1400px] mx-auto">
+          {/* Header with Close Button */}
+          <div className="flex items-center justify-between mb-8">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-gradient-to-br from-[#1E88E5] to-[#1565C0] rounded-xl flex items-center justify-center shadow-lg">
+                <Shield className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h1 className="mb-1">Screening Master</h1>
+                <p className="text-muted-foreground">
+                  Configure system screening thresholds and automation settings
+                </p>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => setShowScreeningMaster(false)}
+            >
+              <X className="w-4 h-4" />
+            </Button>
+          </div>
+          <ScreeningMaster />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background p-8">
@@ -79,6 +113,14 @@ export default function ScreeningPage({ onNavigate }: ScreeningPageProps) {
                 </div>
               </div>
             </div>
+            <Button
+              variant="outline"
+              onClick={handleScreeningMasterClick}
+              className="gap-2 text-blue-600 border-blue-200 hover:bg-blue-50"
+            >
+              <Settings className="w-4 h-4" />
+              Screening Master
+            </Button>
           </div>
         </div>
 

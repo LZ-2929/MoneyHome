@@ -85,23 +85,7 @@ export function ScreeningMaster() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] p-8">
-      <div className="max-w-[1400px] mx-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-[#1E88E5] to-[#1565C0] rounded-xl flex items-center justify-center shadow-lg">
-              <Shield className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <h1 className="mb-1">Screening Master</h1>
-              <p className="text-muted-foreground">
-                Configure system screening thresholds and automation settings
-              </p>
-            </div>
-          </div>
-        </div>
-
+    <>
         {/* Configuration Card */}
         <Card className="shadow-lg rounded-2xl border-0 mb-8">
           <div className="p-8">
@@ -267,7 +251,7 @@ export function ScreeningMaster() {
             {/* Save Button */}
             <div className="flex justify-end pt-6 border-t">
               <Button 
-                className="gap-2 bg-[#1E88E5] hover:bg-[#1976D2] transition-all duration-200 shadow-md hover:shadow-lg px-8"
+                className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
                 onClick={handleSave}
               >
                 <Save className="w-4 h-4" />
@@ -297,7 +281,7 @@ export function ScreeningMaster() {
                     className="pl-10 w-64"
                   />
                 </div>
-                <Button variant="outline" className="gap-2">
+                <Button variant="outline" className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white">
                   <Filter className="w-4 h-4" />
                   Filter
                 </Button>
@@ -394,7 +378,6 @@ export function ScreeningMaster() {
             </div>
           </div>
         </Card>
-      </div>
 
       {/* Save Confirmation Dialog */}
       <AlertDialog open={showSaveDialog} onOpenChange={setShowSaveDialog}>
@@ -407,16 +390,19 @@ export function ScreeningMaster() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white">
+              Cancel
+              </AlertDialogCancel>
             <AlertDialogAction 
               onClick={confirmSave}
-              className="bg-[#1E88E5] hover:bg-[#1976D2]"
+              className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
             >
+              <Save className="w-4 h-4" />
               Confirm & Save
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }
