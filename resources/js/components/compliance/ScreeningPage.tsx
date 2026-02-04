@@ -5,11 +5,14 @@ import {
   XCircle,
   Settings,
   ChevronRight,
-  X
+  X,
+  AlertTriangle
 } from 'lucide-react';
 import { Card } from '../ui/card';
 import { Badge } from '../ui/badge';
 import { ScreeningMaster } from "../master/ScreeningMaster";
+import TTScreeningRejectedReport from "../reports/TTScreeningRejectedReport";
+import TransactionScreeningReport from '../compliance/TransactionScreeningReport';
 import { Button } from '../ui/button';
 
 interface ScreeningCard {
@@ -35,23 +38,17 @@ const screeningCards: ScreeningCard[] = [
     route: 'transactionscreeningreport',
     badge: 'Monitoring',
     badgeColor: 'bg-green-50 text-green-700 border-green-200'
-  },
-  {
-    id: 'screeningreject',
-    title: 'Screening Reject Report',
-    description: 'Review and manage transactions flagged or rejected by screening',
-    icon: XCircle,
-    route: 'ttscreeningrejectedreport',
-    badge: 'Reports',
-    badgeColor: 'bg-red-50 text-red-700 border-red-200'
   }
 ];
 
 export default function ScreeningPage({ onNavigate }: ScreeningPageProps) {
+  const [showRejectReport, setShowRejectReport] = useState(false);
   const [showScreeningMaster, setShowScreeningMaster] = useState(false);
 
   const handleCardClick = (route: string) => {
-    if (route === "screeningmaster") {
+    if (route === "ttscreeningrejectedreport") {
+      setShowRejectReport(true);
+    } else if (route === "screeningmaster") {
       setShowScreeningMaster(true);
     } else if (onNavigate) {
       onNavigate(route);
@@ -70,9 +67,6 @@ export default function ScreeningPage({ onNavigate }: ScreeningPageProps) {
           {/* Header with Close Button */}
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-gradient-to-br from-[#1E88E5] to-[#1565C0] rounded-xl flex items-center justify-center shadow-lg">
-                <Shield className="w-6 h-6 text-white" />
-              </div>
               <div>
                 <h1 className="mb-1">Screening Master</h1>
                 <p className="text-muted-foreground">
@@ -94,21 +88,47 @@ export default function ScreeningPage({ onNavigate }: ScreeningPageProps) {
     );
   }
 
+  // If showing reject report popup
+  if (showRejectReport) {
+    return (
+      <div className="p-8">
+        <div className="max-w-[1800px] mx-auto">
+          {/* Header with Close Button */}
+          <div className="flex items-center justify-between mb-8">
+            <div className="flex items-center gap-4">
+              <div>
+                <h1 className="mb-1">TT Screening Rejected Report</h1>
+                <p className="text-muted-foreground">
+                  View and track all TT screening transactions that were rejected, with reasons and timestamps
+                </p>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => setShowRejectReport(false)}
+            >
+              <X className="w-4 h-4" />
+            </Button>
+          </div>
+          <TTScreeningRejectedReport />
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-background p-8">
+    <div className="p-8">
       <div className="max-w-[1600px] mx-auto">
         {/* Header */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-2">
             <div>
               <div className="flex items-center gap-3 mb-1">
-                <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
-                  <Shield className="w-6 h-6 text-white" />
-                </div>
                 <div>
-                  <h1>Screening Management</h1>
-                  <p className="text-sm text-muted-foreground">
-                    Transaction screening and compliance monitoring system
+                  <h1 className="text-foreground mb-1 text-2xl font-semibold">Transaction Screening</h1>
+                  <p className="text-muted-foreground">
+                    Real-time screening of transactions against sanctions lists and watchlists
                   </p>
                 </div>
               </div>
@@ -125,7 +145,7 @@ export default function ScreeningPage({ onNavigate }: ScreeningPageProps) {
         </div>
 
         {/* Overview Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
           <Card className="p-5 border-blue-200 bg-blue-50/30">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center">
@@ -152,7 +172,8 @@ export default function ScreeningPage({ onNavigate }: ScreeningPageProps) {
             </div>
           </Card>
 
-          <Card className="p-5 border-red-200 bg-red-50/30">
+          <Card className="p-5 border-red-200 bg-red-50/30 cursor-pointer hover:shadow-md transition-all duration-200 hover:bg-red-50/50" 
+          onClick={() => setShowRejectReport(true)}>
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-lg bg-red-600 flex items-center justify-center">
                 <XCircle className="w-5 h-5 text-white" />
@@ -160,96 +181,13 @@ export default function ScreeningPage({ onNavigate }: ScreeningPageProps) {
               <div>
                 <p className="text-sm text-muted-foreground mb-1">Flagged/Rejected</p>
                 <p className="text-2xl text-foreground">47</p>
-                <p className="text-xs text-red-600 mt-1">Requires review</p>
+                <p className="text-xs text-red-600 mt-1">Click to review</p>
               </div>
             </div>
           </Card>
         </div>
-
-        {/* Screening Tools Section */}
-        <div className="mb-10">
-          <div className="mb-5">
-            <div className="flex items-center gap-2 mb-1">
-              <Shield className="w-5 h-5 text-blue-600" />
-              <h2 className="text-foreground">Screening Tools</h2>
-            </div>
-            <p className="text-sm text-muted-foreground ml-7">
-              Access transaction screening and rejected transaction reports
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {screeningCards.map((card) => {
-              const Icon = card.icon;
-              return (
-                <Card
-                  key={card.id}
-                  className="p-5 cursor-pointer hover:shadow-md transition-all duration-200 hover:bg-muted/30 border border-border"
-                  onClick={() => handleCardClick(card.route)}
-                >
-                  <div className="flex items-start gap-4">
-                    {/* Icon */}
-                    <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-600/10 flex items-center justify-center">
-                      <Icon className="w-5 h-5 text-blue-600" />
-                    </div>
-
-                    {/* Content */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-2 mb-1">
-                        <h3 className="text-foreground">{card.title}</h3>
-                        {card.badge && (
-                          <Badge variant="outline" className={`${card.badgeColor} shrink-0`}>
-                            {card.badge}
-                          </Badge>
-                        )}
-                      </div>
-                      <p className="text-sm text-muted-foreground mb-3">
-                        {card.description}
-                      </p>
-                      <div className="flex items-center text-sm text-blue-600">
-                        <span>Open</span>
-                        <ChevronRight className="w-4 h-4 ml-1" />
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Quick Info Section */}
-        <Card className="p-6 bg-blue-50/30 border-blue-200">
-          <div className="flex items-start gap-3">
-            <Shield className="w-5 h-5 text-blue-600 mt-0.5" />
-            <div>
-              <h3 className="text-foreground mb-2">About Screening</h3>
-              <p className="text-sm text-muted-foreground mb-3">
-                The screening system automatically checks all transactions against multiple sanctions lists, 
-                watchlists, and regulatory databases including MAS alerts, OFAC, UN sanctions, and internal 
-                watchlists to ensure compliance with AML/CFT regulations.
-              </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                <div className="flex items-start gap-2">
-                  <span className="text-green-600">✓</span>
-                  <span className="text-muted-foreground">Real-time screening on transaction submission</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <span className="text-green-600">✓</span>
-                  <span className="text-muted-foreground">Multi-database cross-referencing</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <span className="text-green-600">✓</span>
-                  <span className="text-muted-foreground">Automatic name matching algorithms</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <span className="text-green-600">✓</span>
-                  <span className="text-muted-foreground">Compliance officer review workflow</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </Card>
+          {/* Transaction Screening Report Component */}
+          <TransactionScreeningReport />
       </div>
     </div>
   );

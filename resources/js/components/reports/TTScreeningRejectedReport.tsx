@@ -3,7 +3,8 @@ import {
   FileText,
   Calendar as CalendarIcon,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  FileDown
 } from 'lucide-react';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
@@ -16,6 +17,9 @@ import {
   SelectValue,
 } from '../ui/select';
 import { toast } from 'sonner';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Label } from '../ui/label';
+import { Calendar } from '../ui/calendar';
 
 interface ScreeningRejectedData {
   id: string;
@@ -41,8 +45,8 @@ const mockScreeningData: ScreeningRejectedData[] = [
 ];
 
 export default function TTScreeningRejectedReport() {
-  const [fromDate, setFromDate] = useState('11-11-2025');
-  const [toDate, setToDate] = useState('11-11-2025');
+  const [fromDate, setFromDate] = useState<Date>(new Date());
+  const [toDate, setToDate] = useState<Date>(new Date());
   const [entriesPerPage, setEntriesPerPage] = useState('10');
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -73,57 +77,94 @@ export default function TTScreeningRejectedReport() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-8">
-      <div className="max-w-[1800px] mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <h1 className="mb-1 text-2xl font-semibold">TT Screening Rejected Report</h1>
-        </div>
-
+    <div>
         {/* Filter Card */}
-        <Card className="shadow-sm mb-6">
-          <div className="p-6">
-            <div className="flex items-end gap-4">
-              <div>
-                <label className="block mb-2">From Date</label>
-                <div className="relative">
-                  <Input
-                    value={fromDate}
-                    onChange={(e) => setFromDate(e.target.value)}
-                    placeholder="DD-MM-YYYY"
-                    className="bg-white w-[200px] border-gray-300"
+        <Card className="p-4 mb-6">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              {/* Date Picker */}
+              <div className="space-y-2">
+              <Label htmlFor="from-date">
+                From Date
+              </Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal"
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {fromDate ? fromDate.toLocaleDateString('en-SG', { 
+                      year: 'numeric', 
+                      month: 'short', 
+                      day: 'numeric' 
+                    }) : <span>Pick a date</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={fromDate}
+                    onSelect={(newDate) => {
+                      if (newDate) {
+                        setFromDate(newDate);
+                      }
+                    }}
+                    initialFocus
                   />
-                  <CalendarIcon className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </PopoverContent>
+              </Popover>
+              </div>
+              {/* Date Picker */}
+              <div className="space-y-2">
+              <Label htmlFor="to-date">
+                To Date
+              </Label>
+                <div className="flex gap-2">
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="w-full justify-start text-left font-normal"
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {toDate ? toDate.toLocaleDateString('en-SG', { 
+                          year: 'numeric', 
+                          month: 'short', 
+                          day: 'numeric' 
+                        }) : <span>Pick a date</span>}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={toDate}
+                        onSelect={(newDate) => {
+                          if (newDate) {
+                            setToDate(newDate);
+                          }
+                        }}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  <Button 
+                    className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
+                    onClick={handleSubmit}
+                  >
+                    Submit
+                  </Button>
+                  <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleExportPDF}
+                  className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
+                >
+                  <FileDown className="h-4 w-4" />
+                  Export PDF
+                </Button>
                 </div>
               </div>
-
-              <div>
-                <label className="block mb-2">To Date</label>
-                <div className="relative">
-                  <Input
-                    value={toDate}
-                    onChange={(e) => setToDate(e.target.value)}
-                    placeholder="DD-MM-YYYY"
-                    className="bg-white w-[200px] border-gray-300"
-                  />
-                  <CalendarIcon className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-              </div>
-
-              <Button 
-                className="bg-cyan-500 hover:bg-cyan-600"
-                onClick={handleSubmit}
-              >
-                Submit
-              </Button>
-              <Button
-                className="bg-cyan-500 hover:bg-cyan-600"
-                onClick={handleExportPDF}
-              >
-                PDF
-              </Button>
             </div>
-          </div>
         </Card>
 
         {/* Entries Selector */}
@@ -146,9 +187,9 @@ export default function TTScreeningRejectedReport() {
         {/* Table Card */}
         <Card className="shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b bg-gray-50">
+            <table className="w-full border-collapse text-sm">
+              <thead className="sticky top-0 bg-table-header z-10">
+                <tr>
                   <th className="text-left p-4 whitespace-nowrap">SNo</th>
                   <th className="text-left p-4 whitespace-nowrap">Trans No</th>
                   <th className="text-left p-4 whitespace-nowrap">Customer Name</th>
@@ -258,6 +299,5 @@ export default function TTScreeningRejectedReport() {
           </div>
         </Card>
       </div>
-    </div>
   );
 }
