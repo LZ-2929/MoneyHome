@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
-import { Calendar, FileText, Download, ChevronRight, Eye } from 'lucide-react';
+import { FileText, Download, ChevronRight, Eye, CalendarIcon } from 'lucide-react';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Switch } from '../ui/switch';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
-import { Badge } from '../ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Calendar } from '../ui/calendar';
 
 interface ReportData {
   id: number;
@@ -24,11 +25,20 @@ interface DailyReportData {
 }
 
 export function MonthlySubmissionReports() {
+  const months = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+
+  const today = new Date();
+  const currentYear = today.getFullYear().toString();
+  const currentMonth = months[today.getMonth()]; // getMonth() returns 0–11
+
   const [activeTab, setActiveTab] = useState('form2a');
-  const [selectedYear, setSelectedYear] = useState('2025');
-  const [selectedMonth, setSelectedMonth] = useState('November');
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
+  const [selectedYear, setSelectedYear] = useState(currentYear);
+  const [selectedMonth, setSelectedMonth] = useState(currentMonth);
+  const [fromDate, setFromDate] = useState<Date>(new Date());
+  const [toDate, setToDate] = useState<Date>(new Date());
   const [enableDateRange, setEnableDateRange] = useState(false);
   const [showDetailsDialog, setShowDetailsDialog] = useState(false);
   const [selectedRowDetails, setSelectedRowDetails] = useState<ReportData | null>(null);
@@ -58,11 +68,6 @@ export function MonthlySubmissionReports() {
     { date: '2025-11-01', relevantMoneys: 0.00, notes: '' },
     { date: '2025-11-02', relevantMoneys: 0.00, notes: '' },
     { date: '2025-11-03', relevantMoneys: 0.00, notes: '' },
-  ];
-
-  const months = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
   ];
 
   const handleSubmit = () => {
@@ -127,8 +132,8 @@ export function MonthlySubmissionReports() {
     <div className="space-y-6 mb-8">
       {/* Row 1: Year and Month */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div>
-          <Label className="text-sm mb-2 block">Year</Label>
+        <div className="flex-1 space-y-2">
+          <Label htmlFor="year-input">Year</Label>
           <Input
             type="number"
             value={selectedYear}
@@ -138,19 +143,20 @@ export function MonthlySubmissionReports() {
             placeholder="2025"
           />
         </div>
-        <div>
-          <Label className="text-sm mb-2 block">Month</Label>
-          <select
-            value={selectedMonth}
-            onChange={(e) => setSelectedMonth(e.target.value)}
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {months.map((month) => (
-              <option key={month} value={month}>
-                {month}
-              </option>
-            ))}
-          </select>
+        <div className="space-y-2">
+          <Label htmlFor="month-select">Month</Label>
+          <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+            <SelectTrigger id="month-select">
+              <SelectValue placeholder="Select Month" />
+            </SelectTrigger>
+            <SelectContent>
+              {months.map((month) => (
+                <SelectItem key={month} value={month}>
+                  {month}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -168,24 +174,74 @@ export function MonthlySubmissionReports() {
 
         {enableDateRange && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <Label className="text-sm mb-2 block">From Date</Label>
-              <Input
-                type="date"
-                value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-                placeholder="From Date"
-              />
-            </div>
-            <div>
-              <Label className="text-sm mb-2 block">To Date</Label>
-              <Input
-                type="date"
-                value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
-                placeholder="To Date"
-              />
-            </div>
+            {/* Date Picker */}
+              <div className="space-y-2">
+              <Label htmlFor="from-date">
+                From Date
+              </Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal"
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {fromDate ? fromDate.toLocaleDateString('en-SG', { 
+                      year: 'numeric', 
+                      month: 'short', 
+                      day: 'numeric' 
+                    }) : <span>Pick a date</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={fromDate}
+                    onSelect={(newDate) => {
+                      if (newDate) {
+                        setFromDate(newDate);
+                      }
+                    }}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
+              </div>
+              {/* Date Picker */}
+              <div className="space-y-2">
+              <Label htmlFor="to-date">
+                To Date
+              </Label>
+                <div className="flex gap-2">
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="w-full justify-start text-left font-normal"
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {toDate ? toDate.toLocaleDateString('en-SG', { 
+                          year: 'numeric', 
+                          month: 'short', 
+                          day: 'numeric' 
+                        }) : <span>Pick a date</span>}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={toDate}
+                        onSelect={(newDate) => {
+                          if (newDate) {
+                            setToDate(newDate);
+                          }
+                        }}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              </div>
           </div>
         )}
       </div>
@@ -194,142 +250,101 @@ export function MonthlySubmissionReports() {
       <div className="flex gap-3">
         <Button 
           onClick={handleSubmit}
-          className="bg-blue-600 hover:bg-blue-700 gap-2"
+          className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white shadow-lg hover:shadow-xl transition-all duration-200"
         >
-          <FileText className="w-4 h-4" />
           Submit
         </Button>
         <Button 
           onClick={handleGeneratePDF}
           variant="outline"
-          className="gap-2"
+          className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
         >
-          <Download className="w-4 h-4" />
-          PDF
+          <FileText className="w-4 h-4" />
+          Export PDF
         </Button>
       </div>
     </div>
   );
 
   const renderForm2A3ATable = (data: ReportData[]) => (
-    <div className="rounded-md border">
-      <Table>
-        <TableHeader>
-          <TableRow className="bg-muted/50">
-            <TableHead className="w-12">#</TableHead>
-            <TableHead>Description</TableHead>
-            <TableHead className="text-right">Total value of payment transactions<br />for the reporting period</TableHead>
-            <TableHead className="text-right">Total number of payment<br />transactions for the reporting period</TableHead>
-            <TableHead className="w-24 text-center">Details</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {data.map((row) => (
-            <TableRow key={row.id}>
-              <TableCell>{row.id}</TableCell>
-              <TableCell className="max-w-md">{row.description}</TableCell>
-              <TableCell className="text-right">{row.totalValue.toFixed(2)}</TableCell>
-              <TableCell className="text-right">{row.totalCount}</TableCell>
-              <TableCell className="text-center">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleViewDetails(row)}
-                  className="text-blue-600 hover:text-blue-700"
-                >
-                  <Eye className="w-4 h-4" />
-                </Button>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  );
+  <div className="rounded-md border overflow-x-auto">
+    <table className="w-full border-collapse">
+      <thead className="sticky top-0 bg-table-header z-10">
+        <tr>
+          <th className="w-12 px-2 py-2 text-left">#</th>
+          <th className="px-2 py-2 text-left">Description</th>
+          <th className="px-2 py-2 text-right">
+            Total value of payment transactions for the reporting period
+          </th>
+          <th className="px-2 py-2 text-right">
+            Total number of payment transactions for the reporting period
+          </th>
+          <th className="w-24 px-2 py-2 text-center">Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {data.map((row) => (
+          <tr key={row.id}>
+            <td className="px-2 py-2">{row.id}</td>
+            <td className="px-2 py-2 max-w-md">{row.description}</td>
+            <td className="px-2 py-2 text-right">{row.totalValue.toFixed(2)}</td>
+            <td className="px-2 py-2 text-right">{row.totalCount}</td>
+            <td className="px-2 py-2 text-center">
+              <button
+                onClick={() => handleViewDetails(row)}
+                className="text-blue-600 hover:text-blue-700 p-1"
+              >
+                <Eye className="w-4 h-4" />
+              </button>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);
 
   const renderForm8Table = () => (
-    <div className="rounded-md border">
-      <Table>
-        <TableHeader>
-          <TableRow className="bg-muted/50">
-            <TableHead className="w-32">Date</TableHead>
-            <TableHead className="text-right">Amount of Relevant Moneys<br />held at the end of each business day</TableHead>
-            <TableHead>Remarks / Notes</TableHead>
-            <TableHead className="w-24 text-center">Details</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {form8Data.map((row, index) => (
-            <TableRow key={index}>
-              <TableCell>{row.date}</TableCell>
-              <TableCell className="text-right">{row.relevantMoneys.toFixed(2)}</TableCell>
-              <TableCell className="text-muted-foreground">{row.notes || 'No remarks'}</TableCell>
-              <TableCell className="text-center">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-blue-600 hover:text-blue-700"
-                >
-                  <Eye className="w-4 h-4" />
-                </Button>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  );
-
-  const renderInformationNote = () => {
-    let noteContent = '';
-    switch (activeTab) {
-      case 'form2a':
-        noteContent = 'This report must be submitted to MAS by the 15th of each month for the previous month\'s transactions. Ensure all data is accurate and complete before submission. The report covers all domestic money transfer services provided during the reporting period.';
-        break;
-      case 'form3a':
-        noteContent = 'This report must be submitted to MAS by the 15th of each month for the previous month\'s transactions. Ensure all data is accurate and complete before submission. The report covers all cross-border money transfer services provided during the reporting period.';
-        break;
-      case 'form8':
-        noteContent = 'This report tracks the daily safeguarding of relevant moneys. Report must be submitted monthly to demonstrate compliance with safeguarding requirements under the Payment Services Act.';
-        break;
-    }
-
-    return (
-      <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-md">
-        <div className="flex gap-3">
-          <FileText className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-          <div className="space-y-1">
-            <p className="text-sm">
-              <strong>Note:</strong> {noteContent}
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  };
+  <div className="rounded-md border overflow-x-auto">
+    <table className="w-full border-collapse">
+      <thead className="sticky top-0 bg-table-header z-10">
+        <tr>
+          <th className="px-2 py-2 text-left">
+            Daily Total amonut of relevent moneys for the purposes of domestic money transfer services, 
+            cross border money transfer services, and merchant acquisition services
+          </th>
+          <th className="w-32 px-2 py-2 text-left">Date</th>
+          <th className="px-2 py-2 text-right">
+            Daily Balance
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {form8Data.map((row, index) => (
+          <tr key={index}>
+            <td className="px-2 py-2">{row.notes || ' '}</td>
+            <td className="px-2 py-2">{row.date}</td>
+            <td className="px-2 py-2 text-right">{row.relevantMoneys.toFixed(2)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);
 
   return (
     <div className="p-6 space-y-6">
-      {/* Breadcrumb Navigation */}
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <span>Reports</span>
-        <ChevronRight className="w-4 h-4" />
-        <span>MAS PSN-04 Reports</span>
-        <ChevronRight className="w-4 h-4" />
-        <span className="text-foreground">Monthly Submission Reports</span>
-      </div>
-
       {/* Form Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-fit grid-cols-3 mb-6">
+        <TabsList className="grid w-fit grid-cols-3 mb-4">
           <TabsTrigger value="form2a">Form 2A</TabsTrigger>
           <TabsTrigger value="form3a">Form 3A</TabsTrigger>
           <TabsTrigger value="form8">Form 8</TabsTrigger>
         </TabsList>
 
         {/* Header */}
-        <div className="mb-6">
-          <h1 className="mb-1">{getFormTitle()}</h1>
+        <div className="mb-4">
+          <h2 className="mb-1">{getFormTitle()}</h2>
           <p className="text-muted-foreground">
             {getFormDescription()}
           </p>
@@ -340,7 +355,6 @@ export function MonthlySubmissionReports() {
           <Card className="p-6">
             {renderFilterSection()}
             {renderForm2A3ATable(form2AData)}
-            {renderInformationNote()}
           </Card>
 
           {/* Summary Statistics */}
@@ -354,7 +368,7 @@ export function MonthlySubmissionReports() {
                   </p>
                 </div>
                 <div className="p-3 bg-blue-100 rounded-lg">
-                  <Calendar className="w-5 h-5 text-blue-600" />
+                  <CalendarIcon className="w-5 h-5 text-blue-600" />
                 </div>
               </div>
             </Card>
@@ -393,7 +407,6 @@ export function MonthlySubmissionReports() {
           <Card className="p-6">
             {renderFilterSection()}
             {renderForm2A3ATable(form3AData)}
-            {renderInformationNote()}
           </Card>
 
           {/* Summary Statistics */}
@@ -407,7 +420,7 @@ export function MonthlySubmissionReports() {
                   </p>
                 </div>
                 <div className="p-3 bg-blue-100 rounded-lg">
-                  <Calendar className="w-5 h-5 text-blue-600" />
+                  <CalendarIcon className="w-5 h-5 text-blue-600" />
                 </div>
               </div>
             </Card>
@@ -446,7 +459,6 @@ export function MonthlySubmissionReports() {
           <Card className="p-6">
             {renderFilterSection()}
             {renderForm8Table()}
-            {renderInformationNote()}
           </Card>
 
           {/* Summary Statistics */}
@@ -460,7 +472,7 @@ export function MonthlySubmissionReports() {
                   </p>
                 </div>
                 <div className="p-3 bg-blue-100 rounded-lg">
-                  <Calendar className="w-5 h-5 text-blue-600" />
+                  <CalendarIcon className="w-5 h-5 text-blue-600" />
                 </div>
               </div>
             </Card>

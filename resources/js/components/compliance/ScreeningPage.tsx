@@ -2,14 +2,10 @@ import React, { useState } from 'react';
 import { 
   Shield, 
   Search, 
-  XCircle,
   Settings,
-  ChevronRight,
-  X,
-  AlertTriangle
+  X
 } from 'lucide-react';
 import { Card } from '../ui/card';
-import { Badge } from '../ui/badge';
 import { ScreeningMaster } from "../master/ScreeningMaster";
 import TTScreeningRejectedReport from "../reports/TTScreeningRejectedReport";
 import TransactionScreeningReport from '../compliance/TransactionScreeningReport';
@@ -176,7 +172,7 @@ export default function ScreeningPage({ onNavigate }: ScreeningPageProps) {
           onClick={() => setShowRejectReport(true)}>
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-lg bg-red-600 flex items-center justify-center">
-                <XCircle className="w-5 h-5 text-white" />
+                <X className="w-5 h-5 text-white" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground mb-1">Flagged/Rejected</p>
