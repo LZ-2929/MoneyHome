@@ -101,9 +101,9 @@ export function CompanyMaster() {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleBranchInputChange = (field: string, value: string) => {
-    setBranchFormData(prev => ({ ...prev, [field]: value }));
-  };
+  // const handleBranchInputChange = (field: string, value: string) => {
+  //   setBranchFormData(prev => ({ ...prev, [field]: value }));
+  // };
 
   const handleSave = () => {
     setShowSaveDialog(true);
