@@ -6,8 +6,6 @@ import { Breadcrumb } from '@/components/Breadcrumb';
 import { getBreadcrumbs } from '@/utils/breadcrumbs';
 import { CompanyMaster } from '@/components/master/CompanyMaster';
 
-
-
 export default function CompanyMasterPage() {
     const [activeSection, setActiveSection] = useState('companymaster');
 

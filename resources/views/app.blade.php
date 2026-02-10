@@ -27,7 +27,6 @@
         {{-- Custom CSS --}}
         <link rel="stylesheet" href="{{ asset('css/custom.css') }}">
 
-
         @viteReactRefresh
         @vite(['resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         @inertiaHead

@@ -241,3 +241,7 @@
 
 
 
+input[data-slot="input"].text-right {
+  padding-right: 0 !important; /* Removes extra padding */
+  text-align: right !important; /* Ensures the text aligns to the right */
+}

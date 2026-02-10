@@ -14,6 +14,11 @@ class SystemSettingSeeder extends Seeder
     {
         $rows = [
             [
+                'category' => 'BASE_CURRENCY',
+                'sub_category' => '',
+                'value' => 'SGD',
+            ],
+            [
                 'category' => 'SYSTEM_CONFIG',
                 'sub_category' => 'TAX_PERCENT',
                 'value' => '0',
@@ -43,6 +48,26 @@ class SystemSettingSeeder extends Seeder
                 'sub_category' => 'COMMISSION_EXPRESS',
                 'value' => '10',
             ],
+            [
+                'category' => 'SYSTEM_CONFIG',
+                'sub_category' => 'RATE_MARGIN',
+                'value' => '5',
+            ],            
+            [
+                'category' => 'API_XE',
+                'sub_category' => 'API_ID',
+                'value' => 'null290550457',
+            ],            
+            [
+                'category' => 'API_XE',
+                'sub_category' => 'API_KEY',
+                'value' => '27n31lecl22bcihqo04020df26',
+            ],                        
+            [
+                'category' => 'API_XE',
+                'sub_category' => 'SYNC_TIME',
+                'value' => '',
+            ],                        
         ];
 
         foreach ($rows as $row) {

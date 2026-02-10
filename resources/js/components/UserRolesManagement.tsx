@@ -143,6 +143,7 @@ export function UserRolesManagement() {
   const [filterGroup, setFilterGroup] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(false);
   const [showUserDrawer, setShowUserDrawer] = useState(false);
   const [showUserDialog, setShowUserDialog] = useState(false);
   const [showDeleteUserDialog, setShowDeleteUserDialog] = useState(false);
@@ -346,11 +347,39 @@ export function UserRolesManagement() {
     setShowUserDialog(false);
   };
 
-  const toggleUserStatus = (user: User) => {
-    setUsers(users.map(u => u.id === user.id ? { ...u, isActive: !u.isActive } : u));
-    toast.success(`User ${!user.isActive ? 'activated' : 'deactivated'} successfully`);
+  // Toggle user active/inactive status
+  const toggleUserStatus = async (user: User) => {
+    try {
+    setLoading(true);
+
+    const updatedUser = {
+      ...user,
+      active: !user.active,
+    };
+
+    await userService.updateAccountStatus(updatedUser);
+
+    // Update users list
+    setUsers((prev) =>
+      (prev ?? []).map((u) =>
+        u.id === user.id ? updatedUser : u
+      )
+    );
+
+    // Update selected user
     if (selectedUser?.id === user.id) {
-      setSelectedUser({ ...user, isActive: !user.isActive });
+      setSelectedUser(updatedUser);
+    }
+
+    toast.success(
+      `User ${updatedUser.active ? "activated" : "deactivated"} successfully`
+    );
+    } catch (error: any) {
+    toast.error(
+      error?.response?.data?.message || "Failed to update account status"
+      );
+    } finally {
+    setLoading(false);
     }
   };
 
@@ -512,7 +541,7 @@ export function UserRolesManagement() {
 
     if(activeTab == 'users') {
       (async() => {
-        let params = { query: debouncedUserSearch, role: filterGroup, ...(filterStatus !== 'all' && { active: filterStatus == 'active' ? true : false }) };
+        const params = { query: debouncedUserSearch, role: filterGroup, ...(filterStatus !== 'all' && { active: filterStatus == 'active' ? true : false }) };
         const users = await executeUser(params);
         setUsers(users.data ?? []);
 
@@ -838,6 +867,7 @@ export function UserRolesManagement() {
                       </div>
                       <Switch
                         checked={selectedUser.active}
+                        
                         onCheckedChange={() => toggleUserStatus(selectedUser)}
                       />
                     </div>
@@ -946,7 +976,7 @@ export function UserRolesManagement() {
                   <Label htmlFor="userGroup">
                     User Group <span className="text-red-500">*</span>
                   </Label>
-                  <Select value={userForm.role} onValueChange={(value: any) => setUserForm({ ...userForm, role: value })}>
+                  <Select value={userForm.role} onValueChange={(value:any) => setUserForm({ ...userForm, role: value })}>
                     <SelectTrigger id="userGroup">
                       <SelectValue placeholder="Select user group" />
                     </SelectTrigger>
@@ -961,7 +991,7 @@ export function UserRolesManagement() {
                   <Label htmlFor="location">
                     Location <span className="text-red-500">*</span>
                   </Label>
-                  <Select value={userForm.location_id} onValueChange={(value: any) => setUserForm({ ...userForm, location_id: value })}>
+                  <Select value={userForm.location_id} onValueChange={(value:any) => setUserForm({ ...userForm, location_id: value })}>
                     <SelectTrigger id="location">
                       <SelectValue placeholder="Select location" />
                     </SelectTrigger>
@@ -1106,7 +1136,7 @@ export function UserRolesManagement() {
                     </thead>
                     <tbody className="divide-y">
                       {Object.keys(groupPermission).map((perm) => {
-                        let actions = groupPermission[perm as keyof typeof groupPermission] as PermissionAction[];
+                        const actions = groupPermission[perm as keyof typeof groupPermission] as PermissionAction[];
                         return (
                         <tr key={perm} className="hover:bg-muted/30">
                           <td className="px-4 py-3">{perm}</td>

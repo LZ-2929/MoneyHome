@@ -18,7 +18,7 @@ import {
   Phone,
 } from 'lucide-react';
 
-import { formatDate } from '../../utils/dateUtils';
+import { formatDateFull } from '../../utils/dateUtils';
 
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
@@ -60,6 +60,11 @@ import { Separator } from './ui/separator';
 
 import { apiService } from '@/services/api';
 import type { MasterDataCard } from './masterDataConfig';
+
+import { useGlobal } from '@/hooks/useGlobal';
+import { getPermissionByModule } from '@/lib/utils'
+import { PermissionView } from '@/components/PermissionView'
+
 
 interface MasterDataCard  {
   id: number;
@@ -106,6 +111,9 @@ export function MasterDataDetail({ master, onBack }: Props) {
 
   const [dialogDeleteStatus, setDeleteDialogStatus] = useState(false);
 
+  const { state } = useGlobal();
+  const userPermissions = getPermissionByModule(state?.user?.permissions, 'system_master_data');
+
   const Icon = master.icon;
 
     // Fetch the data based on category (like COUNTRY, CURRENCY, etc.)
@@ -118,6 +126,7 @@ export function MasterDataDetail({ master, onBack }: Props) {
             category: master.id, // Category filter
             currentPage, // Page number
             itemsPerPage, // Number of items per page
+            search: search.trim(),
           },
         });
 
@@ -140,7 +149,7 @@ export function MasterDataDetail({ master, onBack }: Props) {
    
    fetchCategoryData();
 
-  }, [master, currentPage, itemsPerPage]); // Refetch when have changes
+  }, [master, currentPage, itemsPerPage, search]); // Refetch when have changes
 
 
   useEffect(() => {
@@ -169,17 +178,29 @@ export function MasterDataDetail({ master, onBack }: Props) {
   // Handling the search input changes
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setSearch(event.target.value); // Update the search term
+    setCurrentPage(1);
   };
 
 
   // Filtering data based on search input
-  const filteredCategoryData = categoryData?.filter((category: CategoryItem) =>
-    category.code.toLowerCase().includes(search.toLowerCase()) ||
-    category.name.toLowerCase().includes(search.toLowerCase()) ||
-    (category.description && category.description.toLowerCase().includes(search.toLowerCase())) || 
-    (category.description === null || category.description === undefined) // Handle null or undefined description
-  ) || []; // Default to empty array if categoryData is undefined
+  // const filteredCategoryData = categoryData?.filter((category: CategoryItem) =>
+  //   category.code.toLowerCase().includes(search.toLowerCase()) ||
+  //   category.name.toLowerCase().includes(search.toLowerCase()) ||
+  //   (category.description && category.description.toLowerCase().includes(search.toLowerCase())) || 
+  //   (category.description === null || category.description === undefined) // Handle null or undefined description
+  // ) || []; // Default to empty array if categoryData is undefined
+  const q = search.trim().toLowerCase();
 
+  const filteredCategoryData = q === ''
+    ? categoryData
+    : categoryData.filter((c: CategoryItem) => {
+        const code = (c.code ?? '').toLowerCase();
+        const name = (c.name ?? '').toLowerCase();
+        const desc = (c.description ?? '').toLowerCase();
+
+        return code.includes(q) || name.includes(q) || desc.includes(q);
+      });
+      
 
   // Pagination here guys
   const startIndex = (currentPage - 1) * itemsPerPage;
@@ -276,10 +297,13 @@ export function MasterDataDetail({ master, onBack }: Props) {
     try{
 
       const payload = {
-        category : master.id,
+        category: master.id,
         code: formData.code.toUpperCase(),
         name: formData.name,
-        description: formData.description,
+        description:
+          dialogMode === 'add' && master.id === 'CURRENCY'
+            ? '0'
+            : formData.description,
         country_id: formData.country_id,
         active: formData.active,
         is_true: formData.is_true,
@@ -371,11 +395,13 @@ export function MasterDataDetail({ master, onBack }: Props) {
                 className="pl-10"
               />
             </div>
-            <Button  className="bg-cyan-500 hover:bg-cyan-600 gap-2"
+            <PermissionView permission="create" permissions={userPermissions}>
+            <Button  className="bg-primary hover:bg-primary-600 gap-2"
               onClick={handleAddItem}>
               <Plus className="h-4 w-4" />
               Add Item
             </Button>
+            </PermissionView>
           </div>
         </div>
 
@@ -391,7 +417,9 @@ export function MasterDataDetail({ master, onBack }: Props) {
                   <tr>
                     <th className="px-4 py-3 text-left text-sm">Code</th>
                     <th className="px-4 py-3 text-left text-sm">{ master.id === "SWIFT" ? "Bank" : "Name"}</th>
+                    {(master.id !== "CURRENCY") && (
                     <th className="px-4 py-3 text-left text-sm">{ master.id === "SWIFT" ? "Branch" : "Description"}</th>
+                    )}
                     <th className="px-4 py-3 text-left text-sm">Status</th>
 
                     {(master.id === "SWIFT" || master.id === "PURPOSE") && (
@@ -407,7 +435,9 @@ export function MasterDataDetail({ master, onBack }: Props) {
                     <tr key={categoryItem.id}>
                       <td className="px-4 py-2">{categoryItem.code}</td>
                       <td className="px-4 py-2">{categoryItem.name}</td>
+                      {(master.id !== "CURRENCY") && (
                       <td className="px-4 py-2">{categoryItem.description}</td>
+                      )}
                       <td className="px-4 py-2">
                           {categoryItem.active ? (
                             <Badge className="bg-green-100 text-green-700 hover:bg-green-100">Active</Badge>
@@ -420,18 +450,21 @@ export function MasterDataDetail({ master, onBack }: Props) {
                         <td className="px-4 py-2">{categoryItem.is_true}</td>
                       )}
                                             
-                      <td className="px-4 py-2">{formatDate(categoryItem.updated_at)}</td>
+                      <td className="px-4 py-2">{formatDateFull(categoryItem.updated_at)}</td>
                       <td className="px-4 py-2">
                         {/* Actions */}
+                            <PermissionView permission="edit" permissions={userPermissions}>
                             <Button
                               variant="ghost"
                               size="sm"
                               onClick={() => handleEditItem(categoryItem)}
-                              className="h-8 w-8 p-0"
+                              className="text-[#1E88E5] hover:text-[#1976D2] hover:bg-blue-50"
                             >
                               <Edit className="h-4 w-4" />
                             </Button>
+                            </PermissionView>
 
+                            <PermissionView permission="delete" permissions={userPermissions}>
                             <Button
                               variant="ghost"
                               size="sm"
@@ -440,7 +473,8 @@ export function MasterDataDetail({ master, onBack }: Props) {
 
                             >
                               <Trash2 className="h-4 w-4" />
-                            </Button>                            
+                            </Button>
+                            </PermissionView>                          
                       </td>
                     </tr>
                   ))}
@@ -453,9 +487,18 @@ export function MasterDataDetail({ master, onBack }: Props) {
 
         {/* Footer */}
         <div className="p-4 border-t text-sm text-muted-foreground flex justify-between">
-          <div>
-            Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredCategoryData.length)} of {filteredCategoryData.length} records
-          </div>
+          {(() => {
+            const from = totalRecords === 0 ? 0 : startIndex + 1;
+            const to = totalRecords === 0
+              ? 0
+              : Math.min(startIndex + categoryData.length, totalRecords);
+
+            return (
+              <div>
+                Showing {from} to {to} of {totalRecords} records
+              </div>
+            );
+          })()}
 
           <div className="flex justify-center gap-2">
             <button
@@ -534,7 +577,8 @@ export function MasterDataDetail({ master, onBack }: Props) {
                   />
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-2" 
+                  style={{ display: master.id !== "CURRENCY" ? "block" : "none" }}>
                   <Label htmlFor="itemDescription">
                     {master.id === "SWIFT" ? "Branch" : "Description"} <span className="text-red-500">*</span>
                   </Label>

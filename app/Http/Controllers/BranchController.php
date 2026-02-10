@@ -10,6 +10,11 @@ class BranchController extends Controller
     /**
      * Display a listing of the resource.
      */
+
+    public function getBranches(){
+      return Location::whereNull('deleted_at')->get();
+    }
+
     public function index()
     {
         return Location::orderBy('location_code')->get();

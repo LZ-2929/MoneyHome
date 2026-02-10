@@ -5,10 +5,17 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 use App\Http\Controllers\CompanyMasterController;
+use App\Http\Controllers\LocationController;
+use App\Http\Controllers\XEApiController;
 
 Route::get('/login', function () {
     return Inertia::render('Login');
 })->name('login');
+
+//XE API syncCurrencies run 1x enough to populate currencies table
+Route::get('/xe/get-currencies', [XEApiController::class, 'syncCurrencies']);
+Route::get('/xe/get-rates', [XEApiController::class, 'syncAllRates']);
+
 
 Route::get('/', function () {
     return redirect('/dashboard');
@@ -117,6 +124,13 @@ Route::middleware(['auth'])->group(function () {
 
 
     {/* Setting */}
+    Route::get('companymaster', function () {
+        return Inertia::render('CompanyMaster');
+    })->name('companymaster');
+    
+    Route::get('commissionmaster', function () {
+        return Inertia::render('CommissionMaster');
+    })->name('commissionmaster');
     // Route::get('companymaster', function () {
     //     return Inertia::render('CompanyMaster');
     // })->name('companymaster');
@@ -130,5 +144,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('systemmasterdata', function () {
         return Inertia::render('SystemMasterData');
     })->name('systemmasterdata')->middleware('permission:system_master_data.view');
+
 
 });

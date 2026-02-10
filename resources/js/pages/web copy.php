@@ -111,6 +111,10 @@ Route::get('/', function () {
     Route::get('companymaster', function () {
         return Inertia::render('CompanyMaster');
     })->name('companymaster');
+    
+    Route::get('commissionmaster', function () {
+        return Inertia::render('CommissionMaster');
+    })->name('commissionmaster');
 
     Route::get('userolemanagement', function () {
         return Inertia::render('UserRoleManagement');
