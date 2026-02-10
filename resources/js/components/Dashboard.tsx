@@ -182,18 +182,18 @@ export function Dashboard({ onNavigate, userRole = 'staff' }: DashboardProps) {
   };
 
   return (
-    <div className="p-6 lg:p-6 md:p-4 sm:p-3 space-y-6 md:space-y-4 bg-slate-50">
+    <div className="p-8">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 md:mb-4 gap-4 sm:gap-0">
         <div>
-          <h1 className="mb-1">Dashboard</h1>
+          <h1 className="mb-1 text-2xl font-semibold">Dashboard</h1>
           <p className="text-muted-foreground text-sm md:text-base">
             {userRole === 'management' ? 'Management Overview' : 'Operations Dashboard'} - Haratan Servicing Pte Ltd
           </p>
         </div>
         <div className="flex gap-3 items-center flex-wrap">
           <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-            <SelectTrigger className="w-32 md:w-32 sm:w-28">
+            <SelectTrigger className="h-8 w-32 md:w-32 sm:w-28">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -208,6 +208,7 @@ export function Dashboard({ onNavigate, userRole = 'staff' }: DashboardProps) {
             size="sm"
             onClick={handleRefresh}
             disabled={isRefreshing}
+            className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white h-9"
           >
             <RefreshCw className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">Refresh</span>
@@ -558,7 +559,8 @@ export function Dashboard({ onNavigate, userRole = 'staff' }: DashboardProps) {
                     </Badge>
                   </div>
                 </div>
-                <Button onClick={handleTelegramBotOpen}>
+                <Button onClick={handleTelegramBotOpen}
+                  className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200">
                   <MessageSquare className="w-4 h-4 mr-2" />
                   Open Telegram Chat
                 </Button>

@@ -46,13 +46,14 @@ const navigationItems: MenuItem[] = [
   },
   { 
     id: 'buysell', 
-    label: 'Currency Service', 
+    label: 'Finance', 
     icon: ArrowLeftRight,
-    permissions: ['buy_sell_transaction.view','daily_currency_rate.view', 'location_currency_stock.view','agent_daily_rate.view'],
+    permissions: ['buy_sell_transaction.view','daily_currency_rate.view', 'location_currency_stock.view','currency_stock_update.view','agent_daily_rate.view'],
     children: [
       { id: 'buyselltransactionreport', label: 'Buy/Sell Transaction', permission: 'buy_sell_transaction.view' },
       { id: 'dailycurrencyrate', label: 'Daily Currency Rate', permission: 'daily_currency_rate.view'},
       { id: 'locationcurrencystock', label: 'Location Currency Stock', permission: 'location_currency_stock.view' },
+      { id: 'currencystockupdate', label: 'Currency Stock Update', permission: 'currency_stock_update.view' },
       { id: 'agentdailyrates', label: 'Agent Daily Rate', permission: 'agent_daily_rate.view' },
     ]
   },
