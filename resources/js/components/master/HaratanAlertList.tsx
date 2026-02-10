@@ -16,6 +16,7 @@ import {
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { toast } from 'sonner';
 import alertService from '@/services/alertServices';
+import { Tabs, TabsList, TabsTrigger } from '../ui/tabs';
 
 interface AlertListEntry {
   id: number;
@@ -33,6 +34,9 @@ export default function HaratanAlertList() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [targetList, setTargetList] = useState<'haratan' | 'mas' | 'both'>('haratan');
+  const [activeListTab, setActiveListTab] = useState<'haratan' | 'mas'>('haratan');
+
   
   const [formData, setFormData] = useState({
     name: '',
@@ -47,10 +51,8 @@ export default function HaratanAlertList() {
   const [alertList, setAlertList] = useState<AlertListEntry[]>([]);
 
   useEffect(() => {
-    alertService.getAllAlerts()
-      .then((data) => setAlertList(data))
-      .catch(() => toast.error('Failed to load alerts'));
-  }, []);
+    alertService.getAlerts(activeListTab).then(setAlertList);
+  }, [activeListTab]);
 
   // Filter data
   const filteredList = alertList.filter((entry) =>{
@@ -84,7 +86,7 @@ export default function HaratanAlertList() {
     setActiveTab('create');
   };
 
-  const handleEdit = (entry: AlertListEntry) => {
+  const handleEdit = (entry: AlertListEntry & { list_type?: 'haratan' | 'mas' }) => {
     setFormData({
       name: entry.name || '',
       nric: entry.nric || '',
@@ -94,45 +96,63 @@ export default function HaratanAlertList() {
       dob: entry.dob || '',
       description: entry.description || '',
     });
+    if (entry.list_type) {
+      setTargetList(entry.list_type);
+    }
     setIsEditMode(true);
     setSelectedId(entry.id);
-    setActiveTab("create"); // switch to form
+    setActiveTab("create");
   };
 
   const handleRowClick = (entry: AlertListEntry) => {
     handleEdit(entry);
   };
 
-  const handleSave = () => {
-    if (!formData.name.trim()) {
-      toast.error('Please enter a name');
-      return;
+  const handleSave = async () => {
+  if (!formData.name.trim()) {
+    toast.error('Please enter a name');
+    return;
+  }
+
+  const payload = {
+    ...formData,
+    type: formData.type || null,
+    dob: formData.dob || null,
+    nric: formData.nric || null,
+    nationality: formData.nationality || null,
+    country: formData.country || null,
+    description: formData.description || null,
+    list_type: targetList,
+  };
+
+  try {
+    if (isEditMode && selectedId !== null) {
+      await alertService.updateAlert(selectedId, { ...payload, list_type: targetList });
+      toast.success('Alert updated successfully');
+    } else {
+      if (targetList === 'haratan') {
+        await alertService.createAlert(payload, 'haratan');
+        toast.success('Haratan alert created');
+      } else if (targetList === 'mas') {
+        await alertService.createAlert(payload, 'mas');
+        toast.success('MAS alert created');
+      } else if (targetList === 'both') {
+        await Promise.all([
+          alertService.createAlert({ ...payload, list_type: 'haratan' }),
+          alertService.createAlert({ ...payload, list_type: 'mas' }),
+        ]);
+        toast.success('Alert created in both lists');
+      }
     }
 
-    const payload = {
-      ...formData,
-      type: formData.type || null,
-      dob: formData.dob || null,
-      nric: formData.nric || null,
-      nationality: formData.nationality || null,
-      country: formData.country || null,
-      description: formData.description || null,
-    };
+    // Refresh listing based on active tab, not targetList
+    const refreshed = await alertService.getAlerts(activeListTab);
+    setAlertList(refreshed);
 
-    const action = isEditMode && selectedId !== null
-      ? alertService.updateAlert(selectedId, payload)
-      : alertService.createAlert(payload);
-
-    action
-      .then(() => {
-        toast.success(isEditMode ? 'Alert updated successfully' : 'Alert created successfully');
-        return alertService.getAllAlerts();
-      })
-      .then((data) => setAlertList(data))
-      .catch(() => toast.error(isEditMode ? 'Update failed' : 'Create failed'));
-
-    handleClear();
-  setActiveTab('listing');
+    setActiveTab('listing');
+    } catch {
+      toast.error(isEditMode ? 'Update failed' : 'Create failed');
+    }
   };
 
   const handleDelete = () => {
@@ -151,10 +171,10 @@ export default function HaratanAlertList() {
       toast.error('Delete failed');
     })
     .finally(() => {
-      alertService.getAllAlerts().then((res) => setAlertList(res));
+      alertService.getAlerts(targetList).then((res) => setAlertList(res));
     });
   }
-};
+  };
 
   const handleClear = () => {
     setFormData({
@@ -176,12 +196,33 @@ export default function HaratanAlertList() {
         {/* Header */}
         <div className="mb-6">
           <div>
-            <h1 className="mb-1">HARATAN Alert List</h1>
+            <h1 className="mb-1">
+              {targetList === 'haratan' ? 'HARATAN Alert List' : 'MAS Alert List'}
+            </h1>
             <p className="text-muted-foreground">
-              Manage HARATAN alert list entries and configurations
+              {targetList === 'haratan'
+                ? 'Manage HARATAN alert list entries and configurations'
+                : 'Manage MAS alert list entries and configurations'}
             </p>
           </div>
         </div>
+
+        {/* Alert Type Tabs and New Entry Button */}
+        <div className="flex items-center justify-between mb-4">
+        <Tabs value={activeListTab} onValueChange={(value: 'haratan' | 'mas') => setActiveListTab(value)}>
+          <TabsList className="grid w-[600px] grid-cols-2">
+            <TabsTrigger value="haratan">Haratan Alerts</TabsTrigger>
+            <TabsTrigger value="mas">MAS Alerts</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <Button
+          onClick={handleNew}
+          className="gap-2 bg-blue-600 hover:bg-blue-700"
+        >
+          <Plus className="w-4 h-4" />
+          New Entry
+        </Button>
+      </div>
 
         {/* Main Content */}
         <Card className="shadow-lg">
@@ -199,13 +240,6 @@ export default function HaratanAlertList() {
                       className="pl-10"
                     />
                   </div>
-                  <Button
-                    onClick={handleNew}
-                    className="gap-2 bg-blue-600 hover:bg-blue-700"
-                  >
-                    <Plus className="w-4 h-4" />
-                    New Entry
-                  </Button>
                 </div>
 
                 {/* Table */}
@@ -272,7 +306,7 @@ export default function HaratanAlertList() {
                                       alertService.deleteAlert(entry.id)
                                         .then(() => {
                                           toast.success('Alert deleted successfully');
-                                          return alertService.getAllAlerts(); // reload from backend
+                                          return alertService.getAlerts(targetList); // reload from backend
                                         })
                                         .then((data) => setAlertList(data))
                                         .catch(() => toast.error('Delete failed'));
@@ -463,6 +497,30 @@ export default function HaratanAlertList() {
                       />
                       <p className="text-xs text-muted-foreground">
                         Add any relevant notes or description about this entry
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-sm">Add to Alert List <span className="text-red-500">*</span></Label>
+                      <RadioGroup
+                        value={targetList}
+                        onValueChange={(value) => setTargetList(value as 'haratan' | 'mas' | 'both')}
+                        className="flex gap-6"
+                      >
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="haratan" id="haratan" />
+                          <Label htmlFor="haratan" className="cursor-pointer">Haratan Only</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="mas" id="mas" />
+                          <Label htmlFor="mas" className="cursor-pointer">MAS Only</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="both" id="both" />
+                          <Label htmlFor="both" className="cursor-pointer">Both Lists</Label>
+                        </div>
+                      </RadioGroup>
+                      <p className="text-xs text-muted-foreground">
+                        Select which alert list(s) this entry should be added to
                       </p>
                     </div>
                   </div>

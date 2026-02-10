@@ -17,6 +17,7 @@ class Alert extends Model
         'type',
         'dob',
         'description',
+        'list_type', 
     ];
 
     public function setDobAttribute($value)
