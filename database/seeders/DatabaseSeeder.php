@@ -30,6 +30,8 @@ class DatabaseSeeder extends Seeder
             PermissionSeeder::class,
             RoleSeeder::class,
             CurrencyListingSeeder::class,
+            CountryListingSeeder::class,
+            NationalityListingSeeder::class,
         ]);
     }
 }
