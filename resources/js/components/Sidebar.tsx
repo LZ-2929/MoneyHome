@@ -65,7 +65,7 @@ const navigationItems: MenuItem[] = [
       { id: 'suspicioustransactionreport', label: 'Suspicious Transaction Report (STR)', permission: 'str.view' },
       { id: 'screeningpage', label: 'Screening', permission: 'screening_management.view' },
       { id: 'maspage', label: 'MAS', permission: 'mas.view' },
-      { id: 'haratanalertlist', label: 'Haratan Alert', permission: 'alert_list.view' },
+      { id: 'alertlist', label: 'Alert List', permission: 'alert_list.view' },
     ]
   },
   { 

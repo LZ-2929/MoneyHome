@@ -29,7 +29,7 @@ interface AlertListEntry {
   description: string;
 }
 
-export default function HaratanAlertList() {
+export default function AlertList() {
   const [activeTab, setActiveTab] = useState<'listing' | 'create'>('listing');
   const [searchQuery, setSearchQuery] = useState('');
   const [isEditMode, setIsEditMode] = useState(false);
@@ -138,8 +138,8 @@ export default function HaratanAlertList() {
         toast.success('MAS alert created');
       } else if (targetList === 'both') {
         await Promise.all([
-          alertService.createAlert({ ...payload, list_type: 'haratan' }),
-          alertService.createAlert({ ...payload, list_type: 'mas' }),
+           alertService.createAlert(payload, 'haratan'),
+           alertService.createAlert(payload, 'mas'),
         ]);
         toast.success('Alert created in both lists');
       }
@@ -217,7 +217,7 @@ export default function HaratanAlertList() {
         </Tabs>
         <Button
           onClick={handleNew}
-          className="gap-2 bg-blue-600 hover:bg-blue-700"
+          className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white shadow-lg hover:shadow-xl transition-all duration-200"
         >
           <Plus className="w-4 h-4" />
           New Entry
@@ -244,61 +244,60 @@ export default function HaratanAlertList() {
 
                 {/* Table */}
                 <div className="border rounded-lg overflow-hidden">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="bg-gray-50">
-                        <TableHead className="w-20">S.No.</TableHead>
-                        <TableHead>Name</TableHead>
-                        <TableHead>NRIC/P.No</TableHead>
-                        <TableHead>Nationality</TableHead>
-                        <TableHead>Country</TableHead>
-                        <TableHead className="w-32">Type</TableHead>
-                        <TableHead className="w-32 text-center">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
+                  <table className="w-full border-collapse">
+                    <thead className="sticky top-0 bg-table-header z-10">
+                      <tr>
+                        <th className="w-20 px-4 py-2 text-left">S.No.</th>
+                        <th className="px-4 py-2 text-left">Name</th>
+                        <th className="px-4 py-2 text-left">NRIC/P.No</th>
+                        <th className="px-4 py-2 text-left">Nationality</th>
+                        <th className="px-4 py-2 text-left">Country</th>
+                        <th className="w-32 px-4 py-2 text-left">Type</th>
+                        <th className="w-32 px-4 py-2 text-center">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
                       {filteredList.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                        <tr>
+                          <td colSpan={7} className="text-center py-8 text-muted-foreground">
                             No entries found
-                          </TableCell>
-                        </TableRow>
+                          </td>
+                        </tr>
                       ) : (
                         filteredList.map((entry, index) => (
-                          <TableRow
+                          <tr
                             key={entry.id}
-                            className="cursor-pointer hover:bg-gray-50 transition-colors"
+                            className="border-b cursor-pointer hover:bg-gray-50 transition-colors"
                             onClick={() => handleRowClick(entry)}
                           >
-                            <TableCell>{index + 1}</TableCell>
-                            <TableCell>{entry.name}</TableCell>
-                            <TableCell>{entry.nric}</TableCell>
-                            <TableCell>{entry.nationality}</TableCell>
-                            <TableCell>{entry.country}</TableCell>
-                            <TableCell>
-                              <Badge
-                                variant="secondary"
-                                className={entry.type === 'Individual' ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800'}
+                            <td className="px-4 py-2">{index + 1}</td>
+                            <td className="px-4 py-2">{entry.name}</td>
+                            <td className="px-4 py-2">{entry.nric}</td>
+                            <td className="px-4 py-2">{entry.nationality}</td>
+                            <td className="px-4 py-2">{entry.country}</td>
+                            <td className="px-4 py-2">
+                              <span
+                                className={`inline-block px-2 py-1 rounded text-xs font-medium ${
+                                  entry.type === 'Individual'
+                                    ? 'bg-blue-100 text-blue-800'
+                                    : 'bg-green-100 text-green-800'
+                                }`}
                               >
                                 {entry.type}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>
+                              </span>
+                            </td>
+                            <td className="px-4 py-2">
                               <div className="flex items-center justify-center gap-2">
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
+                                <button
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     handleEdit(entry);
                                   }}
-                                  className="h-8 w-8"
+                                  className="h-8 w-8 flex items-center justify-center hover:bg-gray-100 rounded"
                                 >
                                   <Edit2 className="w-4 h-4" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
+                                </button>
+                                <button
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setSelectedId(entry.id);
@@ -306,24 +305,24 @@ export default function HaratanAlertList() {
                                       alertService.deleteAlert(entry.id)
                                         .then(() => {
                                           toast.success('Alert deleted successfully');
-                                          return alertService.getAlerts(targetList); // reload from backend
+                                          return alertService.getAlerts(targetList);
                                         })
                                         .then((data) => setAlertList(data))
                                         .catch(() => toast.error('Delete failed'));
                                       handleClear();
                                     }
                                   }}
-                                  className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                  className="h-8 w-8 flex items-center justify-center text-red-600 hover:text-red-700 hover:bg-red-50 rounded"
                                 >
                                   <Trash2 className="w-4 h-4" />
-                                </Button>
+                                </button>
                               </div>
-                            </TableCell>
-                          </TableRow>
+                            </td>
+                          </tr>
                         ))
                       )}
-                    </TableBody>
-                  </Table>
+                    </tbody>
+                  </table>
                 </div>
 
                 {/* Summary */}
@@ -359,11 +358,6 @@ export default function HaratanAlertList() {
                           : 'Enter the details for the new alert list entry'}
                       </p>
                     </div>
-                    {isEditMode && selectedId && (
-                      <Badge variant="secondary">
-                        Editing ID: {selectedId}
-                      </Badge>
-                    )}
                   </div>
 
                   {/* Form Fields */}
@@ -377,8 +371,7 @@ export default function HaratanAlertList() {
                         id="name"
                         value={formData.name}
                         onChange={(e) => handleInputChange('name', e.target.value.toUpperCase())}
-                        placeholder="ENTER NAME"
-                        className="uppercase"
+                        placeholder="Enter Name"
                       />
                       <p className="text-xs text-muted-foreground">
                         Enter the full name of the individual or corporate entity
@@ -388,14 +381,13 @@ export default function HaratanAlertList() {
                     {/* NRIC/Passport No */}
                     <div className="space-y-2">
                       <Label htmlFor="nric" className="text-sm">
-                        Customer P.No/NRIC <span className="text-red-500">*</span>
+                        Customer Passport No./NRIC No. <span className="text-red-500">*</span>
                       </Label>
                       <Input
                         id="nric"
                         value={formData.nric}
                         onChange={(e) => handleInputChange('nric', e.target.value.toUpperCase())}
-                        placeholder="ENTER P.NO / NRIC"
-                        className="uppercase"
+                        placeholder="ENTER Passport No. / NRIC No."
                       />
                       <p className="text-xs text-muted-foreground">
                         Enter the NRIC or passport number
@@ -533,7 +525,7 @@ export default function HaratanAlertList() {
                         handleClear();
                         setActiveTab('listing');
                       }}
-                      className="gap-2"
+                      className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                     >
                       <XIcon className="w-4 h-4" />
                       Exit
@@ -542,7 +534,7 @@ export default function HaratanAlertList() {
                       <Button
                         variant="outline"
                         onClick={handleNew}
-                        className="gap-2"
+                        className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                       >
                         <Plus className="w-4 h-4" />
                         New
@@ -559,23 +551,13 @@ export default function HaratanAlertList() {
                       )}
                       <Button
                         onClick={handleSave}
-                        className="gap-2 bg-blue-600 hover:bg-blue-700 min-w-[120px]"
+                        className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white shadow-lg hover:shadow-xl transition-all duration-200"
                       >
                         <Save className="w-4 h-4" />
                         Save
                       </Button>
                     </div>
                   </div>
-
-                  {/* Helper Info */}
-                  {!isEditMode && (
-                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                      <p className="text-sm text-blue-900">
-                        <strong>Tip:</strong> HARATAN Alert List helps identify and monitor
-                        individuals or entities that require enhanced due diligence or special attention.
-                      </p>
-                    </div>
-                  )}
                 </div>
               </div>
             </div>

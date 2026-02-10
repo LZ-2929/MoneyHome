@@ -29,7 +29,7 @@ export const breadcrumbMap: Record<string, BreadcrumbConfig> = {
   suspicioustransactionreport: { label: 'Suspicious Transaction Report (STR)', parent: 'Compliance' },
   screeningpage: { label: 'Screening', parent: 'Compliance' },
   maspage: { label: 'MAS', parent: 'Compliance' },
-  haratanalertlist: { label: 'Haratan Alert', parent: 'Compliance' },
+  alertlist: { label: 'Alert List', parent: 'Compliance' },
   
   // Screening Sub-pages (from Screening Page) - with parentRoute for navigation back
   transactionscreeningreport: { label: 'Transaction Screening', parent: 'Screening', parentRoute: 'screeningpage' },
@@ -37,7 +37,6 @@ export const breadcrumbMap: Record<string, BreadcrumbConfig> = {
   screeningmaster: { label: 'Screening Master', parent: 'Screening', parentRoute: 'screeningpage' },
 
   // MAS Sub-pages (from MAS Page) - with parentRoute for navigation back
-  masalertlist: { label: 'MAS Alert List', parent: 'MAS', parentRoute: 'maspage' },
   ttmasreport: { label: 'TT MAS Report', parent: 'MAS', parentRoute: 'maspage' },
   monthlysubmissionreports: { label: 'Monthly Submission', parent: 'MAS', parentRoute: 'maspage' },
   halfyearlysubmissionreports: { label: 'Half-Yearly Submission', parent: 'MAS', parentRoute: 'maspage' },
