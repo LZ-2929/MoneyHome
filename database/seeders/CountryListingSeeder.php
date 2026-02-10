@@ -211,7 +211,10 @@ class CountryListingSeeder extends Seeder
 
         foreach ($countries as $country) {
             Category::updateOrCreate(
-                ['code' => $country['code']], // Unique key: 'code'
+                [
+                    'category' => 'COUNTRY',
+                    'code' => $country['code']
+                ],
                 $country // Data to update or create
             );
         }  

@@ -211,7 +211,10 @@ class NationalityListingSeeder extends Seeder
     
         foreach ($nationalities as $nationality) {
             Category::updateOrCreate(
-                ['code' => $nationality['code']], // Unique key: 'code'
+                [
+                    'category' => 'NATIONALITY',
+                    'code' => $nationality['code']
+                ],
                 $nationality // Data to update or create
             );
         }  
