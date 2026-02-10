@@ -54,6 +54,12 @@ export const masterDataCards: MasterDataCard[] = [
     icon: Briefcase,
   },
   {
+    id: 'SOURCE OF INCOME',
+    title: 'Source of Income',
+    description: 'Manage source of income categories for customers',
+    icon: DollarSign,
+  },
+  {
     id: 'BANK',
     title: 'Bank List',
     description: 'Maintain list of banks for remittance transactions',
