@@ -696,7 +696,7 @@ export function HalfYearlySubmissionReports() {
 );
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="max-w-[1920px] mx-auto">
 
       {/* Form Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">

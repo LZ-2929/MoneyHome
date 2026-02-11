@@ -108,8 +108,8 @@ export default function TTMASReport() {
   };
 
   return (
-    <div className="p-8">
-      <div className="max-w-[1800px] mx-auto">
+    <div className="p-6 space-y-6">
+      <div className="max-w-[1920px] mx-auto">
 
         {/* Filter Card */}
         <Card className="shadow-sm mb-6">
@@ -173,28 +173,14 @@ export default function TTMASReport() {
                 </Popover>
               </div>
 
-              {/* Submit */}
-              <div className="flex items-end">
-                <Button
-                  onClick={handleSubmit}
-                  className="w-full bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] 
-                            hover:from-[#1E88E5] hover:to-[#1976D2] 
-                            text-white shadow-lg hover:shadow-xl transition-all duration-200"
-                >
-                  Submit
-                </Button>
-              </div>
-
-              {/* Export PDF */}
-              <div className="flex items-end">
-                <Button
-                  onClick={handleExportPDF}
-                  variant="outline"
-                  className="w-full gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
-                >
-                  <FileText className="w-4 h-4" />
-                  Export PDF
-                </Button>
+              <div className="flex gap-2 mt-4">
+              <Button onClick={handleSubmit} className="mt-1 bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200">
+                Submit
+              </Button>
+              <Button onClick={handleExportPDF} variant="outline" className="mt-1 gap-2 bg-white shadow-sm hover:shadow-md transition-shadow">
+              <FileText className="w-4 h-4 mr-2" />
+                Export PDF
+              </Button>
               </div>
             </div>
           </div>

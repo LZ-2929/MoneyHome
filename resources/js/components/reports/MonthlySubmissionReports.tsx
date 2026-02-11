@@ -333,7 +333,7 @@ export function MonthlySubmissionReports() {
 );
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="max-w-[1920px] mx-auto">
       {/* Form Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="grid w-fit grid-cols-3 mb-4">

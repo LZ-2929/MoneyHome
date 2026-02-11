@@ -67,8 +67,8 @@ const months = [
   };
 
   return (
-    <div className="p-8">
-      <div className="max-w-[1400px] mx-auto">
+    <div>
+      <div className="max-w-[1920px] mx-auto">
         {/* Header */}
         <div className="mb-6">
           <h2 className="mb-1 text-lg font-semibold">Form 9 - Profit/Loss Statement and Capital (annual submission)</h2>

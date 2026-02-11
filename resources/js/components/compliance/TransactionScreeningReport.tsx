@@ -269,6 +269,97 @@ export default function TransactionScreeningReport() {
             </div>
           </div>
         </Card>
+        <Card className="p-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div>
+            <Label htmlFor="location-filter">Location</Label>
+            <Input 
+             id="location-filter"
+             defaultValue="L001"
+             className="mt-2"
+           />
+          </div>
+          {/* Date Picker */}
+          <div className="space-y-2">
+          <Label htmlFor="from-date">
+            From Date
+          </Label>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                className="w-full justify-start text-left font-normal"
+              >
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                {fromDate ? fromDate.toLocaleDateString('en-SG', { 
+                  year: 'numeric', 
+                  month: 'short', 
+                  day: 'numeric' 
+                }) : <span>Pick a date</span>}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                mode="single"
+                selected={fromDate}
+                onSelect={(newDate) => {
+                  if (newDate) {
+                    setFromDate(newDate);
+                  }
+                }}
+                initialFocus
+              />
+            </PopoverContent>
+          </Popover>
+          </div>
+          {/* Date Picker */}
+          <div className="space-y-2">
+          <Label htmlFor="to-date">
+            To Date
+          </Label>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                className="w-full justify-start text-left font-normal"
+              >
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                {toDate ? toDate.toLocaleDateString('en-SG', { 
+                  year: 'numeric', 
+                  month: 'short', 
+                  day: 'numeric' 
+                }) : <span>Pick a date</span>}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                mode="single"
+                selected={toDate}
+                onSelect={(newDate) => {
+                  if (newDate) {
+                    setToDate(newDate);
+                  }
+                }}
+                initialFocus
+              />
+            </PopoverContent>
+          </Popover>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <Button className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200">
+            Submit
+          </Button>
+          <Button variant="outline" className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow">
+          <FileText className="w-4 h-4 mr-2" />
+            Export PDF
+          </Button>
+          <Button variant="outline" className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow">
+          <Download className="w-4 h-4 mr-2" />
+          Export CSV
+          </Button>
+          </div>
+      </Card>
 
         {/* Entries Selector */}
         <div className="mb-4 flex items-center gap-2">

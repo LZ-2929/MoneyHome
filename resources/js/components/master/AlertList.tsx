@@ -192,7 +192,7 @@ export default function AlertList() {
 
   return (
     <div className="p-6 space-y-6">
-      <div className="max-w-[1800px] mx-auto">
+      <div className="max-w-[1920px] mx-auto">
         {/* Header */}
         <div className="mb-6">
           <div>

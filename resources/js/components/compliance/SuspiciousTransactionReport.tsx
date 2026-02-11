@@ -167,8 +167,8 @@ export default function SuspiciousTransactionReport() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] p-8">
-      <div className="max-w-[1600px] mx-auto">
+    <div className="p-6 space-y-6">
+      <div className="max-w-[1920px] mx-auto">
         {/* Header */}
         <div className="mb-6">
             <div>
@@ -232,52 +232,90 @@ export default function SuspiciousTransactionReport() {
           <div className="p-6">
             <div className="grid grid-cols-3 gap-4 mb-4">
               <div className="space-y-2">
-                <Label className="text-xs text-[#6B7280]">From Date</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" className="w-full h-11 rounded-lg justify-start text-left border-gray-300">
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {fromDate.toLocaleDateString('en-SG', { year: 'numeric', month: 'short', day: 'numeric' })}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar mode="single" selected={fromDate} onSelect={(date) => date && setFromDate(date)} />
-                  </PopoverContent>
-                </Popover>
+                 <Label htmlFor="from-date">From Date</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="w-full justify-start text-left font-normal"
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {fromDate ? (
+                          fromDate.toLocaleDateString('en-SG', {
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric',
+                          })
+                        ) : (
+                          <span>Pick a date</span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={fromDate}
+                        onSelect={(newDate) => {
+                          if (newDate) {
+                            setFromDate(newDate);
+                          }
+                        }}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs text-[#6B7280]">To Date</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" className="w-full h-11 rounded-lg justify-start text-left border-gray-300">
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {toDate.toLocaleDateString('en-SG', { year: 'numeric', month: 'short', day: 'numeric' })}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar mode="single" selected={toDate} onSelect={(date) => date && setToDate(date)} />
-                  </PopoverContent>
-                </Popover>
+                 <Label htmlFor="to-date">To Date</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="w-full justify-start text-left font-normal"
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {toDate ? (
+                          toDate.toLocaleDateString('en-SG', {
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric',
+                          })
+                        ) : (
+                          <span>Pick a date</span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={toDate}
+                        onSelect={(newDate) => {
+                          if (newDate) {
+                            setToDate(newDate);
+                          }
+                        }}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs text-[#6B7280]">Search</Label>
+                <Label htmlFor="search">Search</Label>
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                   <Input
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Report #, Customer name, ID..."
-                    className="h-11 rounded-lg pl-10 border-gray-300"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs text-[#6B7280]">Status</Label>
+                <Label htmlFor="status">Status</Label>
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="h-11 rounded-lg border-gray-300">
+                  <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -291,9 +329,9 @@ export default function SuspiciousTransactionReport() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs text-[#6B7280]">Priority</Label>
+                <Label htmlFor="priority">Priority</Label>
                 <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-                  <SelectTrigger className="h-11 rounded-lg border-gray-300">
+                  <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -306,8 +344,10 @@ export default function SuspiciousTransactionReport() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs text-[#6B7280]">&nbsp;</Label>
-                <Button className="w-full h-11 bg-blue-600 hover:bg-blue-700 gap-2">
+                <Label className=" text-[#6B7280]">&nbsp;</Label>
+                <Button 
+                  variant="outline"
+                  className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow">
                   <Download className="w-4 h-4" />
                   Export Report
                 </Button>
@@ -320,23 +360,23 @@ export default function SuspiciousTransactionReport() {
         <Card className="shadow-lg">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 sticky top-0 z-10">
-                <tr className="border-b border-gray-200">
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Report #</th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Customer</th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Transaction Date</th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Amount</th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Priority</th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Status</th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Flagged By</th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Actions</th>
+              <thead className="sticky top-0 bg-table-header z-10">
+                <tr>
+                  <th className="px-6 py-4 text-left tracking-wider">Report #</th>
+                  <th className="px-6 py-4 text-left tracking-wider">Customer</th>
+                  <th className="px-6 py-4 text-left tracking-wider">Transaction Date</th>
+                  <th className="px-6 py-4 text-left tracking-wider">Amount</th>
+                  <th className="px-6 py-4 text-left tracking-wider">Priority</th>
+                  <th className="px-6 py-4 text-left tracking-wider">Status</th>
+                  <th className="px-6 py-4 text-left tracking-wider">Flagged By</th>
+                  <th className="px-6 py-4 text-left tracking-wider">Actions</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
                 {filteredReports.map((report) => (
-                  <tr key={report.id} className="hover:bg-gray-50 transition-colors">
+                  <tr key={report.id} className="border-b hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4">
-                      <span className="font-mono text-sm">{report.reportNumber}</span>
+                      <span>{report.reportNumber}</span>
                     </td>
                     <td className="px-6 py-4">
                       <div>
@@ -344,11 +384,11 @@ export default function SuspiciousTransactionReport() {
                         <div className="text-sm text-gray-500">{report.customerId}</div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-sm">
+                    <td className="px-8 py-4">
                       {new Date(report.transactionDate).toLocaleDateString('en-SG')}
                     </td>
                     <td className="px-6 py-4">
-                      <div className="font-medium">{report.currency} {report.amount}</div>
+                      <div>{report.currency} {report.amount}</div>
                     </td>
                     <td className="px-6 py-4">
                       <Badge className={`${getPriorityColor(report.priority)} border`}>
@@ -408,7 +448,7 @@ export default function SuspiciousTransactionReport() {
                   </div>
                   <div>
                     <Label className="text-xs text-muted-foreground">Customer ID</Label>
-                    <p className="mt-1 font-mono text-sm">{selectedReport.customerId}</p>
+                    <p className="mt-1">{selectedReport.customerId}</p>
                   </div>
                   <div>
                     <Label className="text-xs text-muted-foreground">Transaction Date</Label>
@@ -472,13 +512,15 @@ export default function SuspiciousTransactionReport() {
                     setShowDetailsModal(false);
                     setShowSubmitModal(true);
                   }}
-                  className="bg-red-600 hover:bg-red-700 gap-2"
+                  className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white shadow-lg hover:shadow-xl transition-all duration-200"
                 >
                   <Send className="w-4 h-4" />
                   Submit to Authority
                 </Button>
               ) : null}
-              <Button variant="outline" onClick={() => setShowDetailsModal(false)}>
+              <Button variant="outline" 
+              className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
+              onClick={() => setShowDetailsModal(false)}>
                 Close
               </Button>
             </DialogFooter>
