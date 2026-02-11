@@ -18,7 +18,8 @@ import {
   Building2,
   Calendar,
   DollarSign,
-  Shield
+  Shield,
+  X
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -185,7 +186,7 @@ export default function HighRiskCustomer() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] p-8">
+    <div className="p-8">
       <div className="max-w-[1600px] mx-auto">
         {/* Header */}
         <div className="mb-6">
@@ -260,23 +261,25 @@ export default function HighRiskCustomer() {
         <Card className="mb-6 shadow-lg">
           <div className="p-6">
             <div className="grid grid-cols-4 gap-4">
-              <div className="space-y-2">
-                <Label className="text-xs text-[#6B7280]">Search</Label>
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <Input
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Name, ID, Country..."
-                    className="h-11 rounded-lg pl-10 border-gray-300"
+              {/* Search */}
+              <div className="md:col-span-2">
+                <Label htmlFor="search">Search</Label>
+                <div className="relative mt-2">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input  
+                  id="search"
+                  placeholder="Name,ID, Country..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs text-[#6B7280]">Risk Level</Label>
+                <Label>Risk Level</Label>
                 <Select value={riskFilter} onValueChange={setRiskFilter}>
-                  <SelectTrigger className="h-11 rounded-lg border-gray-300">
+                  <SelectTrigger className="h-11 rounded-lg border-gray-300 px-3 text-sm">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -289,7 +292,7 @@ export default function HighRiskCustomer() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs text-[#6B7280]">Customer Type</Label>
+                <Label>Customer Type</Label>
                 <Select value={typeFilter} onValueChange={setTypeFilter}>
                   <SelectTrigger className="h-11 rounded-lg border-gray-300">
                     <SelectValue />
@@ -304,7 +307,7 @@ export default function HighRiskCustomer() {
 
               <div className="space-y-2">
                 <Label className="text-xs text-[#6B7280]">&nbsp;</Label>
-                <Button className="w-full h-11 bg-blue-600 hover:bg-blue-700 gap-2">
+                <Button className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200">
                   <Download className="w-4 h-4" />
                   Export List
                 </Button>
@@ -317,16 +320,16 @@ export default function HighRiskCustomer() {
         <Card className="shadow-lg">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 sticky top-0 z-10">
+              <thead className="sticky top-0 bg-table-header z-10">
                 <tr className="border-b border-gray-200">
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Customer</th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Type</th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Risk Level</th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Country</th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Total Volume</th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Flags</th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Review Due</th>
-                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Actions</th>
+                  <th className="text-sm text-left px-6 py-3">Customer</th>
+                  <th className="text-sm px-6 py-3">Type</th>
+                  <th className="text-sm text-center py-3">Risk Level</th>
+                  <th className="text-sm px-6 py-3">Country</th>
+                  <th className="text-sm px-6 py-3">Total Volume</th>
+                  <th className="text-sm px-6 py-3">Flags</th>
+                  <th className="text-sm text-center py-3">Review Due</th>
+                  <th className="text-sm text-center py-3">Actions</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
@@ -546,12 +549,14 @@ export default function HighRiskCustomer() {
                   setShowDetailsModal(false);
                   setShowReviewModal(true);
                 }}
-                className="bg-orange-600 hover:bg-orange-700 gap-2"
+                //className="bg-orange-600 hover:bg-orange-700 gap-2 shadow-lg hover:shadow-xl transition-all duration-200"
+                className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
               >
                 <Shield className="w-4 h-4" />
                 Complete Review
               </Button>
-              <Button variant="outline" onClick={() => setShowDetailsModal(false)}>
+              <Button variant="outline" className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white" onClick={() => setShowDetailsModal(false)}>
+                <X className="w-4 h-4" />
                 Close
               </Button>
             </DialogFooter>

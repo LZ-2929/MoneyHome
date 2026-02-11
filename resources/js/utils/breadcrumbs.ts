@@ -19,11 +19,12 @@ export const breadcrumbMap: Record<string, BreadcrumbConfig> = {
   rebatereport: { label: 'Rebate', parent: 'KYC' },
   customerbalancereport: { label: 'Customer Balance', parent: 'KYC' },
   
-  // Currency Service Module
-  buyselltransactionreport: { label: 'Buy/Sell Transaction', parent: 'Currency Service' },
-  dailycurrencyrate: { label: 'Daily Currency Rate', parent: 'Currency Service' },
-  locationcurrencystock: { label: 'Location Currency Stock', parent: 'Currency Service' },
-  agentdailyrates: { label: 'Agent Daily Rate', parent: 'Currency Service' },
+  // Finance Module
+  buyselltransactionreport: { label: 'Buy/Sell Transaction', parent: 'Finance' },
+  dailycurrencyrate: { label: 'Daily Currency Rate', parent: 'Finance' },
+  locationcurrencystock: { label: 'Location Currency Stock', parent: 'Finance' },
+  currencystockupdate: { label: 'Currency Stock Update', parent: 'Finance' },
+  agentdailyrates: { label: 'Agent Daily Rate', parent: 'Finance' },
   
   // Compliance Module
   suspicioustransactionreport: { label: 'Suspicious Transaction Report (STR)', parent: 'Compliance' },
@@ -58,9 +59,10 @@ export const breadcrumbMap: Record<string, BreadcrumbConfig> = {
   commissionmaster: { label: 'Commission', parent: 'Settings' },
   userrolesmanagement: { label: 'User & Roles Management', parent: 'Settings' },
   systemmasterdata: { label: 'System Master Data', parent: 'Settings' },
+  commissionmaster: { label: 'Commission Master', parent: 'Settings'},
   
   // Master Data (from System Master Data) - with parentRoute for navigation back
-  countrymaster: { label: 'Country Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
+  /*countrymaster: { label: 'Country Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   nationalitymaster: { label: 'Nationality Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   settlementmodemaster: { label: 'Settlement Mode Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   sourceofincomemaster: { label: 'Source of Income', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
@@ -68,9 +70,10 @@ export const breadcrumbMap: Record<string, BreadcrumbConfig> = {
   bankmaster: { label: 'Bank Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   swiftmaster: { label: 'Swift Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   purposemaster: { label: 'Purpose Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
+  screeningmaster: { label: 'Screening Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   relationshipmaster: { label: 'Relationship Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   natureofbusinessmaster: { label: 'Nature of Business Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
-  
+  */
   // Other pages
   transactionlisting: { label: 'Transaction Listing' },
   usergroup: { label: 'User Group' },

@@ -230,6 +230,17 @@
   background-color: #2563eb !important; /* Slightly darker shade on hover */
 }
 
+.bg-table-header{
+  background: #001f3d;
+  color: #fff;
+  text-transform: uppercase;
+}
+.bg-table-header th {
+  color: #fff;
+}
+
+
+
 input[data-slot="input"].text-right {
   padding-right: 0 !important; /* Removes extra padding */
   text-align: right !important; /* Ensures the text aligns to the right */
