@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('customer_code');
             $table->string('ic');
             $table->string('name');
+            $table->boolean('active')->default(true);
             $table->date('dob');
             $table->string('nationality');
             $table->string('id_type');

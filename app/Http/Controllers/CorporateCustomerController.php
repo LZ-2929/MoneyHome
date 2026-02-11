@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\CorporateCustomerListRequest;
+use App\Http\Resources\CorporateCustomerResource;
+use App\Models\CorporateCustomer;
+use Illuminate\Http\Request;
+
+class CorporateCustomerController extends Controller
+{
+    public function index(CorporateCustomerListRequest $request)
+    {
+        $r = CorporateCustomer::query()->with('location');
+        
+        $this->applySearchFilter($r, $request, 'nameQuery', ['name']);
+        $this->applySearchFilter($r, $request, 'phoneQuery', ['telephone_no', 'mobile_no']);
+        $this->applyGeneralFilter($r, $request);
+        if(isset($request->locationQuery)) {
+            $r->whereHas('location', function($q) use($request) {
+                $q->where('name', 'like', "%{$request->locationQuery}%");
+            });
+        }        
+        return CorporateCustomerResource::collection($r->paginate($request->pageSize));
+    }
+}

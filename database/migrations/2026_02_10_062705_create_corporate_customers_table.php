@@ -16,7 +16,8 @@ return new class extends Migration
             $table->foreignId('location_id')->constrained();
             $table->string('customer_code');
             $table->string('name');
-            $table->date('register_no');
+            $table->boolean('active')->default(true);
+            $table->string('register_no');
             $table->string('mc_license_no');
             $table->string('contact_person');
             $table->string('email');
