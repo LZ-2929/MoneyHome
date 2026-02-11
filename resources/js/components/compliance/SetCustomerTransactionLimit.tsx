@@ -46,15 +46,6 @@ interface LimitHistory {
   modifiedBy: string;
   reason: string;
 }
-interface CustomerType {
-  value: string;
-  name: string;
-}
-
-interface RiskLevel {
-  value: string;
-  name: string;
-}
 
 export default function SetCustomerTransactionLimit() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -67,17 +58,6 @@ export default function SetCustomerTransactionLimit() {
   const [editedMonthly, setEditedMonthly] = useState('');
   const [editedYearly, setEditedYearly] = useState('');
   const [editReason, setEditReason] = useState('');
-
-  // Mock data for customers
-  const customerTypes: CustomerType[] = [
-    { value: 'Individual', name: 'Individual' },
-    { value: 'Corporate', name: 'Corporate' },
-  ];
-  const riskLevels: RiskLevel[] = [
-    { value: 'Low', name: 'Low' },
-    { value: 'Medium', name: 'Medium' },
-    { value: 'High', name: 'High' },
-  ];
 
   // Mock data
   const [customers, setCustomers] = useState<CustomerLimit[]>([
@@ -243,7 +223,7 @@ export default function SetCustomerTransactionLimit() {
   };
 
   return (
-    <div className="p-8">
+    <div className="min-h-screen bg-[#F9FAFB] p-8">
       <div className="max-w-[1600px] mx-auto">
         {/* Header */}
         <div className="mb-6">
@@ -311,46 +291,44 @@ export default function SetCustomerTransactionLimit() {
         <Card className="mb-6 shadow-lg">
           <div className="p-6">
             <div className="grid grid-cols-3 gap-4">
-              {/* Search */}
-              <div className="md:col-span-2">
-                <Label htmlFor="search">Search</Label>
-                <div className="relative mt-2">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input 
-                  id="search"
-                  placeholder="Customer name or ID..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10"
+              <div className="space-y-2">
+                <Label className="text-xs text-[#6B7280]">Search</Label>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <Input
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Customer name or ID..."
+                    className="h-11 rounded-lg pl-10 border-gray-300"
                   />
                 </div>
               </div>
-              {/* Customer Type Filter */}
-              <div>
-                <Label htmlFor="customertype-filter">Customer Type</Label>
+
+              <div className="space-y-2">
+                <Label className="text-xs text-[#6B7280]">Customer Type</Label>
                 <Select value={typeFilter} onValueChange={setTypeFilter}>
-                  <SelectTrigger id="customertype-filter" className="mt-2">
-                   <SelectValue />
+                  <SelectTrigger className="h-11 rounded-lg border-gray-300">
+                    <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                  <SelectItem value="all">All Types</SelectItem>
-                  {customerTypes.map(curr => (
-                    <SelectItem key={curr.value} value={curr.value}>{curr.name}</SelectItem>
-                     ))}
+                    <SelectItem value="all">All Types</SelectItem>
+                    <SelectItem value="Individual">Individual</SelectItem>
+                    <SelectItem value="Corporate">Corporate</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <Label htmlFor="customertype-filter">Risk Level</Label>
+
+              <div className="space-y-2">
+                <Label className="text-xs text-[#6B7280]">Risk Level</Label>
                 <Select value={riskFilter} onValueChange={setRiskFilter}>
-                  <SelectTrigger id="customertype-filter" className="mt-2">
-                   <SelectValue />
+                  <SelectTrigger className="h-11 rounded-lg border-gray-300">
+                    <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                  <SelectItem value="all">All Risk Levels</SelectItem>
-                  {riskLevels.map(curr => (
-                        <SelectItem key={curr.value} value={curr.value}>{curr.name}</SelectItem>
-                         ))}
+                    <SelectItem value="all">All Risk Levels</SelectItem>
+                    <SelectItem value="High">High</SelectItem>
+                    <SelectItem value="Medium">Medium</SelectItem>
+                    <SelectItem value="Low">Low</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -362,15 +340,15 @@ export default function SetCustomerTransactionLimit() {
         <Card className="shadow-lg">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="sticky top-0 bg-table-header z-10">
+              <thead className="bg-gray-50 sticky top-0 z-10">
                 <tr className="border-b border-gray-200">
-                  <th className="px-6 py-4 text-left text-sm tracking-wider">Customer</th>
-                  <th className="px-6 py-4 text-sm tracking-wider">Type</th>
-                  <th className="px-6 py-4 text-left text-sm tracking-wider">Daily Limit</th>
-                  <th className="px-6 py-4 text-left text-sm tracking-wider">Monthly Limit</th>
-                  <th className="px-6 py-4 text-left text-sm tracking-wider">Risk</th>
-                  <th className="px-6 py-4 text-left text-sm tracking-wider">Status</th>
-                  <th className="px-6 py-4 text-sm tracking-wider">Actions</th>
+                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Customer</th>
+                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Type</th>
+                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Daily Limit</th>
+                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Monthly Limit</th>
+                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Risk</th>
+                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Status</th>
+                  <th className="px-6 py-4 text-left text-xs text-[#6B7280] uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
@@ -547,10 +525,10 @@ export default function SetCustomerTransactionLimit() {
             </div>
 
             <DialogFooter>
-              <Button variant="outline" className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white" onClick={() => setShowEditModal(false)}>
+              <Button variant="outline" onClick={() => setShowEditModal(false)}>
                 Cancel
               </Button>
-              <Button onClick={handleSaveLimit} className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200">
+              <Button onClick={handleSaveLimit} className="bg-blue-600 hover:bg-blue-700 gap-2">
                 <Save className="w-4 h-4" />
                 Save Changes
               </Button>
@@ -617,8 +595,7 @@ export default function SetCustomerTransactionLimit() {
             </div>
 
             <DialogFooter>
-              <Button variant="outline" className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white" onClick={() => setShowHistoryModal(false)}>
-                <X className="w-4 h-4" />
+              <Button variant="outline" onClick={() => setShowHistoryModal(false)}>
                 Close
               </Button>
             </DialogFooter>

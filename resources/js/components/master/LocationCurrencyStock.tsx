@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { 
   Search, 
   Download, 
-  ArrowUpDown,
+  ArrowUpDown, 
+  Calendar,
   Wallet,
   Building2,
   Users,
@@ -14,12 +15,8 @@ import {
   Save,
   Trash2,
   X as XIcon,
-  ArrowLeft,
-  Eraser,
-  X,
-  CalendarIcon
+  ArrowLeft
 } from 'lucide-react';
-import { Calendar } from '../ui/calendar';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -28,7 +25,6 @@ import { Label } from '../ui/label';
 import { Checkbox } from '../ui/checkbox';
 import { toast } from 'sonner';
 import { SORTED_CURRENCIES } from './currencyData';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 
 interface CurrencyStock {
   id: string;
@@ -71,9 +67,8 @@ export function LocationCurrencyStock() {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortField, setSortField] = useState<keyof CurrencyStock>('value');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split("T")[0]);
+  const [selectedDate] = useState('27-Oct-2025');
   const [filterType, setFilterType] = useState<'all' | 'bank' | 'agent'>('all');
-  const [date, setDate] = useState<Date>(new Date());
 
   // Form state
   const [formData, setFormData] = useState({
@@ -196,14 +191,14 @@ export function LocationCurrencyStock() {
   // Render form view
   if (activeView === 'form') {
     return (
-      <div className="bg-[#F9FAFB] p-8">
+      <div className="min-h-screen bg-[#F9FAFB] p-8">
         <div className="max-w-[1400px] mx-auto">
           {/* Header */}
           <div className="flex items-center justify-between mb-6">
-            <p className="mb-1 text-2xl font-semibold">New Currency Stock Entry</p>
+            <h1 className="text-sidebar-foreground">Currency</h1>
             <Button
               onClick={() => setActiveView('listing')}
-              className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
+              className="gap-2 bg-blue-500 hover:bg-blue-600"
             >
               <ArrowLeft className="w-4 h-4" />
               Back
@@ -213,6 +208,13 @@ export function LocationCurrencyStock() {
           {/* Form Card */}
           <Card className="shadow-lg">
             <div className="p-6">
+              {/* Tab Header */}
+              <div className="mb-6 border-b">
+                <div className="inline-block px-4 py-2 border-b-2 border-blue-500 text-sm">
+                  Currency
+                </div>
+              </div>
+
               {/* Form Fields */}
               <div className="space-y-6">
                 {/* Row 1: Code */}
@@ -398,12 +400,12 @@ export function LocationCurrencyStock() {
                 <div className="space-y-2 pt-4">
                   <div className="border rounded-lg overflow-hidden">
                     <table className="w-full">
-                      <thead className="sticky top-0 bg-table-header z-10">
+                      <thead className="bg-gray-50">
                         <tr>
                           <th className="p-3 text-left text-sm border-b">S.No.</th>
-                          <th className="p-3 text-left text-sm border-b">Location Code</th>
-                          <th className="p-3 text-left text-sm border-b">Buy Rate</th>
-                          <th className="p-3 text-left text-sm border-b">Sell Rate</th>
+                          <th className="p-3 text-left text-sm border-b">LocationCode</th>
+                          <th className="p-3 text-left text-sm border-b">BuyRate</th>
+                          <th className="p-3 text-left text-sm border-b">SellRate</th>
                           <th className="p-3 text-left text-sm border-b">Stock</th>
                           <th className="p-3 text-left text-sm border-b">AvgCost</th>
                           <th className="p-3 text-left text-sm border-b">Variance</th>
@@ -439,7 +441,7 @@ export function LocationCurrencyStock() {
               <div className="flex items-center justify-end gap-3 pt-6 mt-6 border-t">
                 <Button
                   onClick={handleSave}
-                  className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
+                  className="gap-2 bg-blue-500 hover:bg-blue-600"
                 >
                   <Save className="w-4 h-4" />
                   Save
@@ -447,7 +449,7 @@ export function LocationCurrencyStock() {
                 <Button
                   onClick={handleDelete}
                   variant="destructive"
-                  className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200"
+                  className="gap-2"
                 >
                   <Trash2 className="w-4 h-4" />
                   Delete
@@ -455,18 +457,17 @@ export function LocationCurrencyStock() {
                 <Button
                   onClick={handleCancel}
                   variant="outline"
-                  className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
+                  className="gap-2"
                 >
-                  <Eraser className="w-4 h-4" />
-                  Clear
+                  <XIcon className="w-4 h-4" />
+                  Cancel
                 </Button>
                 <Button
                   onClick={() => setActiveView('listing')}
                   variant="outline"
-                  className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
+                  className="gap-2"
                 >
-                  <X className="w-4 h-4" />
-                  Close
+                  Close (ESC)
                 </Button>
               </div>
             </div>
@@ -478,61 +479,35 @@ export function LocationCurrencyStock() {
 
   // Render listing view
   return (
-    <div className="p-8 max-w-[1400px] mx-auto ">
+    <div className="p-8 max-w-[1800px] mx-auto bg-gradient-to-br from-slate-50 to-white min-h-screen">
 
       {/* Page Header */}
       <div className="mb-8">
         <div className="flex items-center justify-between mb-2">
           <div>
-            <h1 className="mb-1 text-2xl font-semibold">Location Currency Stock</h1>
+            <h1 className="text-sidebar-foreground mb-2">Location Currency Stock</h1>
             <p className="text-muted-foreground">
               Monitor and manage currency holdings across all locations in real-time
             </p>
           </div>
           <div className="flex gap-3">
-            {/* Date Picker */}
-            <div className="space-y-2">
-            <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left font-normal gap-2 bg-white shadow-sm hover:shadow-md transition-shadow 
-                      border rounded-md px-3 py-2 cursor-pointer text-sm"
-                  >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {date ? date.toLocaleDateString('en-SG', { 
-                    year: 'numeric', 
-                    month: 'short', 
-                    day: 'numeric' 
-                    }) : <span>Pick a date</span>}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    mode="single"
-                    selected={date}
-                    onSelect={(newDate) => {
-                      if (newDate) {
-                        setDate(newDate);
-                      }
-                    }}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
-            </div>
             <Button variant="outline" className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow">
-              <RefreshCw className="w-4 h-4" />
+              <Calendar className="w-4 h-4 text-blue-600" />
+              <span>{selectedDate}</span>
+              <ChevronDown className="w-4 h-4 text-gray-400" />
+            </Button>
+            <Button variant="outline" className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow">
+              <RefreshCw className="w-4 h-4 text-blue-600" />
               Refresh
             </Button>
             <Button 
               onClick={() => setActiveView('form')}
-              className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
+              className="gap-2 bg-blue-600 hover:bg-blue-700 shadow-md hover:shadow-lg transition-all"
             >
               <Plus className="w-4 h-4" />
               Add Currency
             </Button>
-            <Button onClick={handleExport} variant="outline" className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow">
+            <Button onClick={handleExport} className="gap-2 bg-blue-600 hover:bg-blue-700 shadow-md hover:shadow-lg transition-all">
               <Download className="w-4 h-4" />
               Export Data
             </Button>
@@ -654,14 +629,14 @@ export function LocationCurrencyStock() {
       <Card className="shadow-lg">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="sticky top-0 bg-table-header z-10">
+            <thead className="bg-gradient-to-r from-gray-50 to-gray-100 border-b-2 border-gray-200">
               <tr>
                 <th className="p-4 text-left">
                   <button 
                     onClick={() => handleSort('currency')}
                     className="flex items-center gap-2 text-sm hover:text-teal-600 transition-colors group"
                   >
-                    <span className="uppercase">Currency</span>
+                    <span>Currency</span>
                     <ArrowUpDown className={`w-3 h-3 ${sortField === 'currency' ? 'text-teal-600' : 'text-gray-400 group-hover:text-teal-600'}`} />
                   </button>
                 </th>
@@ -670,19 +645,19 @@ export function LocationCurrencyStock() {
                     onClick={() => handleSort('agentBank')}
                     className="flex items-center gap-2 text-sm hover:text-teal-600 transition-colors group"
                   >
-                    <span className="uppercase">Location</span>
+                    <span>Location</span>
                     <ArrowUpDown className={`w-3 h-3 ${sortField === 'agentBank' ? 'text-teal-600' : 'text-gray-400 group-hover:text-teal-600'}`} />
                   </button>
                 </th>
                 <th className="p-4 text-left">
-                  <span className="p-4 text-sm uppercase">Type</span>
+                  <span className="text-sm">Type</span>
                 </th>
                 <th className="p-4 text-right">
                   <button 
                     onClick={() => handleSort('buyAmount')}
                     className="flex items-center gap-2 text-sm hover:text-teal-600 transition-colors ml-auto group"
                   >
-                    <span className="uppercase">Buy Amount</span>
+                    <span>Buy Amount</span>
                     <ArrowUpDown className={`w-3 h-3 ${sortField === 'buyAmount' ? 'text-teal-600' : 'text-gray-400 group-hover:text-teal-600'}`} />
                   </button>
                 </th>
@@ -691,7 +666,7 @@ export function LocationCurrencyStock() {
                     onClick={() => handleSort('sellAmount')}
                     className="flex items-center gap-2 text-sm hover:text-teal-600 transition-colors ml-auto group"
                   >
-                    <span className="uppercase">Sell Amount</span>
+                    <span>Sell Amount</span>
                     <ArrowUpDown className={`w-3 h-3 ${sortField === 'sellAmount' ? 'text-teal-600' : 'text-gray-400 group-hover:text-teal-600'}`} />
                   </button>
                 </th>
@@ -700,7 +675,7 @@ export function LocationCurrencyStock() {
                     onClick={() => handleSort('netBalance')}
                     className="flex items-center gap-2 text-sm hover:text-teal-600 transition-colors ml-auto group"
                   >
-                    <span className="uppercase">Net Balance</span>
+                    <span>Net Balance</span>
                     <ArrowUpDown className={`w-3 h-3 ${sortField === 'netBalance' ? 'text-teal-600' : 'text-gray-400 group-hover:text-teal-600'}`} />
                   </button>
                 </th>
@@ -709,7 +684,7 @@ export function LocationCurrencyStock() {
                     onClick={() => handleSort('avgRate')}
                     className="flex items-center gap-2 text-sm hover:text-teal-600 transition-colors ml-auto group"
                   >
-                    <span className="uppercase">Avg Rate</span>
+                    <span>Avg Rate</span>
                     <ArrowUpDown className={`w-3 h-3 ${sortField === 'avgRate' ? 'text-teal-600' : 'text-gray-400 group-hover:text-teal-600'}`} />
                   </button>
                 </th>
@@ -718,7 +693,7 @@ export function LocationCurrencyStock() {
                     onClick={() => handleSort('value')}
                     className="flex items-center gap-2 text-sm hover:text-teal-600 transition-colors ml-auto group"
                   >
-                    <span className="uppercase">Value (SGD)</span>
+                    <span>Value (SGD)</span>
                     <ArrowUpDown className={`w-3 h-3 ${sortField === 'value' ? 'text-teal-600' : 'text-gray-400 group-hover:text-teal-600'}`} />
                   </button>
                 </th>
@@ -727,7 +702,7 @@ export function LocationCurrencyStock() {
                     onClick={() => handleSort('lastUpdate')}
                     className="flex items-center gap-2 text-sm hover:text-teal-600 transition-colors group"
                   >
-                    <span className="uppercase">Last Update</span>
+                    <span>Last Update</span>
                     <ArrowUpDown className={`w-3 h-3 ${sortField === 'lastUpdate' ? 'text-teal-600' : 'text-gray-400 group-hover:text-teal-600'}`} />
                   </button>
                 </th>

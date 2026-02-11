@@ -4,7 +4,7 @@ import {
   Calendar as CalendarIcon,
   Search as SearchIcon,
   BarChart3,
-  TrendingUp,
+  TrendingUp
 } from 'lucide-react';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
@@ -18,9 +18,6 @@ import {
 } from '../ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { toast } from 'sonner';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
-import { Label } from '../ui/label';
-import { Calendar } from '../ui/calendar';
 
 // Interfaces
 interface RemittanceBreakdown {
@@ -174,8 +171,8 @@ const mockAgentTransactionData: AgentTransactionBreakdown[] = [
 
 export default function TTDailyOperation() {
   const [activeTab, setActiveTab] = useState('summary');
-  const [fromDate, setFromDate] = useState<Date>(new Date());
-  const [toDate, setToDate] = useState<Date>(new Date());
+  const [fromDate, setFromDate] = useState('11-11-2025');
+  const [toDate, setToDate] = useState('11-11-2025');
   const [user, setUser] = useState('all');
 
   // Daily Summary Stats
@@ -286,7 +283,7 @@ export default function TTDailyOperation() {
 
             {/* Company Summary */}
             <div>
-              <h2 className="mb-4">SUMMARY OF HARATAN SERVICING PTE LTD (CITY PLAZA) FOR {fromDate.toLocaleDateString('en-SG')} To {toDate.toLocaleDateString('en-SG')}</h2>
+              <h2 className="mb-4">SUMMARY OF HARATAN SERVICING PTE LTD (CITY PLAZA) FOR {fromDate} To {toDate}</h2>
               <div className="space-y-3">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center py-2 border-b gap-2 sm:gap-0">
                   <span className="text-sm">Received for Overseas Remittance</span>
@@ -316,8 +313,8 @@ export default function TTDailyOperation() {
             <h3 className="mb-4">Type Of Remittance Breakdown:</h3>
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="sticky top-0 bg-table-header z-10">
-                  <tr>
+                <thead>
+                  <tr className="border-b bg-gray-50">
                     <th className="text-left p-3"></th>
                     <th className="text-right p-3">BANK</th>
                     <th className="text-right p-3">CASH</th>
@@ -359,8 +356,8 @@ export default function TTDailyOperation() {
             <h3 className="mb-4">Agent Breakdown in terms of Currencies:</h3>
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="sticky top-0 bg-table-header z-10">
-                  <tr>
+                <thead>
+                  <tr className="border-b bg-gray-50">
                     <th className="text-left p-3">Agent</th>
                     <th className="text-right p-3">BSI</th>
                     <th className="text-right p-3">QXC</th>
@@ -393,8 +390,8 @@ export default function TTDailyOperation() {
             <h3 className="mb-4">Agent Breakdown in terms of Transactions:</h3>
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="sticky top-0 bg-table-header z-10">
-                  <tr>
+                <thead>
+                  <tr className="border-b bg-gray-50">
                     <th className="text-left p-3">Agent</th>
                     <th className="text-right p-3">BSI</th>
                     <th className="text-right p-3">QXC</th>
@@ -504,7 +501,7 @@ export default function TTDailyOperation() {
 
             {/* Company Summary */}
             <div>
-              <h2 className="mb-4">SUMMARY OF HARATAN SERVICING PTE LTD (CITY PLAZA) FOR {fromDate.toLocaleDateString('en-SG')} To {toDate.toLocaleDateString('en-SG')}</h2>
+              <h2 className="mb-4">SUMMARY OF HARATAN SERVICING PTE LTD (CITY PLAZA) FOR {fromDate} To {toDate}</h2>
               <div className="space-y-3">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center py-2 border-b gap-2 sm:gap-0">
                   <span className="text-sm">Received for Overseas Remittance</span>
@@ -537,10 +534,10 @@ export default function TTDailyOperation() {
                 <thead>
                   <tr className="border-b">
                     <th className="text-left p-3"></th>
-                    <th colSpan={4} className="text-center p-3 border-b bg-blue-100">Unpost</th>
-                    <th colSpan={4} className="text-center p-3 border-b bg-green-100">Post</th>
+                    <th colSpan={4} className="text-center p-3 border-b bg-blue-50">Unpost</th>
+                    <th colSpan={4} className="text-center p-3 border-b bg-green-50">Post</th>
                   </tr>
-                  <tr className="sticky top-0 bg-table-header z-10">
+                  <tr className="border-b bg-gray-50">
                     <th className="text-left p-3">Description</th>
                     <th className="text-right p-3">BANK</th>
                     <th className="text-right p-3">CASH</th>
@@ -602,8 +599,8 @@ export default function TTDailyOperation() {
             <h3 className="mb-4">Agent Breakdown in terms of Currencies:</h3>
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="sticky top-0 bg-table-header z-10">
-                  <tr>
+                <thead>
+                  <tr className="border-b bg-gray-50">
                     <th className="text-left p-3">Agent</th>
                     <th className="text-right p-3">BSI</th>
                     <th className="text-right p-3">QXC</th>
@@ -636,8 +633,8 @@ export default function TTDailyOperation() {
             <h3 className="mb-4">Agent Breakdown in terms of Transactions:</h3>
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="sticky top-0 bg-table-header z-10">
-                  <tr>
+                <thead>
+                  <tr className="border-b bg-gray-50">
                     <th className="text-left p-3">Agent</th>
                     <th className="text-right p-3">BSI</th>
                     <th className="text-right p-3">QXC</th>
@@ -674,11 +671,11 @@ export default function TTDailyOperation() {
   };
 
   return (
-    <div className="p-8">
+    <div className="min-h-screen bg-background p-8 lg:p-8 md:p-6 sm:p-4">
       <div className="max-w-[1600px] mx-auto">
         {/* Header */}
         <div className="mb-6">
-          <h1 className="mb-1 text-2xl font-semibold">TT Agent Processing</h1>
+          <h1 className="mb-2">TT Daily Operation</h1>
           <p className="text-muted-foreground text-sm">Daily summary and collection reports for transaction monitoring</p>
         </div>
 
@@ -686,82 +683,36 @@ export default function TTDailyOperation() {
         <Card className="shadow-sm mb-6">
           <div className="p-6 lg:p-6 md:p-4">
             <div className="flex flex-wrap items-end gap-4">
-            {/* From Date Picker */}
-              <div className="space-y-2">
-                <Label htmlFor="from-date">From Date</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className="w-full justify-start text-left font-normal"
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {fromDate ? (
-                        fromDate.toLocaleDateString('en-SG', {
-                          year: 'numeric',
-                          month: 'short',
-                          day: 'numeric',
-                        })
-                      ) : (
-                        <span>Pick a date</span>
-                      )}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={fromDate}
-                      onSelect={(newDate) => {
-                        if (newDate) {
-                          setFromDate(newDate);
-                        }
-                      }}
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
+              <div>
+                <label className="block mb-2">From Date</label>
+                <div className="relative">
+                  <Input
+                    value={fromDate}
+                    onChange={(e) => setFromDate(e.target.value)}
+                    placeholder="DD-MM-YYYY"
+                    className="bg-white w-[180px] md:w-[160px] border-gray-300"
+                  />
+                  <CalendarIcon className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
               </div>
 
-              {/* To Date Picker */}
-              <div className="space-y-2">
-                <Label htmlFor="to-date">To Date</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className="w-full justify-start text-left font-normal"
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {toDate ? (
-                        toDate.toLocaleDateString('en-SG', {
-                          year: 'numeric',
-                          month: 'short',
-                          day: 'numeric',
-                        })
-                      ) : (
-                        <span>Pick a date</span>
-                      )}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={toDate}
-                      onSelect={(newDate) => {
-                        if (newDate) {
-                          setToDate(newDate);
-                        }
-                      }}
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
+              <div>
+                <label className="block mb-2">To Date</label>
+                <div className="relative">
+                  <Input
+                    value={toDate}
+                    onChange={(e) => setToDate(e.target.value)}
+                    placeholder="DD-MM-YYYY"
+                    className="bg-white w-[180px] md:w-[160px] border-gray-300"
+                  />
+                  <CalendarIcon className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="staff">Staff</Label>
+              <div>
+                <label className="block mb-2">User</label>
                 <Select value={user} onValueChange={setUser}>
-                  <SelectTrigger id="staff">
+                  <SelectTrigger className="bg-white border-gray-300 w-[180px] md:w-[160px]">
                     <SelectValue placeholder="Select User" />
                   </SelectTrigger>
                   <SelectContent>
@@ -774,18 +725,18 @@ export default function TTDailyOperation() {
               </div>
 
               <Button 
-                className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
+                className="bg-cyan-500 hover:bg-cyan-600 gap-2"
                 onClick={handleSearch}
               >
                 <SearchIcon className="w-4 h-4" />
                 <span className="hidden sm:inline">Search</span>
               </Button>
               <Button
-                className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
+                className="bg-cyan-500 hover:bg-cyan-600 gap-2"
                 onClick={handleExportPDF}
               >
                 <FileText className="w-4 h-4" />
-                <span className="hidden sm:inline">Export PDF</span>
+                <span className="hidden sm:inline">PDF</span>
               </Button>
             </div>
           </div>

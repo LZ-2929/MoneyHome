@@ -97,7 +97,7 @@ export function TopNavBar({ onNavigate }: TopNavBarProps = {}) {
           {/* Quick Actions */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="default" size="sm" className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200">
+              <Button variant="default" size="sm" className="h-9 gap-2">
                 <Plus className="w-4 h-4" />
                 <span className="hidden md:inline">Quick Actions</span>
               </Button>

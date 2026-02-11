@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, CalendarIcon, Download, Eraser, FileText, Plus, Save, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
@@ -11,15 +11,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../ui/select';
-import { Card } from '../ui/card';
-import { Calendar } from '../ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../ui/table';
 
 export function BuySellTransactionReport() {
   const [showEntryForm, setShowEntryForm] = useState(false);
-  const [fromDate, setFromDate] = useState<Date>(new Date());
-  const [toDate, setToDate] = useState<Date>(new Date());
-  const [date, setDate] = useState<Date>(new Date());
 
   // Sample transaction data
   const transactions = [
@@ -42,15 +44,11 @@ export function BuySellTransactionReport() {
       <div className="p-8">
         {/* Header with Back Button */}
         <div className="mb-6 flex items-center justify-between">
-          <div>
-            <h1 className="mb-1 text-2xl font-semibold">Buy / Sell Entry</h1>
-            <p className="text-muted-foreground">Executes trades based on available stock and rates</p>
-          </div>
-          <Button className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
+          <h1 className="mb-1 text-2xl">Buy / Sell Entry</h1>
+          <Button 
             onClick={() => setShowEntryForm(false)}
             variant="outline"
           >
-            <ArrowLeft className="w-4 h-4" />
             Back to Listing
           </Button>
         </div>
@@ -60,7 +58,7 @@ export function BuySellTransactionReport() {
           <div className="mb-3">
             <span className="text-sm text-muted-foreground">Searched by</span>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 w-full max-w-3xl">
+          <div className="grid grid-cols-3 gap-4 max-w-3xl">
             <div>
               <Label htmlFor="transaction-no">Voucher No</Label>
               <Input 
@@ -77,38 +75,14 @@ export function BuySellTransactionReport() {
                 className="mt-2"
               />
             </div>
-            {/* Date Picker */}
-            <div className="space-y-2">
-            <Label htmlFor="date">
-              Date
-            </Label>
-            <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left font-normal"
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {date ? date.toLocaleDateString('en-SG', { 
-                      year: 'numeric', 
-                      month: 'short', 
-                      day: 'numeric' 
-                    }) : <span>Pick a date</span>}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    mode="single"
-                    selected={date}
-                    onSelect={(newDate) => {
-                      if (newDate) {
-                        setDate(newDate);
-                      }
-                    }}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
+            <div>
+              <Label htmlFor="date">Date</Label>
+              <Input 
+                id="date" 
+                type="date"
+                defaultValue="2024-10-20" 
+                className="mt-2"
+              />
             </div>
           </div>
         </div>
@@ -339,13 +313,25 @@ export function BuySellTransactionReport() {
         {/* Buy Sell Transaction Section */}
         <div className="mt-12">
           <div className="mb-6 flex items-center justify-between">
-            <h2 className="mb-1 text-2xl font-semibold">Buy Sell Transaction</h2>
+            <h2 className="text-sidebar-foreground">Buy Sell Transaction</h2>
           </div>
 
-          
+          {/* Transaction Table Header */}
+          <div className="bg-gray-50 border border-gray-200 rounded-t-lg">
+            <div className="grid grid-cols-[50px_120px_150px_1fr_120px_120px_120px_120px] gap-4 p-3">
+              <div className="text-sm">#</div>
+              <div className="text-sm">Type</div>
+              <div className="text-sm">Currency</div>
+              <div className="text-sm">Description</div>
+              <div className="text-sm">F.Amount</div>
+              <div className="text-sm">Rate</div>
+              <div className="text-sm">Conv.Rate</div>
+              <div className="text-sm">L.Amount</div>
+            </div>
+          </div>
 
           {/* Transaction Input Row */}
-          <div className="border-x border border-gray-200 p-4 mb-6">
+          <div className="border-x border-b border-gray-200 p-4 mb-6">
             <div className="grid grid-cols-[120px_150px_1fr_120px_120px_120px_120px] gap-4 mb-4">
               <div>
                 <Label htmlFor="txn-type" className="text-xs">Type</Label>
@@ -447,27 +433,24 @@ export function BuySellTransactionReport() {
 
             {/* Action Buttons */}
             <div className="flex gap-3 justify-end">
-              <Button className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200">
-                <Plus className="w-4 h-4" />
+              <Button className="bg-cyan-500 hover:bg-cyan-600 text-white">
                 Add
               </Button>
-              <Button variant="outline" className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white">
-                <Eraser className="w-4 h-4" />
+              <Button className="bg-cyan-500 hover:bg-cyan-600 text-white">
                 Clear
+              </Button>
+              <Button className="bg-cyan-500 hover:bg-cyan-600 text-white">
+                Delete
               </Button>
             </div>
           </div>
 
           {/* Bottom Action Buttons */}
           <div className="flex gap-3 justify-end">
-            <Button variant="outline" className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white">
-                <Eraser className="w-4 h-4" />
-                Clear
+            <Button className="bg-cyan-500 hover:bg-cyan-600 text-white">
+              Clear
             </Button>
-            <Button
-            className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
-            >
-              <Save className="w-4 h-4" />
+            <Button className="bg-cyan-500 hover:bg-cyan-600 text-white">
               Save
             </Button>
           </div>
@@ -481,13 +464,10 @@ export function BuySellTransactionReport() {
     <div className="p-8">
       {/* Header */}
       <div className="mb-6 flex items-center justify-between">
-        <div>
-        <h1 className="mb-1 text-2xl font-semibold">Buy / Sell Transactions</h1>
-        <p className="text-muted-foreground">Records transactions based on available stock and rates</p>
-        </div>
-        <Button
+        <h1 className="mb-1 text-2xl font-semibold">Buy / Sell Transaction</h1>
+        <Button 
           onClick={() => setShowEntryForm(true)}
-          className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
+          className="gap-2 bg-blue-600 hover:bg-blue-700 text-white"
         >
           <Plus className="w-4 h-4" />
           New Entry
@@ -495,138 +475,85 @@ export function BuySellTransactionReport() {
       </div>
 
       {/* Filters */}
-      <Card className="p-4 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div>
-            <Label htmlFor="location-filter">Location</Label>
-            <Input 
-             id="location-filter"
-             defaultValue="L001"
-             className="mt-2"
-           />
-          </div>
-          {/* Date Picker */}
-          <div className="space-y-2">
-          <Label htmlFor="from-date">
-            From Date
-          </Label>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                className="w-full justify-start text-left font-normal"
-              >
-                <CalendarIcon className="mr-2 h-4 w-4" />
-                {fromDate ? fromDate.toLocaleDateString('en-SG', { 
-                  year: 'numeric', 
-                  month: 'short', 
-                  day: 'numeric' 
-                }) : <span>Pick a date</span>}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-              <Calendar
-                mode="single"
-                selected={fromDate}
-                onSelect={(newDate) => {
-                  if (newDate) {
-                    setFromDate(newDate);
-                  }
-                }}
-                initialFocus
-              />
-            </PopoverContent>
-          </Popover>
-          </div>
-          {/* Date Picker */}
-          <div className="space-y-2">
-          <Label htmlFor="to-date">
-            To Date
-          </Label>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                className="w-full justify-start text-left font-normal"
-              >
-                <CalendarIcon className="mr-2 h-4 w-4" />
-                {toDate ? toDate.toLocaleDateString('en-SG', { 
-                  year: 'numeric', 
-                  month: 'short', 
-                  day: 'numeric' 
-                }) : <span>Pick a date</span>}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-              <Calendar
-                mode="single"
-                selected={toDate}
-                onSelect={(newDate) => {
-                  if (newDate) {
-                    setToDate(newDate);
-                  }
-                }}
-                initialFocus
-              />
-            </PopoverContent>
-          </Popover>
-          </div>
+      <div className="mb-6 grid grid-cols-[200px_250px_250px_auto] gap-4 items-end">
+        <div>
+          <Label htmlFor="location-filter">Location</Label>
+          <Input 
+            id="location-filter"
+            defaultValue="L001"
+            className="mt-2"
+          />
+        </div>
+        <div>
+          <Label htmlFor="from-date">From date</Label>
+          <Input 
+            id="from-date"
+            type="date"
+            defaultValue="2025-11-12"
+            className="mt-2"
+          />
+        </div>
+        <div>
+          <Label htmlFor="to-date">To date</Label>
+          <Input 
+            id="to-date"
+            type="date"
+            defaultValue="2025-11-12"
+            className="mt-2"
+          />
         </div>
         <div className="flex gap-2">
-          <Button className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200">
+          <Button className="bg-blue-600 hover:bg-blue-700 text-white">
             Submit
           </Button>
-          <Button variant="outline" className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow">
-          <FileText className="w-4 h-4 mr-2" />
-            Export PDF
+          <Button className="bg-red-600 hover:bg-red-700 text-white">
+            PDF
           </Button>
-          <Button variant="outline" className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow">
-          <Download className="w-4 h-4 mr-2" />
-          Export CSV
+          <Button className="bg-green-600 hover:bg-green-700 text-white">
+            CSV
           </Button>
-          </div>
-      </Card>
+        </div>
+      </div>
 
       {/* Transaction Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse">
-          <thead className="sticky top-0 bg-table-header z-10">
-            <tr>
-              <th className="w-[60px] p-2">S.No</th>
-              <th className="w-[100px] p-2">TransNo</th>
-              <th className="w-[120px] p-2">TransDate</th>
-              <th className="w-[100px] p-2">CustCode</th>
-              <th className="w-[100px] p-2">Currency</th>
-              <th className="w-[80px] p-2">B/S</th>
-              <th className="w-[150px] p-2 text-right">F.Currency</th>
-              <th className="w-[120px] p-2 text-right">Rate</th>
-            </tr>
-          </thead>
-          <tbody>
+      <div className="border rounded-lg">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-gray-50">
+              <TableHead className="w-[60px]">S.No</TableHead>
+              <TableHead className="w-[100px]">TransNo</TableHead>
+              <TableHead className="w-[120px]">TransDate</TableHead>
+              <TableHead className="w-[100px]">CustCode</TableHead>
+              <TableHead className="w-[100px]">Currency</TableHead>
+              <TableHead className="w-[80px]">B/S</TableHead>
+              <TableHead className="w-[150px] text-right">F.Currency</TableHead>
+              <TableHead className="w-[120px] text-right">Rate</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {transactions.map((txn) => (
-              <tr key={txn.sNo} className="border-b">
-                <td className="p-2 text-center">{txn.sNo}</td>
-                <td className="p-2 text-center">{txn.transNo}</td>
-                <td className="p-2 text-center">{txn.transDate}</td>
-                <td className="p-2 text-center">{txn.custCode}</td>
-                <td className="p-2 text-center">{txn.currency}</td>
-                <td className="p-2 text-center">
-                  <span
-                    className={`inline-block px-2 py-1 rounded text-white text-xs ${
-                      txn.buySell === "Buy"
-                        ? "bg-green-600 hover:bg-green-700"
-                        : "bg-blue-600 hover:bg-blue-700"
-                    }`}
+              <TableRow key={txn.sNo}>
+                <TableCell>{txn.sNo}</TableCell>
+                <TableCell>{txn.transNo}</TableCell>
+                <TableCell>{txn.transDate}</TableCell>
+                <TableCell>{txn.custCode}</TableCell>
+                <TableCell>{txn.currency}</TableCell>
+                <TableCell>
+                  <Badge 
+                    className={txn.buySell === 'Buy' 
+                      ? 'bg-green-600 hover:bg-green-700' 
+                      : 'bg-blue-600 hover:bg-blue-700'
+                    }
                   >
                     {txn.buySell}
-                  </span>
-                </td>
-                <td className="p-2 text-right">{txn.fCurrency}</td>
-                <td className="p-2 text-right">{txn.rate}</td>
-              </tr>
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-right">{txn.fCurrency}</TableCell>
+                <TableCell className="text-right">{txn.rate}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

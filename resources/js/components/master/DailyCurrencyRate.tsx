@@ -505,12 +505,12 @@ export function DailyCurrencyRate() {
   }  
 
   return (
-    <div className="p-8">
-      <div className="max-w-[1400px] mx-auto">
+    <div className="min-h-screen bg-background p-8">
+      <div className="max-w-[1800px] mx-auto">
         {/* Header Section */}
-        <div className="mb-6 flex items-center justify-between">
+        <div className="flex items-center justify-between mb-4">
           <div>
-            <h1 className="mb-1 text-2xl font-semibold">Daily Currency Rate</h1>
+            <h1 className="mb-1">Daily Currency Rate</h1>
             <p className="text-muted-foreground">
               Manage and update exchange rates for all supported currencies
             </p>
@@ -518,92 +518,124 @@ export function DailyCurrencyRate() {
           {/* <Button
             onClick={handleSyncAllRates}
             disabled={isSyncing}
-            className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
+            className="gap-2 bg-[#2563EB] hover:bg-[#1E40AF] shadow-md hover:shadow-lg transition-all duration-200"
           >
             <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
             {isSyncingAll ? 'Syncing...' : 'Sync Rates'}
           </Button> */}
         </div>
 
+        {/* Divider */}
+        <div className="h-px bg-gradient-to-r from-transparent via-gray-300 to-transparent mb-8" />
+
         {/* Filter Panel */}
-        <Card className="p-4 mb-6">
-          <div className="p-2">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="shadow-lg rounded-2xl border-0 mb-6">
+          <div className="p-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
               {/* Location Code */}
-              <div>
-                <Label htmlFor="location">Location Code</Label>
-                <Select value={selectedLocation} onValueChange={setSelectedLocation}>
-                  <SelectTrigger id="location" className="mt-2">
-                    <SelectValue />
+              <div className="space-y-2">
+                <Label htmlFor="location" className="text-xs text-muted-foreground">
+                  Location Code
+                </Label>
+                <Select value={selectedBranchId} onValueChange={handleBranchChange}>
+                  <SelectTrigger id="location" className="h-11">
+                    <SelectValue placeholder="Select location" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Locations</SelectItem>
-                    {locations.map(loc => (
-                      <SelectItem key={loc.code} value={loc.code}>{loc.code}</SelectItem>
+                    {branches.map((branch) => (
+                      <SelectItem key={branch.id} value={branch.id}>
+                        {branch.location_code}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-              </div>         
+              </div>
 
               {/* Location Name (Read-only) */}
-              <div>
-                  <Label htmlFor="locationName">Location Name</Label>
-                  <Input 
-                    id="locationName" 
-                    value={locationName}
-                    readOnly
-                    className="mt-2"
-                  />
+              <div className="space-y-2">
+                <Label htmlFor="locationName" className="text-xs text-muted-foreground">
+                  Location Name
+                </Label>
+                <Input
+                  id="locationName"
+                  value={selectedBranchName}
+                  readOnly
+                  className="h-11 bg-gray-50"
+                />
               </div>
 
               {/* Date Picker */}
-               <div className="space-y-2">
-                <Label htmlFor="date">
+              <div className="space-y-2">
+                <Label htmlFor="date" className="text-xs text-muted-foreground">
                   Date
                 </Label>
-                <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className="w-full justify-start text-left font-normal"
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {date ? date.toLocaleDateString('en-SG', { 
-                          year: 'numeric', 
-                          month: 'short', 
-                          day: 'numeric' 
-                        }) : <span>Pick a date</span>}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={date}
-                        onSelect={(newDate) => {
-                          if (newDate) {
-                            setDate(newDate);
-                          }
-                        }}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
+                <Popover open={isCalendarOpen} onOpenChange={setCalendarOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full h-11 justify-start text-left font-normal"
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {selectedDate ? selectedDate.toLocaleDateString('en-SG', { 
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric' 
+                      }) : <span>Pick a date</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={selectedDate}
+                      onSelect={handleDateChange}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
               </div>
 
-              {/* Search */}
-              <div className="md:col-span-2">
-              <Label htmlFor="search">Search</Label>
-                <div className="relative mt-2">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input 
+              {/* Search Currency */}
+              <div className="space-y-2">
+                <Label htmlFor="search" className="text-xs text-muted-foreground">
+                  Search Currency
+                </Label>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                  <Input
                     id="search"
-                    placeholder="Search by Lot ID, Source, or Currency..."
+                    placeholder="Search code or name..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10"
+                    className="pl-10 h-11"
                   />
                 </div>
-              </div>          
+              </div>
+
+               {/* Add Currency */}       
+              <div className="space-y-2 text-right">
+                <div className="flex gap-4 mt-6">
+              <PermissionView permission="create" permissions={userPermissions}>
+                <Label htmlFor="search" className="text-xs text-muted-foreground">&nbsp;</Label>
+                  <Button  className="bg-primary hover:bg-primary-600 gap-2"
+                    onClick={handleAddCurrency}>
+                    <Plus className="h-4 w-4" />
+                    Manage Currency
+                  </Button>
+
+                <Button
+                  onClick={handleSyncRates}
+                  disabled={isSyncing}
+                  className="gap-2 bg-[#2563EB] hover:bg-[#1E40AF] shadow-md hover:shadow-lg transition-all duration-200"
+                >
+                  <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
+                  {isSyncing ? 'Syncing...' : 'Sync Rates'}
+                </Button>
+
+              </PermissionView>
+                </div>
+              
+              </div>
+
             </div>
           </div>
         </Card>
@@ -614,7 +646,7 @@ export function DailyCurrencyRate() {
             {/* <div className="overflow-x-auto max-h-[600px]"> */}
             <div>
               <table className="w-full">
-                <thead className="sticky top-0 bg-table-header z-10">
+                <thead className="sticky top-0 bg-gradient-to-r from-[#0077B6] to-[#1E88E5] text-white z-10">
                   <tr>
                     <th className="px-6 py-4 text-left text-sm">
                       Currency Code
@@ -887,21 +919,21 @@ export function DailyCurrencyRate() {
             className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
           >
             <Eraser className="w-4 h-4" />
-            Clear
+            Clear (F3)
           </Button>
           <Button
             variant="outline"
-            className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
+            className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300"
           >
             <X className="w-4 h-4" />
-            Close
-          </Button>
+            Close (Esc)
+          </Button> */}
           <Button
-            onClick={handleSave}
-            className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
+            onClick={handleSaveRate}
+            className="gap-2 bg-gradient-to-r from-[#0077B6] to-[#2563EB] hover:from-[#005A8C] hover:to-[#1E40AF] shadow-lg hover:shadow-xl transition-all duration-200"
           >
             <Save className="w-4 h-4" />
-            Save
+            Save (F7)
           </Button>
         </div>
 
