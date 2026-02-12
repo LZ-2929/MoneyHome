@@ -59,12 +59,12 @@ export default function ScreeningPage({ onNavigate }: ScreeningPageProps) {
   if (showScreeningMaster) {
     return (
       <div className="p-8">
-        <div className="max-w-[1400px] mx-auto">
+        <div className="max-w-[1800px] mx-auto">
           {/* Header with Close Button */}
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-4">
               <div>
-                <h1 className="mb-1">Screening Master</h1>
+                <h1 className="mb-1">Screening Settings</h1>
                 <p className="text-muted-foreground">
                   Configure system screening thresholds and automation settings
                 </p>
@@ -115,7 +115,7 @@ export default function ScreeningPage({ onNavigate }: ScreeningPageProps) {
 
   return (
     <div className="p-8">
-      <div className="max-w-[1600px] mx-auto">
+      <div className="max-w-[1800px] mx-auto">
         {/* Header */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-2">
@@ -135,7 +135,7 @@ export default function ScreeningPage({ onNavigate }: ScreeningPageProps) {
               className="gap-2 text-blue-600 border-blue-200 hover:bg-blue-50"
             >
               <Settings className="w-4 h-4" />
-              Screening Master
+              Screening Settings
             </Button>
           </div>
         </div>

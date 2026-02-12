@@ -108,8 +108,8 @@ export default function TTMASReport() {
   };
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="max-w-[1920px] mx-auto">
+    <div>
+      <div className="max-w-[1800px] mx-auto">
 
         {/* Filter Card */}
         <Card className="shadow-sm mb-6">

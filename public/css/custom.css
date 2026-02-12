@@ -236,7 +236,7 @@ input[data-slot="input"].text-right {
 }
 
 .bg-table-header{
-  background: #001f3d;
+  background: linear-gradient(to right, #0077B6, #1E88E5);
   color: #fff;
   text-transform: uppercase;
 }
