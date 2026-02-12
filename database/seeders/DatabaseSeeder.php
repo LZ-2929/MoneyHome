@@ -32,6 +32,11 @@ class DatabaseSeeder extends Seeder
             CurrencyListingSeeder::class,
             CountryListingSeeder::class,
             NationalityListingSeeder::class,
+            EmploymentTypeListingSeeder::class,
+            SourceOfIncomeListingSeeder::class,
+            NatureOfBusinessiListingSeeder::class,
+            SettlementModeListingSeeder::class,
+            RelationshipListingSeeder::class,
         ]);
     }
 }

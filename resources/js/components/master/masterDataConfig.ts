@@ -77,12 +77,12 @@ export const masterDataCards: MasterDataCard[] = [
     description: 'Define transaction purpose codes for remittances',
     icon: Target,
   },
-  {
-    id: 'SCREENING',
-    title: 'Screening Master',
-    description: 'Configure screening databases and sanctions lists',
-    icon: Search,
-  },
+  // {
+  //   id: 'SCREENING',
+  //   title: 'Screening Master',
+  //   description: 'Configure screening databases and sanctions lists',
+  //   icon: Search,
+  // },
   {
     id: 'RELATIONSHIP',
     title: 'Relationship List',
@@ -90,7 +90,7 @@ export const masterDataCards: MasterDataCard[] = [
     icon: UserCheck,
   },
   {
-    id: 'NATUREOFBUSINESS',
+    id: 'NATURE OF BUSINESS',
     title: 'Nature of Business List',
     description: 'Manage business nature categories for corporate clients',
     icon: FileText,
