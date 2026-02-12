@@ -478,7 +478,7 @@ export function BuySellTransactionReport() {
 
   // Transaction Listing View
   return (
-    <div className="p-8">
+    <div className="p-8 max-w-[1800px] mx-auto">
       {/* Header */}
       <div className="mb-6 flex items-center justify-between">
         <div>
@@ -604,7 +604,7 @@ export function BuySellTransactionReport() {
           </thead>
           <tbody>
             {transactions.map((txn) => (
-              <tr key={txn.sNo} className="border-b">
+              <tr key={txn.sNo} className="border">
                 <td className="p-2 text-center">{txn.sNo}</td>
                 <td className="p-2 text-center">{txn.transNo}</td>
                 <td className="p-2 text-center">{txn.transDate}</td>

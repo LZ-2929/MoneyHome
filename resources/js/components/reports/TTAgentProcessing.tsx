@@ -782,7 +782,7 @@ export function TTAgentProcessing() {
   const totals = calculateTotals(filteredExportData);
 
   return (
-    <div className="p-8">
+    <div className="p-8 max-w-[1800px] mx-auto">
       {/* Header */}
       <div className="mb-8">
         <h1 className="mb-1 text-2xl font-semibold">TT Agent Processing</h1>

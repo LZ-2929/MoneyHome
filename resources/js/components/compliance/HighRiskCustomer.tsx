@@ -187,7 +187,7 @@ export default function HighRiskCustomer() {
 
   return (
     <div className="p-8">
-      <div className="max-w-[1600px] mx-auto">
+      <div className="max-w-[1800px] mx-auto">
         {/* Header */}
         <div className="mb-6">
             <div>
