@@ -85,7 +85,23 @@ export function ScreeningMaster() {
   );
 
   return (
-    <>
+    <div className="p-8">
+      <div className="max-w-[1800px] mx-auto">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-gradient-to-br from-[#1E88E5] to-[#1565C0] rounded-xl flex items-center justify-center shadow-lg">
+              <Shield className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h1 className="mb-1">Screening Master</h1>
+              <p className="text-muted-foreground">
+                Configure system screening thresholds and automation settings
+              </p>
+            </div>
+          </div>
+        </div>
+
         {/* Configuration Card */}
         <Card className="shadow-lg rounded-2xl border-0 mb-8">
           <div className="p-8">
@@ -403,6 +419,7 @@ export function ScreeningMaster() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+      </div>
+    </div>
   );
 }

@@ -101,7 +101,7 @@ export function CompanyMaster() {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleBranchInputChange = (field: string, value: string) => {
+  const handleBranchInputChange = (field: string, value: any) => {
     setBranchFormData(prev => ({ ...prev, [field]: value }));
   };
 
@@ -172,9 +172,7 @@ export function CompanyMaster() {
     active: true,
   });
 
-  const handleBranchInputChange = (field: string, value: any) => {
-    setBranchFormData(prev => ({ ...prev, [field]: value }));
-  };
+
 
 
   const handleSaveBranch = async () => {

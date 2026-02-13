@@ -606,7 +606,7 @@ export default function TTAuditReport() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-8 lg:p-8 md:p-6 sm:p-4">
+    <div>
       <div className="max-w-[1800px] mx-auto">
         {/* Header */}
         <div className="mb-6">
