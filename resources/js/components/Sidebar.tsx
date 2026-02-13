@@ -48,7 +48,7 @@ const navigationItems: MenuItem[] = [
     id: 'buysell', 
     label: 'Finance ', 
     icon: ArrowLeftRight,
-    permissions: ['buy_sell_transaction.view','daily_currency_rate.view', 'location_currency_stock.view','agent_daily_rate.view'],
+    permissions: ['buy_sell_transaction.view','daily_currency_rate.view', 'location_currency_stock.view', 'currency_stock_update.view', 'agent_daily_rate.view'],
     children: [
       { id: 'buyselltransactionreport', label: 'Buy/Sell Transaction', permission: 'buy_sell_transaction.view' },
       { id: 'dailycurrencyrate', label: 'Daily Currency Rate', permission: 'daily_currency_rate.view'},
