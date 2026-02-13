@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CashCustomerCreateRequest;
+use App\Http\Requests\CashCustomerEditRequest;
 use App\Http\Requests\CashCustomerListRequest;
 use App\Http\Resources\CashCustomerResource;
 use App\Models\CashCustomer;
@@ -40,12 +41,12 @@ class CashCustomerController extends Controller
         return (new CashCustomerResource($ccustomer))->response()->setStatusCode(201);
     }
 
-    // public function update(UserUpdateRequest $request, User $user)
-    // {
-    //     $data = $request->validated();
-    //     $user->update($data);
-    //     return response()->json(['data' => $user]);
-    // }
+    public function update(CashCustomerEditRequest $request, CashCustomer $cashCustomer)
+    {
+        $data = $request->validated();
+        $cashCustomer->update($data);
+        return response()->json(['data' => $cashCustomer]);
+    }
 
     // public function destroy(User $user)
     // {

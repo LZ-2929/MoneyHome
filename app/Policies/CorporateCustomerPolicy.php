@@ -22,13 +22,11 @@ class CorporateCustomerPolicy
 
     public function update(User $user, CorporateCustomer $target)
     {
-        if ($user->id === $target->id) return true;
         return $user->hasRole(['Superadmin', 'Admin']);
     }
 
     public function delete(User $user, CorporateCustomer $target)
     {
-        if ($user->id === $target->id) return false;
         return $user->hasRole(['Superadmin', 'Admin']);
     }
 }

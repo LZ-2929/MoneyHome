@@ -22,13 +22,12 @@ class CashCustomerPolicy
 
     public function update(User $user, CashCustomer $target)
     {
-        if ($user->id === $target->id) return true;
+        \Log::info($user->hasRole(['Superadmin', 'Admin']));
         return $user->hasRole(['Superadmin', 'Admin']);
     }
 
     public function delete(User $user, CashCustomer $target)
     {
-        if ($user->id === $target->id) return false;
         return $user->hasRole(['Superadmin', 'Admin']);
     }
 }

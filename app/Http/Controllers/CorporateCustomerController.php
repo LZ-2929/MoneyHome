@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CorporateCustomerCreateRequest;
+use App\Http\Requests\CorporateCustomerEditRequest;
 use App\Http\Requests\CorporateCustomerListRequest;
 use App\Http\Resources\CorporateCustomerResource;
 use App\Models\CorporateCustomer;
@@ -22,7 +23,8 @@ class CorporateCustomerController extends Controller
             $r->whereHas('location', function($q) use($request) {
                 $q->where('name', 'like', "%{$request->locationQuery}%");
             });
-        }        
+        }
+        $r->orderBy('id', 'desc');
         return CorporateCustomerResource::collection($r->paginate($request->pageSize));
     }
 
@@ -37,5 +39,13 @@ class CorporateCustomerController extends Controller
         $data['location_id'] = $user->location_id;
         $ccustomer = CorporateCustomer::create($data);
         return (new CorporateCustomerResource($ccustomer))->response()->setStatusCode(201);
+    }
+
+
+    public function update(CorporateCustomerEditRequest $request, CorporateCustomer $corporateCustomer)
+    {
+        $data = $request->validated();
+        $corporateCustomer->update($data);
+        return response()->json(['data' => $corporateCustomer]);
     }
 }

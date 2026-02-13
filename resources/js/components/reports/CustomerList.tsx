@@ -72,6 +72,7 @@ export function CustomerList() {
   }
 
   const cashFormDefaultValue = {
+          id: '',
           customer_code: 'CASH',
           ic: '',
           name: '',
@@ -89,6 +90,7 @@ export function CustomerList() {
   };
 
   const corporateFormDefaultValue = {
+          id: '',
           customer_code: 'CORP',
           name: '',
           register_no: '',
@@ -112,6 +114,8 @@ export function CustomerList() {
   const [activeTab, setActiveTab] = useState<'cash' | 'corporate'>('cash');
   const [showCustomerDialog, setShowCustomerDialog] = useState(false);
   const [customerModalTab, setCustomerModalTab] = useState<'cash' | 'corporate'>('cash');
+  const [editState, setEditState] = useState(false);  
+
   const [showScanDialog, setShowScanDialog] = useState(false);
   const [showUploadDialog, setShowUploadDialog] = useState(false);
   const [scanningActive, setScanningActive] = useState(false);
@@ -226,7 +230,11 @@ export function CustomerList() {
 
   const handleCashCustomerFormSubmit = async (vals: any) => {
     try{
-      await cashCustomerService.create(vals);
+      if(editState)
+        await cashCustomerService.update(vals.id, vals);
+      else
+        await cashCustomerService.create(vals);
+
       toast.success(`Cash Customer created successfully`);
     }
     catch(e) {
@@ -235,26 +243,45 @@ export function CustomerList() {
     }
     finally {
       const params = { pageSize: cashEntriesPerPage, page: cashCurrentPage }
-      await executeCashCustomer(params);
+      const cashCustomer = await executeCashCustomer(params); 
+      setCashCustomer(cashCustomer.data ?? []);
+
       setShowCustomerDialog(false);
+      setEditState(false);
+      cashReset(cashFormDefaultValue);
+      corporateReset(corporateFormDefaultValue);
     }
   }
 
-
   const handleCorperateCustomerFormSubmit = async (vals: any) => {
     try{
-      await corporateCustomerService.create(vals);
-      toast.success(`Cash Customer created successfully`);
+      if(editState)
+          await corporateCustomerService.update(vals.id, vals);
+      else
+          await corporateCustomerService.create(vals);
+
+      toast.success(`Corporate Customer created successfully`);
     }
     catch(e) {
-        const message = e?.response?.data?.message || e?.message || 'Failed to create cash user';
+        const message = e?.response?.data?.message || e?.message || 'Failed to create corporate user';
         toast.error(message);
     }
     finally {
       const params = { pageSize: corpEntriesPerPage, page: corpCurrentPage }
-      await executeCorporateCustomer(params);
+      const corporateCustomer = await executeCorporateCustomer(params);
+      setCorporateCustomer(corporateCustomer.data ?? []);
       setShowCustomerDialog(false);
+      setEditState(false);
+      cashReset(cashFormDefaultValue);
+      corporateReset(corporateFormDefaultValue);
     }
+  }
+
+  const setCustomer = (customer: any, type: 'cash' | 'corporate') => {
+    if(type == 'cash') 
+      cashReset(customer);
+    else
+      corporateReset(customer);
   }
 
   // Pagination for cash customers
@@ -308,7 +335,7 @@ export function CustomerList() {
           </p>
         </div>
         <Button 
-          onClick={() => { corporateReset(); cashReset(); setShowCustomerDialog(true)}} 
+          onClick={() => { corporateReset(corporateFormDefaultValue); cashReset(cashFormDefaultValue); setShowCustomerDialog(true)}} 
           className="bg-green-600 hover:bg-green-700"
           title="Add New Customer"
         >
@@ -523,7 +550,7 @@ export function CustomerList() {
                               <Button
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => {}}
+                                    onClick={() => { setCustomerModalTab('cash'); setShowCustomerDialog(true); setEditState(true); setCustomer(customer, 'cash'); }}
                                     className="h-8 w-8 p-0"
                                   >
                                 <Edit className="h-4 w-4" />
@@ -720,6 +747,7 @@ export function CustomerList() {
                       <TableHead>Company Reg No</TableHead>
                       <TableHead>Money Changer License</TableHead>
                       <TableHead>Status</TableHead>
+                      <TableHead>Action</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -764,6 +792,16 @@ export function CustomerList() {
                             >
                               {customer.active ? 'Active' : 'Inactive'}
                             </Badge>
+                          </TableCell>
+                          <TableCell>
+                              <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => { setCustomerModalTab('corporate'); setShowCustomerDialog(true); setEditState(true); setCustomer(customer, 'corporate'); }}
+                                    className="h-8 w-8 p-0"
+                                  >
+                                <Edit className="h-4 w-4" />
+                              </Button>
                           </TableCell>
                         </TableRow>
                       ))
@@ -830,7 +868,7 @@ export function CustomerList() {
           {/* Backdrop */}
           <div 
             className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-            onClick={() => setShowCustomerDialog(false)}
+            onClick={() => {setShowCustomerDialog(false); setEditState(false);}}
           />
           
           {/* Modal Container - 90% width and height, centered */}
@@ -874,10 +912,10 @@ export function CustomerList() {
             <div className="flex-1 overflow-y-auto px-8 py-6">
               <Tabs value={customerModalTab} onValueChange={(value) => setCustomerModalTab(value as 'cash' | 'corporate')}>
                 <TabsList className="grid w-full max-w-xs grid-cols-2 mb-6">
-                  <TabsTrigger value="cash">Cash</TabsTrigger>
-                  <TabsTrigger value="corporate">Corporate</TabsTrigger>
+                  <TabsTrigger value="cash" disabled={editState} >Cash</TabsTrigger>
+                  <TabsTrigger value="corporate" disabled={editState}>Corporate</TabsTrigger>
                 </TabsList>
-
+                
                 <TabsContent value="cash">
                   <form className="space-y-6" onSubmit={handleCashSubmit(handleCashCustomerFormSubmit)}>
                     {/* Row 1: Cust Code & Country */}
