@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Download, FileDown, Filter, TrendingUp, Calendar as CalendarIcon } from 'lucide-react';
+import { Search, Download, FileDown, Filter, TrendingUp, Calendar as CalendarIcon, Eraser } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
@@ -10,14 +10,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../ui/select';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
 import { Calendar } from '../ui/calendar';
@@ -174,7 +166,7 @@ export function CustomerBalanceReport() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-6 space-y-6 max-w-[1800px] mx-auto">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
@@ -230,18 +222,20 @@ export function CustomerBalanceReport() {
             {/* Action Buttons */}
             <div className="flex items-center justify-between pt-2">
               <div className="flex items-center gap-2">
-                <Button type="submit" className="gap-2">
+                <Button type="submit" className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200">
                   <Search className="h-4 w-4" />
                   Search
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
+                  className="bgap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                   onClick={() => {
                     setDate(new Date());
                     setSearchQuery('');
                   }}
                 >
+                  <Eraser className="h-4 w-4" />
                   Clear
                 </Button>
               </div>
@@ -250,19 +244,19 @@ export function CustomerBalanceReport() {
                   type="button"
                   variant="outline"
                   onClick={handleExportPDF}
-                  className="gap-2"
+                  className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                 >
                   <FileDown className="h-4 w-4" />
-                  PDF
+                  Export PDF
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={handleExportCSV}
-                  className="gap-2"
+                  className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                 >
                   <Download className="h-4 w-4" />
-                  CSV
+                  Export CSV
                 </Button>
               </div>
             </div>
@@ -305,7 +299,7 @@ export function CustomerBalanceReport() {
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <CardTitle className="text-base">Balance Records</CardTitle>
+              <CardTitle className="text-base text-lg font-semibold tracking-tight">Balance Records</CardTitle>
             </div>
             <div className="flex items-center gap-4">
               {/* Search Box */}
@@ -342,66 +336,73 @@ export function CustomerBalanceReport() {
         <CardContent className="p-0">
           {/* Table */}
           <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-16">S.No.</TableHead>
-                  <TableHead>Cust Code</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead className="text-right">Opening Balance</TableHead>
-                  <TableHead className="text-right">Balance</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {currentCustomers.length > 0 ? (
-                  <>
-                    {currentCustomers.map((customer, index) => (
-                      <TableRow key={customer.id}>
-                        <TableCell className="text-muted-foreground">
-                          {startIndex + index + 1}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="secondary">{customer.custCode}</Badge>
-                        </TableCell>
-                        <TableCell>{customer.name}</TableCell>
-                        <TableCell className="text-right">
-                          {formatCurrency(customer.openingBalance)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <span
-                            className={
-                              customer.balance >= customer.openingBalance
-                                ? 'text-green-600 dark:text-green-400'
-                                : 'text-orange-600 dark:text-orange-400'
-                            }
-                          >
-                            {formatCurrency(customer.balance)}
-                          </span>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                    {/* Total Row */}
-                    <TableRow className="bg-muted/50">
-                      <TableCell colSpan={3} className="text-right">
-                        <strong>Total</strong>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <strong>{formatCurrency(totalOpeningBalance)}</strong>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <strong>{formatCurrency(totalBalance)}</strong>
-                      </TableCell>
-                    </TableRow>
-                  </>
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={5} className="text-center h-32 text-muted-foreground">
-                      No balance records found
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
+            <div className=" border overflow-hidden">
+              <table className="w-full border-collapse text-sm">
+                <thead className="sticky top-0 bg-table-header z-10">
+                  <tr>
+                    <th className="text-sm w-16 px-3 py-2 text-left">S.No.</th>
+                    <th className="text-sm px-3 py-2 text-left">Cust Code</th>
+                    <th className="text-sm px-3 py-2 text-left">Name</th>
+                    <th className="text-sm px-3 py-2 text-right">Opening Balance</th>
+                    <th className="text-sm px-3 py-2 text-right">Balance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {currentCustomers.length > 0 ? (
+                    <>
+                      {currentCustomers.map((customer, index) => (
+                        <tr key={customer.id} className="border-b border-gray-200">
+                          <td className="px-3 py-2 text-muted-foreground text-center">
+                            {startIndex + index + 1}
+                          </td>
+                          <td className="px-3 py-2">
+                            <span className="inline-block px-2 py-1 rounded border text-xs">
+                              {customer.custCode}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2">{customer.name}</td>
+                          <td className="px-3 py-2 text-right">
+                            {formatCurrency(customer.openingBalance)}
+                          </td>
+                          <td className="px-3 py-2 text-right">
+                            <span
+                              className={
+                                customer.balance >= customer.openingBalance
+                                  ? "text-green-600 dark:text-green-400"
+                                  : "text-orange-600 dark:text-orange-400"
+                              }
+                            >
+                              {formatCurrency(customer.balance)}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                      {/* Total Row */}
+                      <tr className="bg-muted/50">
+                        <td colSpan={3} className="px-3 py-2 text-right">
+                          <strong>Total</strong>
+                        </td>
+                        <td className="px-3 py-2 text-right">
+                          <strong>{formatCurrency(totalOpeningBalance)}</strong>
+                        </td>
+                        <td className="px-3 py-2 text-right">
+                          <strong>{formatCurrency(totalBalance)}</strong>
+                        </td>
+                      </tr>
+                    </>
+                  ) : (
+                    <tr>
+                      <td
+                        colSpan={5}
+                        className="text-center h-32 text-muted-foreground px-3 py-2"
+                      >
+                        No balance records found
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {/* Pagination */}

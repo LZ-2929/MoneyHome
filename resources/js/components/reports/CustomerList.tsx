@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Download, FileDown, Filter, Users, Building2, Printer, X, ScanLine, Upload, FileUp } from 'lucide-react';
+import { Search, Download, FileDown, Filter, Users, Building2, Printer, X, ScanLine, Upload, FileUp, Eraser, FileText, Save } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
@@ -11,14 +11,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../ui/select';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
@@ -357,7 +349,7 @@ export function CustomerList() {
 
     for (let i = startPage; i <= endPage; i++) {
       pages.push(
-        <Button
+        <Button 
           key={i}
           variant={currentPage === i ? 'default' : 'outline'}
           size="sm"
@@ -373,7 +365,7 @@ export function CustomerList() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-8 space-y-6">
       {/* Header */}
       <div className="mb-6 flex items-center justify-between">
         <div>
@@ -384,7 +376,7 @@ export function CustomerList() {
         </div>
         <Button 
           onClick={() => setShowCustomerDialog(true)} 
-          className="bg-green-600 hover:bg-green-700"
+          className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
           title="Add New Customer"
         >
           <Users className="w-4 h-4 mr-2" />
@@ -475,6 +467,7 @@ export function CustomerList() {
                     <Button
                       type="button"
                       variant="outline"
+                      className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
                       onClick={() => {
                         setCashLocation('');
                         setCashNameFilter('');
@@ -483,6 +476,7 @@ export function CustomerList() {
                         setCashCurrentPage(1);
                       }}
                     >
+                      <Eraser className="w-4 h-4" />
                       Clear
                     </Button>
                   </div>
@@ -490,8 +484,8 @@ export function CustomerList() {
                     <Button
                       type="button"
                       variant="outline"
+                      className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
                       onClick={handleCashPrint}
-                      className="gap-2"
                     >
                       <Printer className="h-4 w-4" />
                       Print
@@ -500,19 +494,19 @@ export function CustomerList() {
                       type="button"
                       variant="outline"
                       onClick={() => handleExport('pdf')}
-                      className="gap-2"
+                      className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
                     >
-                      <FileDown className="h-4 w-4" />
-                      PDF
+                      <Download className="h-4 w-4" />
+                      Export PDF
                     </Button>
                     <Button
                       type="button"
                       variant="outline"
                       onClick={() => handleExport('csv')}
-                      className="gap-2"
+                      className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
                     >
-                      <Download className="h-4 w-4" />
-                      CSV
+                      <FileText className="h-4 w-4" />
+                      Export CSV
                     </Button>
                   </div>
                 </div>
@@ -524,7 +518,7 @@ export function CustomerList() {
           <Card>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-base">Customer Records</CardTitle>
+                <CardTitle className="text-lg font-semibold tracking-tight">Customer Records</CardTitle>
                 <div className="flex items-center gap-2">
                   <Label htmlFor="cash-entries" className="text-sm text-muted-foreground">
                     Show
@@ -547,59 +541,65 @@ export function CustomerList() {
             <CardContent className="p-0">
               {/* Table */}
               <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-16">S.No.</TableHead>
-                      <TableHead>Cust Code</TableHead>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Phone</TableHead>
-                      <TableHead>DOB</TableHead>
-                      <TableHead>NRIC No</TableHead>
-                      <TableHead>Status</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                <table className="w-full border-collapse">
+                  <thead className="sticky top-0 bg-table-header z-10">
+                    <tr>
+                      <th className="p-2 uppercase text-sm text-left">S.No.</th>
+                      <th className="p-2 uppercase text-sm text-left">Cust Code</th>
+                      <th className="p-2 uppercase text-sm text-left">Name</th>
+                      <th className="p-2 uppercase text-sm text-left">Phone</th>
+                      <th className="p-2 uppercase text-sm text-left">DOB</th>
+                      <th className="p-2 uppercase text-sm text-left">NRIC No</th>
+                      <th className="p-2 uppercase text-sm text-left">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
                     {currentCashCustomers.length > 0 ? (
                       currentCashCustomers.map((customer, index) => (
-                        <TableRow key={customer.id}>
-                          <TableCell className="text-muted-foreground">
+                        <tr key={customer.id} className="border-b">
+                          <td className="p-2 text-muted-foreground">
                             {cashStartIndex + index + 1}
-                          </TableCell>
-                          <TableCell>
-                            <Badge
-                              variant={customer.custCode === 'GLOBAL' ? 'default' : 'secondary'}
+                          </td>
+                          <td className="p-2">
+                            <span
+                              className={`inline-block px-2 py-1 rounded text-xs ${
+                                customer.custCode === "GLOBAL"
+                                  ? "bg-gray-800 text-white"
+                                  : "bg-gray-200 text-gray-800"
+                              }`}
                             >
                               {customer.custCode}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>{customer.name}</TableCell>
-                          <TableCell>{customer.phone}</TableCell>
-                          <TableCell className="text-muted-foreground">
-                            {customer.dob}
-                          </TableCell>
-                          <TableCell className="text-muted-foreground">
-                            {customer.nricNo}
-                          </TableCell>
-                          <TableCell>
-                            <Badge
-                              variant={customer.status === 'active' ? 'default' : 'secondary'}
-                              className={customer.status === 'active' ? 'bg-green-600' : ''}
+                            </span>
+                          </td>
+                          <td className="p-2">{customer.name}</td>
+                          <td className="p-2">{customer.phone}</td>
+                          <td className="p-2 text-muted-foreground">{customer.dob}</td>
+                          <td className="p-2 text-muted-foreground">{customer.nricNo}</td>
+                          <td className="p-2">
+                            <span
+                              className={`inline-block px-2 py-1 rounded text-xs ${
+                                customer.status === "active"
+                                  ? "bg-green-600 text-white"
+                                  : "bg-gray-300 text-gray-800"
+                              }`}
                             >
-                              {customer.status === 'active' ? 'Active' : 'Inactive'}
-                            </Badge>
-                          </TableCell>
-                        </TableRow>
+                              {customer.status === "active" ? "Active" : "Inactive"}
+                            </span>
+                          </td>
+                        </tr>
                       ))
                     ) : (
-                      <TableRow>
-                        <TableCell colSpan={7} className="text-center h-32 text-muted-foreground">
+                      <tr>
+                        <td
+                          colSpan={7}
+                          className="text-center h-32 text-muted-foreground p-2"
+                        >
                           No customers found
-                        </TableCell>
-                      </TableRow>
+                        </td>
+                      </tr>
                     )}
-                  </TableBody>
-                </Table>
+                  </tbody>
+                </table>
               </div>
 
               {/* Pagination */}
@@ -698,11 +698,13 @@ export function CustomerList() {
                     <Button
                       type="button"
                       variant="outline"
+                      className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
                       onClick={() => {
                         setCorpLocation('');
                         setCorpActiveOnly(false);
                       }}
                     >
+                      <Eraser className="w-4 h-4" />
                       Clear
                     </Button>
                   </div>
@@ -711,19 +713,19 @@ export function CustomerList() {
                       type="button"
                       variant="outline"
                       onClick={() => handleExport('pdf')}
-                      className="gap-2"
+                      className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
                     >
-                      <FileDown className="h-4 w-4" />
-                      PDF
+                      <Download className="h-4 w-4" />
+                      Export PDF
                     </Button>
                     <Button
                       type="button"
                       variant="outline"
                       onClick={() => handleExport('csv')}
-                      className="gap-2"
+                      className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
                     >
-                      <Download className="h-4 w-4" />
-                      CSV
+                      <FileText className="h-4 w-4" />
+                      Export CSV
                     </Button>
                   </div>
                 </div>
@@ -735,7 +737,7 @@ export function CustomerList() {
           <Card>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-base">Customer Records</CardTitle>
+                <CardTitle className="text-lg font-semibold tracking-tight">Customer Records</CardTitle>
                 <div className="flex items-center gap-2">
                   <Label htmlFor="corp-entries" className="text-sm text-muted-foreground">
                     Show
@@ -758,70 +760,56 @@ export function CustomerList() {
             <CardContent className="p-0">
               {/* Table */}
               <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-16">S.No.</TableHead>
-                      <TableHead>Cust Code</TableHead>
-                      <TableHead>Customer Name</TableHead>
-                      <TableHead>Phone</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead>DOB</TableHead>
-                      <TableHead>Company Reg No</TableHead>
-                      <TableHead>Money Changer License</TableHead>
-                      <TableHead>NRIC No</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {currentCorpCustomers.length > 0 ? (
-                      currentCorpCustomers.map((customer, index) => (
-                        <TableRow key={customer.id}>
-                          <TableCell className="text-muted-foreground">
-                            {corpStartIndex + index + 1}
-                          </TableCell>
-                          <TableCell>
-                            <Badge
-                              variant={
-                                customer.custCode === 'GLOBAL' || customer.custCode === 'TRANGLO'
-                                  ? 'default'
-                                  : 'secondary'
-                              }
-                            >
-                              {customer.custCode}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="max-w-xs">
-                            {customer.custName}
-                          </TableCell>
-                          <TableCell className="text-muted-foreground">
-                            {customer.phone || '-'}
-                          </TableCell>
-                          <TableCell className="text-muted-foreground">
-                            {customer.email || '-'}
-                          </TableCell>
-                          <TableCell className="text-muted-foreground">
-                            {customer.dob || '-'}
-                          </TableCell>
-                          <TableCell className="text-muted-foreground">
-                            {customer.companyRegNo || '-'}
-                          </TableCell>
-                          <TableCell className="text-muted-foreground">
-                            {customer.moneyChangerLicense || '-'}
-                          </TableCell>
-                          <TableCell className="text-muted-foreground">
-                            {customer.nricNo || '-'}
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    ) : (
-                      <TableRow>
-                        <TableCell colSpan={9} className="text-center h-32 text-muted-foreground">
-                          No customers found
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
+              <table className="w-full border-collapse">
+                <thead className="sticky top-0 bg-table-header z-10">
+                  <tr>
+                    <th className="p-2 text-sm">S.No.</th>
+                    <th className="p-2 text-sm">Cust Code</th>
+                    <th className="p-2 text-sm">Customer Name</th>
+                    <th className="p-2 text-sm">Phone</th>
+                    <th className="p-2 text-sm">Email</th>
+                    <th className="p-2 text-sm">DOB</th>
+                    <th className="p-2 text-sm">Company Reg No</th>
+                    <th className="p-2 text-sm">Money Changer License</th>
+                    <th className="p-2 text-sm">NRIC No</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {currentCorpCustomers.length > 0 ? (
+                    currentCorpCustomers.map((customer, index) => (
+                      <tr key={customer.id} className="border-b">
+                        <td className="p-2 text-muted-foreground text-center">
+                          {corpStartIndex + index + 1}
+                        </td>
+                        <td className="p-2">
+                          <span
+                            className={`inline-block px-2 py-1 rounded text-white text-xs ${
+                              customer.custCode === "GLOBAL" || customer.custCode === "TRANGLO"
+                                ? "bg-gray-800"
+                                : "bg-gray-400"
+                            }`}
+                          >
+                            {customer.custCode}
+                          </span>
+                        </td>
+                        <td className="p-2 max-w-xs">{customer.custName}</td>
+                        <td className="p-2 text-muted-foreground">{customer.phone || "-"}</td>
+                        <td className="p-2 text-muted-foreground">{customer.email || "-"}</td>
+                        <td className="p-2 text-muted-foreground">{customer.dob || "-"}</td>
+                        <td className="p-2 text-muted-foreground">{customer.companyRegNo || "-"}</td>
+                        <td className="p-2 text-muted-foreground">{customer.moneyChangerLicense || "-"}</td>
+                        <td className="p-2 text-muted-foreground">{customer.nricNo || "-"}</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={9} className="text-center h-32 text-muted-foreground">
+                        No customers found
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
               </div>
 
               {/* Pagination */}
@@ -887,21 +875,21 @@ export function CustomerList() {
               <div className="flex items-center gap-3">
                 <Button 
                   onClick={() => setShowScanDialog(true)} 
-                  className="bg-blue-600 hover:bg-blue-700"
+                  className="bg-blue-600 hover:bg-blue-700 shadow-lg hover:shadow-xl transition-all duration-200"
                 >
                   <ScanLine className="w-4 h-4 mr-2" />
                   Scan
                 </Button>
                 <Button 
                   onClick={() => setShowUploadDialog(true)} 
-                  className="bg-blue-600 hover:bg-blue-700"
+                  className="bg-blue-600 hover:bg-blue-700 shadow-lg hover:shadow-xl transition-all duration-200"
                 >
                   <Upload className="w-4 h-4 mr-2" />
                   Upload KYC form
                 </Button>
                 <Button 
                   onClick={() => console.log('Upload Documents')} 
-                  className="bg-green-600 hover:bg-green-700"
+                  className="bg-blue-600 hover:bg-blue-700 shadow-lg hover:shadow-xl transition-all duration-200"
                 >
                   <FileUp className="w-4 h-4 mr-2" />
                   Upload Documents
@@ -950,7 +938,7 @@ export function CustomerList() {
                     {/* Row 2: NRIC No & Postal Code */}
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
-                        <Label htmlFor="nricNo" className="text-blue-600">NRIC No*</Label>
+                        <Label htmlFor="nricNo" >NRIC No*</Label>
                         <Input id="nricNo" placeholder="S1234567D" />
                       </div>
                       <div className="space-y-2">
@@ -1046,19 +1034,22 @@ export function CustomerList() {
                       <Button 
                         type="button" 
                         variant="outline"
+                        className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
                         onClick={() => setShowCustomerDialog(false)}
                       >
+                        <X className="h-4 w-4" />
                         Cancel
                       </Button>
                       <Button 
                         type="submit" 
-                        className="bg-green-600 hover:bg-green-700"
+                        className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
                         onClick={(e) => {
                           e.preventDefault();
                           console.log('Save customer');
                           setShowCustomerDialog(false);
                         }}
                       >
+                        <Save className="h-4 w-4" />
                         Save Customer
                       </Button>
                     </div>
@@ -1164,19 +1155,22 @@ export function CustomerList() {
                       <Button 
                         type="button" 
                         variant="outline"
+                        className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
                         onClick={() => setShowCustomerDialog(false)}
                       >
+                        <X className="h-4 w-4" />
                         Cancel
                       </Button>
                       <Button 
                         type="submit" 
-                        className="bg-green-600 hover:bg-green-700"
+                        className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
                         onClick={(e) => {
                           e.preventDefault();
                           console.log('Save corporate customer');
                           setShowCustomerDialog(false);
                         }}
                       >
+                        <Save className="h-4 w-4" />
                         Save Customer
                       </Button>
                     </div>

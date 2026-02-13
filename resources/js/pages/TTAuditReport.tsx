@@ -4,7 +4,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { useState } from 'react';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { getBreadcrumbs } from '@/utils/breadcrumbs';
-import { TTAgentReport } from '@/components/reports/TTAgentReport';
+import { TTAuditHistory } from '@/components/compliance/TTAuditHistory';
 
 
 
@@ -18,7 +18,7 @@ export default function TTAuditReportPage() {
                 <Sidebar activeSection={activeSection} />
                 <main className="flex-1 overflow-auto">
                     <Breadcrumb items={getBreadcrumbs(activeSection)} onNavigate={setActiveSection} />
-                    <TTAgentReport />
+                    <TTAuditHistory />
                 </main>
             </div>
             <Toaster />

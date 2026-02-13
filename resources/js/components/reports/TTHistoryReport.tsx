@@ -118,7 +118,7 @@ export default function TTHistoryReport() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-8">
+    <div className="p-8">
       <div className="max-w-[1800px] mx-auto">
         {/* Header */}
         <div className="mb-6">

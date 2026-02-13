@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Search, Plus, Save, X as XIcon, Edit2, Trash2 } from 'lucide-react';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { Badge } from '../ui/badge';
 import {
   Select,
@@ -15,12 +14,11 @@ import {
 } from '../ui/select';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { toast } from 'sonner';
-import alertService from '@/services/alertServices';
 
 interface AlertListEntry {
   id: number;
   name: string;
-  nric: string;
+  nricNo: string;
   nationality: string;
   country: string;
   type: 'Corporate' | 'Individual';
@@ -36,7 +34,7 @@ export default function HaratanAlertList() {
   
   const [formData, setFormData] = useState({
     name: '',
-    nric: '',
+    nricNo: '',
     nationality: '',
     country: '',
     type: 'Individual' as 'Corporate' | 'Individual',
@@ -44,25 +42,65 @@ export default function HaratanAlertList() {
     description: '',
   });
 
-  const [alertList, setAlertList] = useState<AlertListEntry[]>([]);
-
-  useEffect(() => {
-    alertService.getAllAlerts()
-      .then((data) => setAlertList(data))
-      .catch(() => toast.error('Failed to load alerts'));
-  }, []);
+  // Mock data
+  const [alertList, setAlertList] = useState<AlertListEntry[]>([
+    {
+      id: 1,
+      name: 'CHEN EH EE',
+      nricNo: 'S1416946F',
+      nationality: 'Singapore',
+      country: 'Singapore',
+      type: 'Individual',
+      dob: '1985-05-15',
+      description: 'High risk individual'
+    },
+    {
+      id: 2,
+      name: 'LEONG SAU LIN',
+      nricNo: 'S2583173Z',
+      nationality: 'Singapore',
+      country: 'Singapore',
+      type: 'Individual',
+      dob: '1978-08-22',
+      description: 'Monitor transactions'
+    },
+    {
+      id: 3,
+      name: 'FAWZIAH BINTE MAHMOOD',
+      nricNo: 'S1583572I',
+      nationality: 'Singapore',
+      country: 'Singapore',
+      type: 'Individual',
+      dob: '1990-03-10',
+      description: 'PEP screening required'
+    },
+    {
+      id: 4,
+      name: 'HISH SHU CHEN',
+      nricNo: 'S7410167D',
+      nationality: 'Singapore',
+      country: 'Singapore',
+      type: 'Individual',
+      dob: '1982-11-28',
+      description: 'Enhanced due diligence'
+    },
+    {
+      id: 5,
+      name: 'GOON WAI LENG GILLIAN',
+      nricNo: 'S1504875A',
+      nationality: 'Singapore',
+      country: 'Singapore',
+      type: 'Individual',
+      dob: '1988-07-05',
+      description: 'Sanctions list check'
+    },
+  ]);
 
   // Filter data
-  const filteredList = alertList.filter((entry) =>{
-    const name = entry?.name ?? "";
-    const nric = entry?.nric ?? "";
-    const query = searchQuery ?? "";
-
-    return (
-      name.toLowerCase().includes(query.toLowerCase()) ||
-      nric.toLowerCase().includes(query.toLowerCase())
-    );
-  });
+  const filteredList = alertList.filter((entry) =>
+    entry.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    entry.nricNo.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   // Handlers
   const handleInputChange = (field: keyof typeof formData, value: string) => {
@@ -74,7 +112,7 @@ export default function HaratanAlertList() {
     setSelectedId(null);
     setFormData({
       name: '',
-      nric: '',
+      nricNo: '',
       nationality: '',
       country: '',
       type: 'Individual',
@@ -85,18 +123,18 @@ export default function HaratanAlertList() {
   };
 
   const handleEdit = (entry: AlertListEntry) => {
-    setFormData({
-      name: entry.name || '',
-      nric: entry.nric || '',
-      nationality: entry.nationality || '',
-      country: entry.country || '',
-      type: entry.type || '',
-      dob: entry.dob || '',
-      description: entry.description || '',
-    });
     setIsEditMode(true);
     setSelectedId(entry.id);
-    setActiveTab("create"); // switch to form
+    setFormData({
+      name: entry.name,
+      nricNo: entry.nricNo,
+      nationality: entry.nationality,
+      country: entry.country,
+      type: entry.type,
+      dob: entry.dob,
+      description: entry.description,
+    });
+    setActiveTab('create');
   };
 
   const handleRowClick = (entry: AlertListEntry) => {
@@ -108,58 +146,50 @@ export default function HaratanAlertList() {
       toast.error('Please enter a name');
       return;
     }
+    if (!formData.nricNo.trim()) {
+      toast.error('Please enter Customer P.No/NRIC');
+      return;
+    }
 
-    const payload = {
-      ...formData,
-      type: formData.type || null,
-      dob: formData.dob || null,
-      nric: formData.nric || null,
-      nationality: formData.nationality || null,
-      country: formData.country || null,
-      description: formData.description || null,
-    };
-
-    const action = isEditMode && selectedId !== null
-      ? alertService.updateAlert(selectedId, payload)
-      : alertService.createAlert(payload);
-
-    action
-      .then(() => {
-        toast.success(isEditMode ? 'Alert updated successfully' : 'Alert created successfully');
-        return alertService.getAllAlerts();
-      })
-      .then((data) => setAlertList(data))
-      .catch(() => toast.error(isEditMode ? 'Update failed' : 'Create failed'));
+    if (isEditMode && selectedId !== null) {
+      // Update existing
+      setAlertList((prev) =>
+        prev.map((entry) =>
+          entry.id === selectedId
+            ? { ...entry, ...formData }
+            : entry
+        )
+      );
+      toast.success('Alert list entry updated successfully');
+    } else {
+      // Create new
+      const newEntry: AlertListEntry = {
+        id: Math.max(...alertList.map((e) => e.id), 0) + 1,
+        ...formData,
+      };
+      setAlertList((prev) => [...prev, newEntry]);
+      toast.success('Alert list entry created successfully');
+    }
 
     handleClear();
-  setActiveTab('listing');
+    setActiveTab('listing');
   };
 
   const handleDelete = () => {
-  if (selectedId === null) return;
+    if (selectedId === null) return;
 
-  if (window.confirm('Are you sure you want to delete this entry?')) {
-    alertService.deleteAlert(selectedId)
-      .then((res) => {
-      console.log('Delete result:', res);
-      toast.success('Alert deleted successfully');
+    if (window.confirm('Are you sure you want to delete this entry?')) {
+      setAlertList((prev) => prev.filter((entry) => entry.id !== selectedId));
+      toast.success('Alert list entry deleted successfully');
       handleClear();
       setActiveTab('listing');
-      })
-    .catch((err) => {
-      console.error('Delete error:', err);
-      toast.error('Delete failed');
-    })
-    .finally(() => {
-      alertService.getAllAlerts().then((res) => setAlertList(res));
-    });
-  }
-};
+    }
+  };
 
   const handleClear = () => {
     setFormData({
       name: '',
-      nric: '',
+      nricNo: '',
       nationality: '',
       country: '',
       type: 'Individual',
@@ -201,7 +231,7 @@ export default function HaratanAlertList() {
                   </div>
                   <Button
                     onClick={handleNew}
-                    className="gap-2 bg-blue-600 hover:bg-blue-700"
+                    className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
                   >
                     <Plus className="w-4 h-4" />
                     New Entry
@@ -210,86 +240,86 @@ export default function HaratanAlertList() {
 
                 {/* Table */}
                 <div className="border rounded-lg overflow-hidden">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="bg-gray-50">
-                        <TableHead className="w-20">S.No.</TableHead>
-                        <TableHead>Name</TableHead>
-                        <TableHead>NRIC/P.No</TableHead>
-                        <TableHead>Nationality</TableHead>
-                        <TableHead>Country</TableHead>
-                        <TableHead className="w-32">Type</TableHead>
-                        <TableHead className="w-32 text-center">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
+                  <table className="w-full border-collapse">
+                    <thead className="sticky top-0 bg-table-header z-10">
+                      <tr className="bg-[#001f3d] text-white">
+                        <th className="w-20 px-3 py-2 text-left text-sm">S.No.</th>
+                        <th className="px-3 py-2 text-left text-sm">Name</th>
+                        <th className="px-3 py-2 text-left text-sm">NRIC/P.No</th>
+                        <th className="px-3 py-2 text-left text-sm">Nationality</th>
+                        <th className="px-3 py-2 text-left text-sm">Country</th>
+                        <th className="w-32 px-3 py-2 text-left text-sm">Type</th>
+                        <th className="w-32 px-3 py-2 text-center text-sm">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
                       {filteredList.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                        <tr>
+                          <td
+                            colSpan={7}
+                            className="text-center py-8 text-muted-foreground"
+                          >
                             No entries found
-                          </TableCell>
-                        </TableRow>
+                          </td>
+                        </tr>
                       ) : (
                         filteredList.map((entry, index) => (
-                          <TableRow
+                          <tr
                             key={entry.id}
                             className="cursor-pointer hover:bg-gray-50 transition-colors"
                             onClick={() => handleRowClick(entry)}
                           >
-                            <TableCell>{index + 1}</TableCell>
-                            <TableCell>{entry.name}</TableCell>
-                            <TableCell>{entry.nric}</TableCell>
-                            <TableCell>{entry.nationality}</TableCell>
-                            <TableCell>{entry.country}</TableCell>
-                            <TableCell>
-                              <Badge
-                                variant="secondary"
-                                className={entry.type === 'Individual' ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800'}
+                            <td className="px-3 py-2">{index + 1}</td>
+                            <td className="px-3 py-2">{entry.name}</td>
+                            <td className="px-3 py-2">{entry.nricNo}</td>
+                            <td className="px-3 py-2">{entry.nationality}</td>
+                            <td className="px-3 py-2">{entry.country}</td>
+                            <td className="px-3 py-2">
+                              <span
+                                className={
+                                  entry.type === "Individual"
+                                    ? "inline-block px-2 py-1 rounded bg-blue-100 text-blue-800 text-xs"
+                                    : "inline-block px-2 py-1 rounded bg-purple-100 text-purple-800 text-xs"
+                                }
                               >
                                 {entry.type}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>
+                              </span>
+                            </td>
+                            <td className="px-3 py-2">
                               <div className="flex items-center justify-center gap-2">
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
+                                <button
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     handleEdit(entry);
                                   }}
-                                  className="h-8 w-8"
+                                  className="h-8 w-8 flex items-center justify-center rounded hover:bg-gray-100"
                                 >
                                   <Edit2 className="w-4 h-4" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
+                                </button>
+                                <button
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setSelectedId(entry.id);
-                                    if (window.confirm('Are you sure you want to delete this entry?')) {
-                                      alertService.deleteAlert(entry.id)
-                                        .then(() => {
-                                          toast.success('Alert deleted successfully');
-                                          return alertService.getAllAlerts(); // reload from backend
-                                        })
-                                        .then((data) => setAlertList(data))
-                                        .catch(() => toast.error('Delete failed'));
-                                      handleClear();
+                                    if (
+                                      window.confirm("Are you sure you want to delete this entry?")
+                                    ) {
+                                      setAlertList((prev) =>
+                                        prev.filter((e) => e.id !== entry.id)
+                                      );
+                                      toast.success("Alert list entry deleted successfully");
                                     }
                                   }}
-                                  className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                  className="h-8 w-8 flex items-center justify-center rounded text-red-600 hover:text-red-700 hover:bg-red-50"
                                 >
                                   <Trash2 className="w-4 h-4" />
-                                </Button>
+                                </button>
                               </div>
-                            </TableCell>
-                          </TableRow>
+                            </td>
+                          </tr>
                         ))
                       )}
-                    </TableBody>
-                  </Table>
+                    </tbody>
+                  </table>
                 </div>
 
                 {/* Summary */}
@@ -353,13 +383,13 @@ export default function HaratanAlertList() {
 
                     {/* NRIC/Passport No */}
                     <div className="space-y-2">
-                      <Label htmlFor="nric" className="text-sm">
+                      <Label htmlFor="nricNo" className="text-sm">
                         Customer P.No/NRIC <span className="text-red-500">*</span>
                       </Label>
                       <Input
-                        id="nric"
-                        value={formData.nric}
-                        onChange={(e) => handleInputChange('nric', e.target.value.toUpperCase())}
+                        id="nricNo"
+                        value={formData.nricNo}
+                        onChange={(e) => handleInputChange('nricNo', e.target.value.toUpperCase())}
                         placeholder="ENTER P.NO / NRIC"
                         className="uppercase"
                       />
@@ -475,7 +505,7 @@ export default function HaratanAlertList() {
                         handleClear();
                         setActiveTab('listing');
                       }}
-                      className="gap-2"
+                      className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                     >
                       <XIcon className="w-4 h-4" />
                       Exit
@@ -484,24 +514,14 @@ export default function HaratanAlertList() {
                       <Button
                         variant="outline"
                         onClick={handleNew}
-                        className="gap-2"
+                        className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                       >
                         <Plus className="w-4 h-4" />
                         New
                       </Button>
-                      {isEditMode && (
-                        <Button
-                          variant="destructive"
-                          onClick={handleDelete}
-                          className="gap-2"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                          Delete
-                        </Button>
-                      )}
                       <Button
                         onClick={handleSave}
-                        className="gap-2 bg-blue-600 hover:bg-blue-700 min-w-[120px]"
+                        className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
                       >
                         <Save className="w-4 h-4" />
                         Save

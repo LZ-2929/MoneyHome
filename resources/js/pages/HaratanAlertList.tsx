@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { getBreadcrumbs } from '@/utils/breadcrumbs';
 import HaratanAlertList from '@/components/master/HaratanAlertList';
-import alertService from '@/services/alertServices';
 
 
 
@@ -20,7 +19,7 @@ export default function HaratanAlertListPage() {
                 <Sidebar activeSection={activeSection} />
                 <main className="flex-1 overflow-auto">
                     <Breadcrumb items={getBreadcrumbs(activeSection)} onNavigate={setActiveSection} />
-                    <HaratanAlertList alertService={alertService} />
+                    <HaratanAlertList />
                 </main>
             </div>
             <Toaster />

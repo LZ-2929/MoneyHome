@@ -41,15 +41,6 @@ const screeningCards: ScreeningCard[] = [
     route: 'ttscreeningrejectedreport',
     badge: 'Reports',
     badgeColor: 'bg-red-50 text-red-700 border-red-200'
-  },
-  {
-    id: 'screeningmaster',
-    title: 'Screening Master',
-    description: 'Configure screening databases and sanctions lists',
-    icon: Settings,
-    route: 'screeningmaster',
-    badge: 'Settings',
-    badgeColor: 'bg-blue-50 text-blue-700 border-blue-200'
   }
 ];
 
@@ -61,8 +52,8 @@ export default function ScreeningPage({ onNavigate }: ScreeningPageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-background p-8">
-      <div className="max-w-[1600px] mx-auto">
+    <div className="p-8">
+      <div className="max-w-[1800px] mx-auto">
         {/* Header */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-2">

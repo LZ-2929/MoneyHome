@@ -191,8 +191,8 @@ export function LocationCurrencyStock() {
   // Render form view
   if (activeView === 'form') {
     return (
-      <div className="min-h-screen bg-[#F9FAFB] p-8">
-        <div className="max-w-[1400px] mx-auto">
+      <div className="p-8">
+        <div className="max-w-[1800px] mx-auto">
           {/* Header */}
           <div className="flex items-center justify-between mb-6">
             <h1 className="text-sidebar-foreground">Currency</h1>
@@ -479,7 +479,7 @@ export function LocationCurrencyStock() {
 
   // Render listing view
   return (
-    <div className="p-8 max-w-[1800px] mx-auto bg-gradient-to-br from-slate-50 to-white min-h-screen">
+    <div className="p-8 max-w-[1800px] mx-auto ">
 
       {/* Page Header */}
       <div className="mb-8">
