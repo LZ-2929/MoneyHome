@@ -722,7 +722,7 @@ export function TTAgentReport({ onNavigate }: TTAgentReportProps = {}) {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-8 max-w-[1800px] mx-auto">
       {/* Header */}
       <div className="mb-6">
         <h1 className="mb-1">TT Agent Report</h1>

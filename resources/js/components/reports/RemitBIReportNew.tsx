@@ -109,8 +109,8 @@ export default function RemitBIReport() {
 
   // Common filters
   const [top, setTop] = useState('10');
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
+  const [fromDate, setFromDate] = useState<Date>(new Date());
+  const [toDate, setToDate] = useState<Date>(new Date());
   const [transactionType, setTransactionType] = useState('');
   const [customerType, setCustomerType] = useState('');
 
@@ -129,8 +129,8 @@ export default function RemitBIReport() {
 
   const handleReset = () => {
     setTop('10');
-    setFromDate('');
-    setToDate('');
+    setFromDate(new Date());
+    setToDate(new Date());
     setTransactionType('');
     setCustomerType('');
     toast.success('Filters Reset');
@@ -178,7 +178,7 @@ export default function RemitBIReport() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-8">
+    <div className="p-8">
       <div className="max-w-[1800px] mx-auto">
         {/* Header */}
         <div className="mb-6">

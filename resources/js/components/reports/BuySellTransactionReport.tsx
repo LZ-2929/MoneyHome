@@ -461,7 +461,7 @@ export function BuySellTransactionReport() {
 
   // Transaction Listing View
   return (
-    <div className="p-8">
+    <div className="p-8 max-w-[1800px] mx-auto">
       {/* Header */}
       <div className="mb-6 flex items-center justify-between">
         <h1 className="mb-1 text-2xl font-semibold">Buy / Sell Transaction</h1>
@@ -517,43 +517,44 @@ export function BuySellTransactionReport() {
 
       {/* Transaction Table */}
       <div className="border rounded-lg">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-gray-50">
-              <TableHead className="w-[60px]">S.No</TableHead>
-              <TableHead className="w-[100px]">TransNo</TableHead>
-              <TableHead className="w-[120px]">TransDate</TableHead>
-              <TableHead className="w-[100px]">CustCode</TableHead>
-              <TableHead className="w-[100px]">Currency</TableHead>
-              <TableHead className="w-[80px]">B/S</TableHead>
-              <TableHead className="w-[150px] text-right">F.Currency</TableHead>
-              <TableHead className="w-[120px] text-right">Rate</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+        <table className="w-full border-collapse">
+          <thead>
+            <tr className="bg-gray-50">
+              <th className="w-[60px]">S.No</th>
+              <th className="w-[100px]">TransNo</th>
+              <th className="w-[120px]">TransDate</th>
+              <th className="w-[100px]">CustCode</th>
+              <th className="w-[100px]">Currency</th>
+              <th className="w-[80px]">B/S</th>
+              <th className="w-[150px] text-right">F.Currency</th>
+              <th className="w-[120px] text-right">Rate</th>
+            </tr>
+          </thead>
+          <tbody>
             {transactions.map((txn) => (
-              <TableRow key={txn.sNo}>
-                <TableCell>{txn.sNo}</TableCell>
-                <TableCell>{txn.transNo}</TableCell>
-                <TableCell>{txn.transDate}</TableCell>
-                <TableCell>{txn.custCode}</TableCell>
-                <TableCell>{txn.currency}</TableCell>
-                <TableCell>
-                  <Badge 
-                    className={txn.buySell === 'Buy' 
-                      ? 'bg-green-600 hover:bg-green-700' 
-                      : 'bg-blue-600 hover:bg-blue-700'
-                    }
+              <tr key={txn.sNo}>
+                <td>{txn.sNo}</td>
+                <td>{txn.transNo}</td>
+                <td>{txn.transDate}</td>
+                <td>{txn.custCode}</td>
+                <td>{txn.currency}</td>
+                <td>
+                  <span
+                    className={`inline-block px-2 py-1 rounded text-white ${
+                      txn.buySell === 'Buy'
+                        ? 'bg-green-600 hover:bg-green-700'
+                        : 'bg-blue-600 hover:bg-blue-700'
+                    }`}
                   >
                     {txn.buySell}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-right">{txn.fCurrency}</TableCell>
-                <TableCell className="text-right">{txn.rate}</TableCell>
-              </TableRow>
+                  </span>
+                </td>
+                <td className="text-right">{txn.fCurrency}</td>
+                <td className="text-right">{txn.rate}</td>
+              </tr>
             ))}
-          </TableBody>
-        </Table>
+          </tbody>
+        </table>
       </div>
     </div>
   );

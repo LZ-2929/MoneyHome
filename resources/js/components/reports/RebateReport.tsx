@@ -401,7 +401,7 @@ export function RebateReport() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-6 space-y-6 max-w-[1800px] mx-auto">
       {/* Header */}
       <div className="mb-6">
         <div>

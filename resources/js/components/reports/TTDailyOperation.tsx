@@ -671,8 +671,8 @@ export default function TTDailyOperation() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-8 lg:p-8 md:p-6 sm:p-4">
-      <div className="max-w-[1600px] mx-auto">
+    <div className="p-8">
+      <div className="max-w-[1800px] mx-auto">
         {/* Header */}
         <div className="mb-6">
           <h1 className="mb-2">TT Daily Operation</h1>
