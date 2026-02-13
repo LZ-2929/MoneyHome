@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Calendar, FileText, Download, ChevronRight, Eye } from 'lucide-react';
+import { FileText, Download, ChevronRight, Eye, CalendarIcon } from 'lucide-react';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -8,6 +8,9 @@ import { Switch } from '../ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { Calendar } from '../ui/calendar';
 
 interface Form2BData {
   id: string;
@@ -34,19 +37,23 @@ interface Form3BCountryData {
 }
 
 export function HalfYearlySubmissionReports() {
-  const [activeTab, setActiveTab] = useState('form2b');
-  const [selectedYear, setSelectedYear] = useState('2025');
-  const [selectedMonth, setSelectedMonth] = useState('November');
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
-  const [enableDateRange, setEnableDateRange] = useState(false);
-  const [showDetailsDialog, setShowDetailsDialog] = useState(false);
-  const [selectedRowDetails, setSelectedRowDetails] = useState<Form2BData | null>(null);
-
   const months = [
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December'
   ];
+
+  const today = new Date();
+  const currentYear = today.getFullYear().toString();
+  const currentMonth = months[today.getMonth()]; // getMonth() returns 0–11
+
+  const [activeTab, setActiveTab] = useState('form2b');
+  const [selectedYear, setSelectedYear] = useState(currentYear);
+  const [selectedMonth, setSelectedMonth] = useState(currentMonth);
+  const [fromDate, setFromDate] = useState<Date>(new Date());
+  const [toDate, setToDate] = useState<Date>(new Date());
+  const [enableDateRange, setEnableDateRange] = useState(false);
+  const [showDetailsDialog, setShowDetailsDialog] = useState(false);
+  const [selectedRowDetails, setSelectedRowDetails] = useState<Form2BData | null>(null);
 
   // Mock data for Form 2B - Domestic Money Transfer (Semi-annual)
   const form2BData: Form2BData[] = [
@@ -358,8 +365,8 @@ export function HalfYearlySubmissionReports() {
     <div className="space-y-6 mb-8">
       {/* Row 1: Year and Month */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div>
-          <Label>Year</Label>
+        <div className="flex-1 space-y-2">
+          <Label htmlFor="year-input">Year</Label>
           <Input
             type="number"
             value={selectedYear}
@@ -367,22 +374,22 @@ export function HalfYearlySubmissionReports() {
             min="2020"
             max="2030"
             placeholder="2025"
-            className="bg-white"
           />
         </div>
-        <div>
-          <Label>Month</Label>
-          <select
-            value={selectedMonth}
-            onChange={(e) => setSelectedMonth(e.target.value)}
-            className="flex h-10 w-full rounded-md border border-input bg-white px-3 py-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {months.map((month) => (
-              <option key={month} value={month}>
-                {month}
-              </option>
-            ))}
-          </select>
+        <div className="space-y-2">
+          <Label htmlFor="month-select">Month</Label>
+          <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+            <SelectTrigger id="month-select">
+              <SelectValue placeholder="Select Month" />
+            </SelectTrigger>
+            <SelectContent>
+              {months.map((month) => (
+                <SelectItem key={month} value={month}>
+                  {month}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -393,33 +400,81 @@ export function HalfYearlySubmissionReports() {
             checked={enableDateRange}
             onCheckedChange={setEnableDateRange}
           />
-          <Label className="cursor-pointer" onClick={() => setEnableDateRange(!enableDateRange)}>
+          <Label className="text-sm cursor-pointer" onClick={() => setEnableDateRange(!enableDateRange)}>
             Enable From & To Date
           </Label>
         </div>
 
         {enableDateRange && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <Label>From Date</Label>
-              <Input
-                type="text"
-                value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-                placeholder="From Date"
-                className="bg-white"
-              />
-            </div>
-            <div>
-              <Label>To Date</Label>
-              <Input
-                type="text"
-                value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
-                placeholder="To Date"
-                className="bg-white"
-              />
-            </div>
+            {/* Date Picker */}
+              <div className="space-y-2">
+              <Label htmlFor="from-date">
+                From Date
+              </Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal"
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {fromDate ? fromDate.toLocaleDateString('en-SG', { 
+                      year: 'numeric', 
+                      month: 'short', 
+                      day: 'numeric' 
+                    }) : <span>Pick a date</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={fromDate}
+                    onSelect={(newDate) => {
+                      if (newDate) {
+                        setFromDate(newDate);
+                      }
+                    }}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
+              </div>
+              {/* Date Picker */}
+              <div className="space-y-2">
+              <Label htmlFor="to-date">
+                To Date
+              </Label>
+                <div className="flex gap-2">
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="w-full justify-start text-left font-normal"
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {toDate ? toDate.toLocaleDateString('en-SG', { 
+                          year: 'numeric', 
+                          month: 'short', 
+                          day: 'numeric' 
+                        }) : <span>Pick a date</span>}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={toDate}
+                        onSelect={(newDate) => {
+                          if (newDate) {
+                            setToDate(newDate);
+                          }
+                        }}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              </div>
           </div>
         )}
       </div>
@@ -428,18 +483,17 @@ export function HalfYearlySubmissionReports() {
       <div className="flex gap-3">
         <Button 
           onClick={handleSubmit}
-          className="gap-2"
+          className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white shadow-lg hover:shadow-xl transition-all duration-200"
         >
-          <FileText className="w-4 h-4" />
           Submit
         </Button>
         <Button 
           onClick={handleGeneratePDF}
           variant="outline"
-          className="gap-2"
+          className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
         >
-          <Download className="w-4 h-4" />
-          PDF
+          <FileText className="w-4 h-4" />
+          Export PDF
         </Button>
       </div>
     </div>
@@ -451,249 +505,198 @@ export function HalfYearlySubmissionReports() {
       : 'Moneys accepted for the purpose of conducting cross-border money transfers:';
     
     return (
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-muted/50">
-              <TableHead className="w-12">#</TableHead>
-              <TableHead className="w-[45%]">
-                {headerText}
-              </TableHead>
-              <TableHead className="text-right w-[20%]">
+      <div className="rounded-md border overflow-x-auto">
+        <table className="w-full border-collapse">
+          <thead className="sticky top-0 bg-table-header z-10">
+            <tr>
+              <th className="w-12 px-2 py-2 text-left">#</th>
+              <th className="w-[45%] px-2 py-2 text-left">{headerText}</th>
+              <th className="text-right w-[20%] px-2 py-2">
                 Total value of payment transactions for the reporting period
-              </TableHead>
-              <TableHead className="text-right w-[20%]">
+              </th>
+              <th className="text-right w-[20%] px-2 py-2">
                 Total number of payment transactions for the reporting period
-              </TableHead>
-              <TableHead className="w-24 text-center">Details</TableHead>
-            </TableRow>
-          </TableHeader>
-        <TableBody>
-          {data.map((row) => (
-            <React.Fragment key={row.id}>
-              {/* Main Row */}
-              <TableRow className={row.subsections ? 'bg-muted/30' : ''}>
-                <TableCell>{row.id}</TableCell>
-                <TableCell>
-                  <strong>{row.description}</strong>
-                </TableCell>
-                <TableCell className="text-right">
-                  {row.totalValue.toFixed(2)}
-                </TableCell>
-                <TableCell className="text-right">
-                  {row.totalCount}
-                </TableCell>
-                <TableCell className="text-center">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleViewDetails(row)}
-                    className="text-primary hover:text-primary/80"
-                  >
-                    <Eye className="w-4 h-4" />
-                  </Button>
-                </TableCell>
-              </TableRow>
-
-              {/* Subsections */}
-              {row.subsections && row.subsections.map((sub) => (
-                <TableRow key={sub.id} className="bg-white">
-                  <TableCell></TableCell>
-                  <TableCell className="pl-12">
-                    {sub.description}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {sub.totalValue.toFixed(2)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {sub.totalCount}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleViewDetails(sub)}
-                      className="text-primary hover:text-primary/80"
+              </th>
+              <th className="w-24 text-center px-2 py-2">Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((row) => (
+              <React.Fragment key={row.id}>
+                <tr className={row.subsections ? "bg-muted/30" : ""}>
+                  <td className="px-2 py-2">{row.id}</td>
+                  <td className="px-2 py-2"><strong>{row.description}</strong></td>
+                  <td className="py-2 text-right">{row.totalValue.toFixed(2)}</td>
+                  <td className="py-2 text-right">{row.totalCount}</td>
+                  <td className="px-2 py-2 text-center">
+                    <button
+                      onClick={() => handleViewDetails(row)}
+                      className="text-primary hover:text-primary/80 p-1"
                     >
                       <Eye className="w-4 h-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </React.Fragment>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+                    </button>
+                  </td>
+                </tr>
+
+                {row.subsections &&
+                  row.subsections.map((sub) => (
+                    <tr key={sub.id} className="bg-white">
+                      <td></td>
+                      <td className="pl-12">{sub.description}</td>
+                      <td className="text-right">{sub.totalValue.toFixed(2)}</td>
+                      <td className="text-right">{sub.totalCount}</td>
+                      <td className="text-center">
+                        <button
+                          onClick={() => handleViewDetails(sub)}
+                          className="text-primary hover:text-primary/80 p-1"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+              </React.Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
     );
   };
 
   const renderForm3BSection5 = () => (
-    <div className="rounded-md border mt-8">
-      <Table>
-        <TableHeader>
-          <TableRow className="bg-muted/50">
-            <TableHead className="w-12">#</TableHead>
-            <TableHead className="w-[35%]">
-              In respect of outward cross-border money transfer services, please provide the total value of payment transactions executed, total number of payment transactions, and name of entity (applicable), where money was transmitted to the licensee through:
-            </TableHead>
-            <TableHead className="text-right w-[18%]">
-              Total value of payment transactions for the reporting period
-            </TableHead>
-            <TableHead className="text-right w-[15%]">
-              Total number of entity payment transactions for the reporting period
-            </TableHead>
-            <TableHead className="w-[15%]">Name of entity</TableHead>
-            <TableHead className="w-24 text-center">Details</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {form3BSection5Data.map((row) => (
-            <TableRow key={row.id}>
-              <TableCell>{row.id}</TableCell>
-              <TableCell>{row.description}</TableCell>
-              <TableCell className="text-right">{row.totalValue.toFixed(2)}</TableCell>
-              <TableCell className="text-right">{row.totalCount}</TableCell>
-              <TableCell>{row.entityName || '-'}</TableCell>
-              <TableCell className="text-center">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleViewDetails(row as any)}
-                  className="text-primary hover:text-primary/80"
+  <div className="rounded-md border mt-8 overflow-x-auto">
+    <table className="w-full border-collapse mb-6">
+      <thead className="sticky top-0 bg-table-header z-10">
+        <tr>
+          <th className="w-12 px-2 py-2 text-center">5</th>
+          <th className="w-[40%] px-2 py-2 text-left">
+            In respect of outward cross-border money transfer services, please provide the total value of payment transactions executed, total number of payment transactions, and name of entity (applicable), where money was transmitted to the licensee through:
+          </th>
+          <th className="text-right w-[18%] px-2 py-2">
+            Total value of payment transactions for the reporting period
+          </th>
+          <th className="text-right w-[15%] px-2 py-2">
+            Total number of entity payment transactions for the reporting period
+          </th>
+            <th className="w-[15%] px-2 py-2">Name of entity</th>
+            <th className="w-12 text-center px-2 py-2">Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {form3BSection5Data.map((row, idx) => (
+          <tr key={row.id} className="border-t">
+            <td></td>
+            <td className="px-2 py-2">{row.description}</td>
+            <td className="text-right px-2 py-2">{row.totalValue.toFixed(2)}</td>
+            <td className="text-right px-2 py-2">{row.totalCount}</td>
+            <td className="px-2 py-2 text-center">{row.entityName || "-"}</td>
+            <td className="text-center px-2 py-2">
+              {row.totalCount > 0 ? (
+                <button
+                  onClick={() => handleViewDetails(row)}
+                  className="text-primary hover:text-primary/80 p-1"
                 >
                   <Eye className="w-4 h-4" />
-                </Button>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  );
+                </button>
+              ) : (
+                "-"
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);
 
   const renderForm3BSection6 = () => (
-    <div className="rounded-md border mt-8">
-      <Table>
-        <TableHeader>
-          <TableRow className="bg-muted/50">
-            <TableHead className="w-12">#</TableHead>
-            <TableHead className="w-[35%]">
+    <div className="rounded-md border mt-8 overflow-x-auto">
+      <table className="w-full border-collapse mb-6">
+        <thead className="sticky top-0 bg-table-header z-10">
+          <tr>
+            <th className="w-12 px-2 py-2 text-center">6</th>
+            <th className="w-[40%] px-2 py-2 text-left">
               In respect of inward cross-border money transfer services, please provide the total value of payment transactions executed, total number of payment transactions, and name of entity (applicable), where money was transmitted by the licensee through:
-            </TableHead>
-            <TableHead className="text-right w-[18%]">
-              Total value of payment transactions for the reporting period
-            </TableHead>
-            <TableHead className="text-right w-[15%]">
-              Total number of entity payment transactions for the reporting period
-            </TableHead>
-            <TableHead className="w-[15%]">Name of entity</TableHead>
-            <TableHead className="w-24 text-center">Details</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+            </th>
+            <th className="text-right w-[18%] px-2 py-2">Total value</th>
+            <th className="text-right w-[15%] px-2 py-2">Total number</th>
+            <th className="w-[15%] px-2 py-2 text-center">Name of entity</th>
+            <th className="w-12 text-center px-2 py-2">Details</th>
+          </tr>
+        </thead>
+        <tbody>
           {form3BSection6Data.map((row) => (
-            <TableRow key={row.id}>
-              <TableCell>{row.id}</TableCell>
-              <TableCell>{row.description}</TableCell>
-              <TableCell className="text-right">{row.totalValue.toFixed(2)}</TableCell>
-              <TableCell className="text-right">{row.totalCount}</TableCell>
-              <TableCell>{row.entityName || '-'}</TableCell>
-              <TableCell className="text-center">
-                <Button
-                  variant="ghost"
-                  size="sm"
+            <tr key={row.id} className="border-t">
+              <td></td>
+              <td className="px-2 py-2">{row.description}</td>
+              <td className="text-right px-2 py-2">{row.totalValue.toFixed(2)}</td>
+              <td className="text-right px-2 py-2">{row.totalCount}</td>
+              <td className="px-2 py-2 text-center">{row.entityName || "-"}</td>
+              <td className="text-center">
+                <button
                   onClick={() => handleViewDetails(row as any)}
-                  className="text-primary hover:text-primary/80"
+                  className="text-primary hover:text-primary/80 p-1"
                 >
                   <Eye className="w-4 h-4" />
-                </Button>
-              </TableCell>
-            </TableRow>
+                </button>
+              </td>
+            </tr>
           ))}
-        </TableBody>
-      </Table>
+        </tbody>
+      </table>
     </div>
   );
 
   const renderForm3BSection7 = () => (
-    <div className="rounded-md border mt-8">
-      <Table>
-        <TableHeader>
-          <TableRow className="bg-muted/50">
-            <TableHead className="w-12">#</TableHead>
-            <TableHead className="w-[40%]">
-              Please provide the top 10 countries / jurisdictions that
-              <br />
-              <span className="normal-case">(a) money is transmitted to, in respect of outward cross-border money transfer services</span>
-            </TableHead>
-            <TableHead className="w-[25%]">Beneficiary country / jurisdiction</TableHead>
-            <TableHead className="text-right w-[20%]">
-              Total value of payment transactions for the reporting period
-            </TableHead>
-            <TableHead className="w-24 text-center">Details</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {form3BSection7Data.map((row) => (
-            <TableRow key={row.rank}>
-              <TableCell>{row.rank}</TableCell>
-              <TableCell>
-                {row.rank === 1 && 'All money is transmitted to, in respect of outward cross-border money transfer services'}
-              </TableCell>
-              <TableCell>{row.country}</TableCell>
-              <TableCell className="text-right">{row.totalCount || '-'}</TableCell>
-              <TableCell className="text-center">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-primary hover:text-primary/80"
+  <div className="rounded-md border mt-8 overflow-x-auto">
+    <table className="w-full border-collapse mb-6">
+      <thead className="sticky top-0 bg-table-header z-10">
+        <tr>
+          <th className="w-12 px-2 py-2 text-center">7</th>
+          <th className="w-[40%] px-2 py-2 text-left">
+            Please provide the top 10 countries / jurisdictions that<br />
+            <span className="normal-case">
+              (a) money is transmitted to, in respect of outward cross-border money transfer services
+            </span>
+          </th>
+          <th></th>
+          <th className="w-[15%] px-2 py-2 text-left">Beneficiary country / jurisdiction</th>
+          <th className="text-right w-[15%] px-2 py-2">Total value of payment transactions</th>
+          <th className="w-24 text-center px-2 py-2">Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {form3BSection7Data.map((row) => (
+          <tr key={row.rank} className="border-t">
+            <td></td>
+            <td className="px-2 py-2">
+              {row.rank === 1 &&
+                "All money is transmitted to, in respect of outward cross-border money transfer services"}
+            </td>
+            <td className="w-12 px-2 py-2">{row.rank}</td>
+            <td className="px-2 py-2">{row.country}</td>
+            <td className="text-right px-2 py-2">{row.totalValue?.toFixed(2) ?? "-"}</td>
+            <td className="text-center px-2 py-2">
+              {row.totalValue > 0 ? (
+                <button
+                  onClick={() => handleViewDetails(row)}
+                  className="text-primary hover:text-primary/80 p-1"
                 >
                   <Eye className="w-4 h-4" />
-                </Button>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  );
-
-  const renderInformationNote = () => {
-    let noteContent = '';
-    switch (activeTab) {
-      case 'form2b':
-        noteContent = 'This report must be submitted to MAS semi-annually (every 6 months) for domestic money transfer services. Ensure all data is accurate and complete before submission. The report should capture all relevant transactions for the reporting period.';
-        break;
-      case 'form3b':
-        noteContent = 'This report must be submitted to MAS semi-annually (every 6 months) for cross-border money transfer services. Ensure all data is accurate and complete before submission. The report should capture all relevant transactions for the reporting period.';
-        break;
-    }
-
-    return (
-      <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-md">
-        <div className="flex gap-3">
-          <FileText className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-          <div className="space-y-1">
-            <p>
-              <strong>Note:</strong> {noteContent}
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  };
+                </button>
+              ) : (
+                "-"
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);
 
   return (
-    <div className="p-6 space-y-6">
-      {/* Breadcrumb Navigation */}
-      <div className="flex items-center gap-2 text-muted-foreground">
-        <span>Reports</span>
-        <ChevronRight className="w-4 h-4" />
-        <span>MAS PSN-04 Reports</span>
-        <ChevronRight className="w-4 h-4" />
-        <span className="text-foreground">Half-Yearly Submission Reports</span>
-      </div>
+    <div className="max-w-[1920px] mx-auto">
 
       {/* Form Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -704,7 +707,7 @@ export function HalfYearlySubmissionReports() {
 
         {/* Header */}
         <div className="mb-6">
-          <h1>{getFormTitle()}</h1>
+          <h2>{getFormTitle()}</h2>
           <p className="text-muted-foreground">
             {getFormDescription()}
           </p>
@@ -715,7 +718,6 @@ export function HalfYearlySubmissionReports() {
           <Card className="p-6">
             {renderFilterSection()}
             {renderForm2B3BTable(form2BData)}
-            {renderInformationNote()}
           </Card>
 
           {/* Summary Statistics */}
@@ -729,7 +731,7 @@ export function HalfYearlySubmissionReports() {
                   </p>
                 </div>
                 <div className="p-3 bg-blue-100 rounded-lg">
-                  <Calendar className="w-5 h-5 text-blue-600" />
+                  <CalendarIcon className="w-5 h-5 text-blue-600" />
                 </div>
               </div>
             </Card>
@@ -782,112 +784,128 @@ export function HalfYearlySubmissionReports() {
               <p className="mb-4">
                 In respect of outward cross-border money transfer services, please provide the total value of payment transactions executed and total number of payment transactions, where money was accepted from the following:
               </p>
-              <div className="rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-muted/50">
-                      <TableHead className="w-12">#</TableHead>
-                      <TableHead className="w-[45%]">
+              <div className="rounded-md border overflow-x-auto">
+                <table className="w-full border-collapse mb-6">
+                  <thead className="sticky top-0 bg-table-header z-10">
+                    <tr>
+                      <th className="w-12 px-2 py-2 text-left">#</th>
+                      <th className="w-[45%] px-2 py-2 text-left">
                         Moneys accepted for the purpose of conducting cross-border money transfers:
-                      </TableHead>
-                      <TableHead className="text-right w-[20%]">
+                      </th>
+                      <th className="text-right w-[20%] px-2 py-2">
                         Total value of payment transactions for the reporting period
-                      </TableHead>
-                      <TableHead className="text-right w-[20%]">
+                      </th>
+                      <th className="text-right w-[20%] px-2 py-2">
                         Total number of payment transactions for the reporting period
-                      </TableHead>
-                      <TableHead className="w-24 text-center">Details</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                      </th>
+                      <th className="w-24 text-center px-2 py-2">Details</th>
+                    </tr>
+                  </thead>
+                  <tbody>
                     {form3BData.slice(0, 2).map((row) => (
                       <React.Fragment key={row.id}>
-                        <TableRow className={row.subsections ? 'bg-muted/30' : ''}>
-                          <TableCell>{row.id}</TableCell>
-                          <TableCell><strong>{row.description}</strong></TableCell>
-                          <TableCell className="text-right">{row.totalValue.toFixed(2)}</TableCell>
-                          <TableCell className="text-right">{row.totalCount}</TableCell>
-                          <TableCell className="text-center">
-                            <Button variant="ghost" size="sm" onClick={() => handleViewDetails(row)} className="text-primary hover:text-primary/80">
+                        <tr className={row.subsections ? "bg-muted/30" : ""}>
+                          <td className="px-2 py-2">{row.id}</td>
+                          <td className="px-2 py-2"><strong>{row.description}</strong></td>
+                          <td className="text-right px-2 py-2">{row.totalValue.toFixed(2)}</td>
+                          <td className="text-right px-2 py-2">{row.totalCount}</td>
+                          <td className="text-center px-2 py-2">
+                            <button
+                              onClick={() => handleViewDetails(row)}
+                              className="text-primary hover:text-primary/80 p-1"
+                            >
                               <Eye className="w-4 h-4" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                        {row.subsections && row.subsections.map((sub) => (
-                          <TableRow key={sub.id} className="bg-white">
-                            <TableCell></TableCell>
-                            <TableCell className="pl-12">{sub.description}</TableCell>
-                            <TableCell className="text-right">{sub.totalValue.toFixed(2)}</TableCell>
-                            <TableCell className="text-right">{sub.totalCount}</TableCell>
-                            <TableCell className="text-center">
-                              <Button variant="ghost" size="sm" onClick={() => handleViewDetails(sub)} className="text-primary hover:text-primary/80">
-                                <Eye className="w-4 h-4" />
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        ))}
+                            </button>
+                          </td>
+                        </tr>
+
+                        {row.subsections &&
+                          row.subsections.map((sub) => (
+                            <tr key={sub.id} className="bg-white border-t">
+                              <td className="w-12"></td>
+                              <td className="w-[45%] pl-12">{sub.description}</td>
+                              <td className="w-[20%] text-right px-2 py-2">{sub.totalValue.toFixed(2)}</td>
+                              <td className="w-[20%] text-right px-2 py-2">{sub.totalCount}</td>
+                              <td className="w-24 text-center px-2 py-2">
+                                <button
+                                  onClick={() => handleViewDetails(sub)}
+                                  className="text-primary hover:text-primary/80 p-1"
+                                >
+                                  <Eye className="w-4 h-4" />
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
                       </React.Fragment>
                     ))}
-                  </TableBody>
-                </Table>
+                  </tbody>
+                </table>
               </div>
             </div>
 
             {/* Section 3-4: Inward cross-border transfers */}
             <div className="mb-8">
-              <p className="mb-4">
-                In respect of inward cross-border money transfer services, please provide the total value of payment transactions executed, total number of payment transactions, where money was transmitted to the licensee from the following:
-              </p>
-              <div className="rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-muted/50">
-                      <TableHead className="w-12">#</TableHead>
-                      <TableHead className="w-[45%]">
-                        Moneys accepted for the purpose of conducting cross-border money transfers:
-                      </TableHead>
-                      <TableHead className="text-right w-[20%]">
-                        Total value of payment transactions for the reporting period
-                      </TableHead>
-                      <TableHead className="text-right w-[20%]">
-                        Total number of payment transactions for the reporting period
-                      </TableHead>
-                      <TableHead className="w-24 text-center">Details</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {form3BData.slice(2, 4).map((row) => (
-                      <React.Fragment key={row.id}>
-                        <TableRow className={row.subsections ? 'bg-muted/30' : ''}>
-                          <TableCell>{row.id}</TableCell>
-                          <TableCell><strong>{row.description}</strong></TableCell>
-                          <TableCell className="text-right">{row.totalValue.toFixed(2)}</TableCell>
-                          <TableCell className="text-right">{row.totalCount}</TableCell>
-                          <TableCell className="text-center">
-                            <Button variant="ghost" size="sm" onClick={() => handleViewDetails(row)} className="text-primary hover:text-primary/80">
-                              <Eye className="w-4 h-4" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                        {row.subsections && row.subsections.map((sub) => (
-                          <TableRow key={sub.id} className="bg-white">
-                            <TableCell></TableCell>
-                            <TableCell className="pl-12">{sub.description}</TableCell>
-                            <TableCell className="text-right">{sub.totalValue.toFixed(2)}</TableCell>
-                            <TableCell className="text-right">{sub.totalCount}</TableCell>
-                            <TableCell className="text-center">
-                              <Button variant="ghost" size="sm" onClick={() => handleViewDetails(sub)} className="text-primary hover:text-primary/80">
+            <p className="mb-4">
+              In respect of inward cross-border money transfer services, please provide the total value of payment transactions executed and total number of payment transactions, where money was transmitted to the licensee from the following:
+            </p>
+            <div className="rounded-md border overflow-x-auto">
+              <table className="w-full border-collapse mb-6">
+                <thead className="sticky top-0 bg-table-header z-10">
+                  <tr>
+                    <th className="w-12 px-2 py-2 text-left">#</th>
+                    <th className="w-[45%] px-2 py-2 text-left">
+                      Moneys accepted for the purpose of conducting cross-border money transfers:
+                    </th>
+                    <th className="text-right w-[20%] px-2 py-2">
+                      Total value of payment transactions for the reporting period
+                    </th>
+                    <th className="text-right w-[20%] px-2 py-2">
+                      Total number of payment transactions for the reporting period
+                    </th>
+                    <th className="w-24 text-center px-2 py-2">Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {form3BData.slice(2, 4).map((row) => (
+                    <React.Fragment key={row.id}>
+                      <tr className={row.subsections ? "bg-muted/30" : ""}>
+                        <td className="w-12 px-2 py-2">{row.id}</td>
+                        <td className="w-[45%] px-2 py-2"><strong>{row.description}</strong></td>
+                        <td className="w-[20%] text-right px-2 py-2">{row.totalValue.toFixed(2)}</td>
+                        <td className="w-[20%] text-right px-2 py-2">{row.totalCount}</td>
+                        <td className="w-24 text-center px-2 py-2">
+                          <button
+                            onClick={() => handleViewDetails(row)}
+                            className="text-primary hover:text-primary/80 p-1"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+
+                      {row.subsections &&
+                        row.subsections.map((sub) => (
+                          <tr key={sub.id} className="bg-white border-t">
+                            <td className="w-12"></td>
+                            <td className="w-[45%] pl-12">{sub.description}</td>
+                            <td className="w-[20%] text-right px-2 py-2">{sub.totalValue.toFixed(2)}</td>
+                            <td className="w-[20%] text-right px-2 py-2">{sub.totalCount}</td>
+                            <td className="w-24 text-center px-2 py-2">
+                              <button
+                                onClick={() => handleViewDetails(sub)}
+                                className="text-primary hover:text-primary/80 p-1"
+                              >
                                 <Eye className="w-4 h-4" />
-                              </Button>
-                            </TableCell>
-                          </TableRow>
+                              </button>
+                            </td>
+                          </tr>
                         ))}
-                      </React.Fragment>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+                    </React.Fragment>
+                  ))}
+                </tbody>
+              </table>
             </div>
+          </div>
 
             {/* Section 5: Outward transfers - entity details */}
             {renderForm3BSection5()}
@@ -897,8 +915,6 @@ export function HalfYearlySubmissionReports() {
 
             {/* Section 7: Top 10 countries */}
             {renderForm3BSection7()}
-
-            {renderInformationNote()}
           </Card>
 
           {/* Summary Statistics */}
@@ -912,7 +928,7 @@ export function HalfYearlySubmissionReports() {
                   </p>
                 </div>
                 <div className="p-3 bg-blue-100 rounded-lg">
-                  <Calendar className="w-5 h-5 text-blue-600" />
+                  <CalendarIcon className="w-5 h-5 text-blue-600" />
                 </div>
               </div>
             </Card>

@@ -19,25 +19,23 @@ export const breadcrumbMap: Record<string, BreadcrumbConfig> = {
   rebatereport: { label: 'Rebate', parent: 'KYC' },
   customerbalancereport: { label: 'Customer Balance', parent: 'KYC' },
   
-  // Finance Module
-  buyselltransactionreport: { label: 'Buy/Sell Transaction', parent: 'Finance' },
-  dailycurrencyrate: { label: 'Daily Currency Rate', parent: 'Finance' },
-  locationcurrencystock: { label: 'Location Currency Stock', parent: 'Finance' },
-  currencystockupdate: { label: 'Currency Stock Update', parent: 'Finance' },
-  agentdailyrates: { label: 'Agent Daily Rate', parent: 'Finance' },
+  // Currency Service Module
+  buyselltransactionreport: { label: 'Buy/Sell Transaction', parent: 'Currency Service' },
+  dailycurrencyrate: { label: 'Daily Currency Rate', parent: 'Currency Service' },
+  locationcurrencystock: { label: 'Location Currency Stock', parent: 'Currency Service' },
+  agentdailyrates: { label: 'Agent Daily Rate', parent: 'Currency Service' },
   
   // Compliance Module
   suspicioustransactionreport: { label: 'Suspicious Transaction Report (STR)', parent: 'Compliance' },
   screeningpage: { label: 'Screening', parent: 'Compliance' },
   maspage: { label: 'MAS', parent: 'Compliance' },
-  haratanalertlist: { label: 'Haratan Alert', parent: 'Compliance' },
+  alertlist: { label: 'Alert List', parent: 'Compliance' },
   
   // Screening Sub-pages (from Screening Page) - with parentRoute for navigation back
   transactionscreeningreport: { label: 'Transaction Screening', parent: 'Screening', parentRoute: 'screeningpage' },
   ttscreeningrejectedreport: { label: 'Screening Reject Report', parent: 'Screening', parentRoute: 'screeningpage' },
 
   // MAS Sub-pages (from MAS Page) - with parentRoute for navigation back
-  masalertlist: { label: 'MAS Alert List', parent: 'MAS', parentRoute: 'maspage' },
   ttmasreport: { label: 'TT MAS Report', parent: 'MAS', parentRoute: 'maspage' },
   monthlysubmissionreports: { label: 'Monthly Submission', parent: 'MAS', parentRoute: 'maspage' },
   halfyearlysubmissionreports: { label: 'Half-Yearly Submission', parent: 'MAS', parentRoute: 'maspage' },
@@ -60,7 +58,7 @@ export const breadcrumbMap: Record<string, BreadcrumbConfig> = {
   systemmasterdata: { label: 'System Master Data', parent: 'Settings' },
   
   // Master Data (from System Master Data) - with parentRoute for navigation back
-  /*countrymaster: { label: 'Country Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
+  countrymaster: { label: 'Country Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   nationalitymaster: { label: 'Nationality Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   settlementmodemaster: { label: 'Settlement Mode Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   sourceofincomemaster: { label: 'Source of Income', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
@@ -68,10 +66,9 @@ export const breadcrumbMap: Record<string, BreadcrumbConfig> = {
   bankmaster: { label: 'Bank Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   swiftmaster: { label: 'Swift Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   purposemaster: { label: 'Purpose Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
-  screeningmaster: { label: 'Screening Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   relationshipmaster: { label: 'Relationship Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
   natureofbusinessmaster: { label: 'Nature of Business Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },
-  */
+  
   // Other pages
   transactionlisting: { label: 'Transaction Listing' },
   usergroup: { label: 'User Group' },

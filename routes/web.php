@@ -67,10 +67,6 @@ Route::middleware(['auth'])->group(function () {
         return Inertia::render('LocationCurrencyStock');
     })->name('locationcurrencystock')->middleware('permission:location_currency_stock.view');
 
-    Route::get('currencystockupdate', function () {
-        return Inertia::render('CurrencystockUpdate');
-    })->name('currencystockupdate')->middleware('permission:currency_stock_update.view');
-
     Route::get('agentdailyrates', function () {
         return Inertia::render('AgentDailyRates');
     })->name('agentdailyrates')->middleware('permission:agent_daily_rate.view');
@@ -89,9 +85,9 @@ Route::middleware(['auth'])->group(function () {
         return Inertia::render('Mas');
     })->name('maspage')->middleware('permission:mas.view');
 
-    Route::get('haratanalertlist', function () {
-        return Inertia::render('HaratanAlertList');
-    })->name('haratanalertlist')->middleware('permission:alert_list.view');
+    Route::get('alertlist', function () {
+        return Inertia::render('AlertList');
+    })->name('alertlist')->middleware('permission:alert_list.view');
 
 
     {/* TT Report */}

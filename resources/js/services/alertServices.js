@@ -5,11 +5,12 @@ const ALERT_API = '/alerts';
 
 
 const alertService = {
-  getAllAlerts: (params) =>
-    crudClient.get(ALERT_API, params).then((res) => res.data),
+  getAlerts: (listType) =>
+  crudClient.get(`${ALERT_API}?list_type=${listType}`)
+    .then(res => res.data),
 
-  createAlert: (data) =>
-    crudClient.create(ALERT_API, data).then((res) => res.data),
+  createAlert: (data, listType) =>
+  crudClient.create(ALERT_API, { ...data, list_type: listType }).then(res => res.data),
 
   updateAlert: (id, data) =>
     crudClient.update(ALERT_API, id, data).then((res) => res.data),
