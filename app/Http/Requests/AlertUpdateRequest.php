@@ -29,6 +29,7 @@ class AlertUpdateRequest extends FormRequest
             'type'        => 'nullable|in:Corporate,Individual',
             'dob'         => 'nullable|date',
             'description' => 'nullable|string|max:500',
+            'list_type'   => 'required|in:haratan,mas',
         ];
     }
 }

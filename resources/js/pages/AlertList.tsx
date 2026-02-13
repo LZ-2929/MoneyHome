@@ -4,13 +4,13 @@ import { Toaster } from '@/components/ui/sonner';
 import { useState } from 'react';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { getBreadcrumbs } from '@/utils/breadcrumbs';
-import HaratanAlertList from '@/components/master/HaratanAlertList';
+import AlertList from '@/components/master/AlertList';
 import alertService from '@/services/alertServices';
 
 
 
-export default function HaratanAlertListPage() {
-    const [activeSection, setActiveSection] = useState('haratanalertlist');
+export default function AlertListPage() {
+    const [activeSection, setActiveSection] = useState('alertlist');
 
 
     return (
@@ -20,7 +20,7 @@ export default function HaratanAlertListPage() {
                 <Sidebar activeSection={activeSection} />
                 <main className="flex-1 overflow-auto">
                     <Breadcrumb items={getBreadcrumbs(activeSection)} onNavigate={setActiveSection} />
-                    <HaratanAlertList alertService={alertService} />
+                    <AlertList alertService={alertService} />
                 </main>
             </div>
             <Toaster />

@@ -11,9 +11,6 @@ use Illuminate\Http\Request;
 
 class AlertController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(AlertListRequest $request)
     {
         $query = Alert::query();
@@ -21,13 +18,16 @@ class AlertController extends Controller
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('nric', 'like', "%{$search}%");
+                ->orWhere('nric', 'like', "%{$search}%");
             });
         }
-        
+
+        if ($listType = $request->input('list_type')) {
+            $query->where('list_type', $listType); // filter Haratan or MAS
+        }
+
         $query->orderBy('id', 'desc');
 
-        // Simple list or optional pagination
         if ($request->filled('per_page')) {
             $alerts = $query->paginate((int) $request->input('per_page', 10));
             return response()->json([
@@ -43,28 +43,24 @@ class AlertController extends Controller
         $alerts = $query->get();
         return response()->json(['data' => $alerts]);
     }
-
-    /**
-     * Store a newly created resource in storage.
-     
-    public function store(AlertCreateRequest $request)
-    {
-        $alert = Alert::create($request->validated());
-        return response()->json(['data' => $alert], 201);
-    }
-        */
     public function store(AlertCreateRequest $request)
     {
         try {
             $validated = $request->validated();
-            \Log::info('Validated payload:', $validated);
+
+            if ($validated['list_type'] === 'both') {
+                $haratan = Alert::create(array_merge($validated, ['list_type' => 'haratan']));
+                $mas     = Alert::create(array_merge($validated, ['list_type' => 'mas']));
+                return response()->json(['data' => [$haratan, $mas]], 201);
+            }
+
             $alert = Alert::create($validated);
             return response()->json(['data' => $alert], 201);
+
         } catch (\Exception $e) {
             \Log::error('Create failed: '.$e->getMessage());
             return response()->json(['error' => 'Server error'], 500);
         }
-
     }
 
 
@@ -79,10 +75,12 @@ class AlertController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(AlertUpdateRequest $request, Alert $alert)
+     public function update(AlertUpdateRequest $request, Alert $alert)
     {
         $alert->update($request->validated());
         return response()->json(['data' => $alert]);
+        $validated = $request->validated();
+        $alert = Alert::create($validated);
     }
 
     /**
