@@ -27,7 +27,7 @@ return new class extends Migration
             $table->string('address_2')->nullable();
             $table->string('unit')->nullable();
             $table->string('telephone_no');
-            $table->string('mobile_no');
+            $table->string('mobile_no')->nullable();
             $table->timestamps();
         });
     }

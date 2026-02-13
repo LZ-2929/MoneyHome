@@ -21,6 +21,7 @@ class CashCustomerResource extends JsonResource
             'name' => $this->name,
             'active' => $this->active,
             'dob' => optional($this->dob)->format('Y-m-d'),
+            'doe' => optional($this->doe)->format('Y-m-d'),
             'nationality' => $this->nationality,
             'id_type' => $this->id_type,
             'country' => $this->country,

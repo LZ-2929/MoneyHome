@@ -13,6 +13,7 @@ class CashCustomer extends Model
         'name',
         'active',
         'dob',
+        'doe',
         'nationality',
         'id_type',
         'country',
@@ -27,6 +28,7 @@ class CashCustomer extends Model
     protected $casts = [
         'active' => 'boolean',
         'dob' => 'date',
+        'doe' => 'date',
     ];
 
     public function location()

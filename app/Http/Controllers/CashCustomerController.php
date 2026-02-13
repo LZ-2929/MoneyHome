@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CashCustomerCreateRequest;
 use App\Http\Requests\CashCustomerListRequest;
 use App\Http\Resources\CashCustomerResource;
 use App\Models\CashCustomer;
@@ -21,18 +22,23 @@ class CashCustomerController extends Controller
             $r->whereHas('location', function($q) use($request) {
                 $q->where('name', 'like', "%{$request->locationQuery}%");
             });
-        }        
+        }
+        $r->orderBy('id', 'desc');
         return CashCustomerResource::collection($r->paginate($request->pageSize));
     }
 
-    // public function store(UserCreateRequest $request)
-    // {
-    //     $data = $request->validated();
-    //     if (isset($data['password'])) $data['password'] = bcrypt($data['password']);
+    public function store(CashCustomerCreateRequest $request)
+    {
+        $data = $request->validated();
+        $user = auth()->user();
+        if(!isset($user->location_id)) {
+            return response()->json(['message' => 'Invalid branch'], 400);
+        }
 
-    //     $user = User::create($data);
-    //     return (new UserResource($user))->response()->setStatusCode(201);
-    // }
+        $data['location_id'] = $user->location_id;
+        $ccustomer = CashCustomer::create($data);
+        return (new CashCustomerResource($ccustomer))->response()->setStatusCode(201);
+    }
 
     // public function update(UserUpdateRequest $request, User $user)
     // {

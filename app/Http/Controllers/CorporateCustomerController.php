@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CorporateCustomerCreateRequest;
 use App\Http\Requests\CorporateCustomerListRequest;
 use App\Http\Resources\CorporateCustomerResource;
 use App\Models\CorporateCustomer;
@@ -23,5 +24,18 @@ class CorporateCustomerController extends Controller
             });
         }        
         return CorporateCustomerResource::collection($r->paginate($request->pageSize));
+    }
+
+    public function store(CorporateCustomerCreateRequest $request)
+    {
+        $data = $request->validated();
+        $user = auth()->user();
+        if(!isset($user->location_id)) {
+            return response()->json(['message' => 'Invalid branch'], 400);
+        }
+
+        $data['location_id'] = $user->location_id;
+        $ccustomer = CorporateCustomer::create($data);
+        return (new CorporateCustomerResource($ccustomer))->response()->setStatusCode(201);
     }
 }

@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Search, Download, FileDown, Filter, Users, Building2, Printer, X, ScanLine, Upload, FileUp } from 'lucide-react';
+import { Search, Download, FileDown, Filter, Users, Building2, Printer, X, ScanLine, Upload, FileUp, CalendarIcon, Edit } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
-import { Checkbox } from '../ui/checkbox';
+import { toast } from 'sonner';
 import {
   Select,
   SelectContent,
@@ -26,6 +26,10 @@ import { useFetch } from '@/hooks/useFetch';
 import cashCustomerService from '@/services/cashCustomerService';
 import corporateCustomerService from '@/services/corporateCustomerService';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useForm, Controller } from 'react-hook-form';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Calendar } from '../ui/calendar';
+import { format } from "date-fns";
 
 
 export function CustomerList() {
@@ -66,8 +70,44 @@ export function CustomerList() {
     mobile_no: string;
     location: string;
   }
+
+  const cashFormDefaultValue = {
+          customer_code: 'CASH',
+          ic: '',
+          name: '',
+          dob: '',
+          doe: '',
+          nationality: '',
+          id_type: '',
+          country: '',
+          postal_code: '',
+          address: '',
+          address_2: '',
+          unit: '',
+          telephone_no: '',
+          mobile_no: '',
+  };
+
+  const corporateFormDefaultValue = {
+          customer_code: 'CORP',
+          name: '',
+          register_no: '',
+          mc_license_no: '',
+          contact_person: '',
+          email: '',
+          mobile_no: '',
+          country: '',
+          postal_code: '',
+          address: '',
+          address_2: '',
+          unit: '',
+          telephone_no: '',
+  };
+
   const { loading: cashCustomerLoading, execute: executeCashCustomer, error: errcashCustomer, meta: cashCustomerMeta} = useFetch(cashCustomerService.getAll);
   const { loading: corporateCustomerLoading, execute: executeCorporateCustomer, error: errCorporateCustomer, meta: corporateCustomerMeta} = useFetch(corporateCustomerService.getAll);
+  const { control: cashControl, register: cashRegister, handleSubmit: handleCashSubmit, reset: cashReset, formState: { isSubmitting: cashSubmitting, errors: cashError } } = useForm({ defaultValues: cashFormDefaultValue});
+  const { control: corporateControl, register: corporateRegister, handleSubmit: handleCorporateSubmit, reset: corporateReset, formState: { isSubmitting: corporateSubmitting, errors: corporateError } } = useForm({ defaultValues: corporateFormDefaultValue});
 
   const [activeTab, setActiveTab] = useState<'cash' | 'corporate'>('cash');
   const [showCustomerDialog, setShowCustomerDialog] = useState(false);
@@ -184,6 +224,39 @@ export function CustomerList() {
     alert(`Export ${type.toUpperCase()} functionality would be implemented here`);
   };
 
+  const handleCashCustomerFormSubmit = async (vals: any) => {
+    try{
+      await cashCustomerService.create(vals);
+      toast.success(`Cash Customer created successfully`);
+    }
+    catch(e) {
+        const message = e?.response?.data?.message || e?.message || 'Failed to create cash user';
+        toast.error(message);
+    }
+    finally {
+      const params = { pageSize: cashEntriesPerPage, page: cashCurrentPage }
+      await executeCashCustomer(params);
+      setShowCustomerDialog(false);
+    }
+  }
+
+
+  const handleCorperateCustomerFormSubmit = async (vals: any) => {
+    try{
+      await corporateCustomerService.create(vals);
+      toast.success(`Cash Customer created successfully`);
+    }
+    catch(e) {
+        const message = e?.response?.data?.message || e?.message || 'Failed to create cash user';
+        toast.error(message);
+    }
+    finally {
+      const params = { pageSize: corpEntriesPerPage, page: corpCurrentPage }
+      await executeCorporateCustomer(params);
+      setShowCustomerDialog(false);
+    }
+  }
+
   // Pagination for cash customers
   const cashTotalPages = cashCustomerMeta?.last_page ?? 0;
   const cashStartIndex = (cashCustomerMeta?.current_page - 1) * parseInt(cashEntriesPerPage);
@@ -235,7 +308,7 @@ export function CustomerList() {
           </p>
         </div>
         <Button 
-          onClick={() => setShowCustomerDialog(true)} 
+          onClick={() => { corporateReset(); cashReset(); setShowCustomerDialog(true)}} 
           className="bg-green-600 hover:bg-green-700"
           title="Add New Customer"
         >
@@ -411,6 +484,7 @@ export function CustomerList() {
                       <TableHead>DOB</TableHead>
                       <TableHead>NRIC No</TableHead>
                       <TableHead>Status</TableHead>
+                      <TableHead>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -444,6 +518,16 @@ export function CustomerList() {
                             >
                               {customer.active ? 'Active' : 'Inactive'}
                             </Badge>
+                          </TableCell>
+                          <TableCell>
+                              <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => {}}
+                                    className="h-8 w-8 p-0"
+                                  >
+                                <Edit className="h-4 w-4" />
+                              </Button>
                           </TableCell>
                         </TableRow>
                       ))
@@ -795,25 +879,27 @@ export function CustomerList() {
                 </TabsList>
 
                 <TabsContent value="cash">
-                  <form className="space-y-6">
+                  <form className="space-y-6" onSubmit={handleCashSubmit(handleCashCustomerFormSubmit)}>
                     {/* Row 1: Cust Code & Country */}
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="custCode">Cust Code</Label>
-                        <Input id="custCode" defaultValue="CUST" className="bg-gray-50" />
+                        <Input id="custCode" defaultValue="CASH" className="bg-gray-50" disabled {...cashRegister("customer_code")}/>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="country">Country*</Label>
-                        <Select defaultValue="singapore">
-                          <SelectTrigger id="country">
-                            <SelectValue placeholder="Select Country" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="singapore">SINGAPORE</SelectItem>
-                            <SelectItem value="malaysia">MALAYSIA</SelectItem>
-                            <SelectItem value="indonesia">INDONESIA</SelectItem>
-                          </SelectContent>
-                        </Select>
+                        <Controller control={cashControl} name="country" render={({ field }) => (
+                          <Select value={field.value} onValueChange={field.onChange}>
+                            <SelectTrigger id="country">
+                              <SelectValue placeholder="Select Country" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="singapore">SINGAPORE</SelectItem>
+                              <SelectItem value="malaysia">MALAYSIA</SelectItem>
+                              <SelectItem value="indonesia">INDONESIA</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        )} />
                       </div>
                     </div>
 
@@ -821,11 +907,11 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="nricNo" className="text-blue-600">NRIC No*</Label>
-                        <Input id="nricNo" placeholder="S1234567D" />
+                        <Input id="nricNo" placeholder="S1234567D" {...cashRegister("ic")}/>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="postalCode">Postal Code*</Label>
-                        <Input id="postalCode" placeholder="Enter Postal Code" />
+                        <Input id="postalCode" placeholder="Enter Postal Code" {...cashRegister("postal_code")}/>
                       </div>
                     </div>
 
@@ -833,11 +919,11 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="name">Name*</Label>
-                        <Input id="name" placeholder="Cash Name" />
+                        <Input id="name" placeholder="Cash Name" {...cashRegister("name")}/>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="address">Address*</Label>
-                        <Input id="address" placeholder="ENTER ADDRESS" className="uppercase" />
+                        <Input id="address" placeholder="ENTER ADDRESS" className="uppercase" {...cashRegister("address")}/>
                       </div>
                     </div>
 
@@ -845,11 +931,39 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="dob">Date of Birth*</Label>
-                        <Input id="dob" type="text" placeholder="mm/dd/yyyy" />
+                        <Controller
+                          name="dob"
+                          control={cashControl}
+                          rules={{ required: true }}
+                          render={({ field }) => (
+                                    <Popover>
+                                      <PopoverTrigger asChild>
+                                        <Button
+                                          type="button"
+                                          variant="outline"
+                                          className="w-full h-9 justify-start text-left font-normal"
+                                        >
+                                          <CalendarIcon className="mr-2 h-4 w-4" />
+                                           {field.value ? format(field.value, 'yyyy-MM-dd') : <span>Pick a date</span>}
+                                        </Button>
+                                      </PopoverTrigger>
+                                      <PopoverContent className="z-50 w-auto p-0" align="start">
+                                        <Calendar
+                                          mode="single"
+                                          selected={field.value ? new Date(field.value) : undefined}
+                                          onSelect={(date) => {
+                                            if (date) {
+                                              field.onChange(format(date, 'yyyy-MM-dd'));
+                                            }
+                                          }}
+                                        />
+                                      </PopoverContent>
+                                    </Popover>
+                          )} />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="address2">Address 2</Label>
-                        <Input id="address2" placeholder="ENTER ADDRESS" className="uppercase" />
+                        <Input id="address2" placeholder="ENTER ADDRESS" className="uppercase" {...cashRegister("address_2")}/>
                       </div>
                     </div>
 
@@ -857,22 +971,24 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="nationality">Nationality*</Label>
-                        <Select>
-                          <SelectTrigger id="nationality">
-                            <SelectValue placeholder="Select Nationality" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="singapore">Singaporean</SelectItem>
-                            <SelectItem value="malaysian">Malaysian</SelectItem>
-                            <SelectItem value="indian">Indian</SelectItem>
-                            <SelectItem value="chinese">Chinese</SelectItem>
-                          </SelectContent>
-                        </Select>
+                        <Controller control={cashControl} name="nationality" render={({ field }) => (
+                          <Select value={field.value} onValueChange={field.onChange}>
+                            <SelectTrigger id="nationality">
+                              <SelectValue placeholder="Select Nationality" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="singapore">Singaporean</SelectItem>
+                              <SelectItem value="malaysian">Malaysian</SelectItem>
+                              <SelectItem value="indian">Indian</SelectItem>
+                              <SelectItem value="chinese">Chinese</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        )} />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="unit">Unit*</Label>
                         <div className="flex gap-2">
-                          <Input id="unit" placeholder="Enter Unit" className="flex-1" />
+                          <Input id="unit" placeholder="Enter Unit" className="flex-1" {...cashRegister("unit")}/>
                           <Button type="button" variant="outline">Not Applicable</Button>
                         </div>
                       </div>
@@ -882,7 +998,8 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="identifierType">Identifier Type*</Label>
-                        <Select>
+                        <Controller control={cashControl} name="id_type" render={({ field }) => (
+                          <Select value={field.value} onValueChange={field.onChange}>
                           <SelectTrigger id="identifierType">
                             <SelectValue placeholder="Select Identifier Type" />
                           </SelectTrigger>
@@ -892,10 +1009,11 @@ export function CustomerList() {
                             <SelectItem value="fin">FIN</SelectItem>
                           </SelectContent>
                         </Select>
+                        )} />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="telephone">Telephone No.*</Label>
-                        <Input id="telephone" placeholder="Enter Mobile Number" />
+                        <Input id="telephone" placeholder="Enter Mobile Number" {...cashRegister("telephone_no")}/>
                       </div>
                     </div>
 
@@ -903,11 +1021,39 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="expiryDate">Date of Expiry*</Label>
-                        <Input id="expiryDate" type="text" placeholder="mm/dd/yyyy" />
+                        <Controller
+                          name="doe"
+                          control={cashControl}
+                          rules={{ required: true }}
+                          render={({ field }) => (
+                                    <Popover>
+                                      <PopoverTrigger asChild>
+                                        <Button
+                                          type="button"
+                                          variant="outline"
+                                          className="w-full h-9 justify-start text-left font-normal"
+                                        >
+                                          <CalendarIcon className="mr-2 h-4 w-4" />
+                                           {field.value ? format(field.value, 'yyyy-MM-dd') : <span>Pick a date</span>}
+                                        </Button>
+                                      </PopoverTrigger>
+                                      <PopoverContent className="z-50 w-auto p-0" align="start">
+                                        <Calendar
+                                          mode="single"
+                                          selected={field.value ? new Date(field.value) : undefined}
+                                          onSelect={(date) => {
+                                            if (date) {
+                                              field.onChange(format(date, 'yyyy-MM-dd'));
+                                            }
+                                          }}
+                                        />
+                                      </PopoverContent>
+                                    </Popover>
+                          )} />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="mobileNo">Mobile No</Label>
-                        <Input id="mobileNo" placeholder="Enter Mobile Number" />
+                        <Input id="mobileNo" placeholder="Enter Mobile Number" {...cashRegister("mobile_no")}/>
                       </div>
                     </div>
 
@@ -923,11 +1069,6 @@ export function CustomerList() {
                       <Button 
                         type="submit" 
                         className="bg-green-600 hover:bg-green-700"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          console.log('Save customer');
-                          setShowCustomerDialog(false);
-                        }}
                       >
                         Save Customer
                       </Button>
@@ -936,25 +1077,27 @@ export function CustomerList() {
                 </TabsContent>
 
                 <TabsContent value="corporate">
-                  <form className="space-y-6">
+                  <form className="space-y-6" onSubmit={handleCorporateSubmit(handleCorperateCustomerFormSubmit)}>
                     {/* Row 1: Cust Code & Country */}
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="corpCustCode">Cust Code</Label>
-                        <Input id="corpCustCode" defaultValue="CORP" className="bg-gray-50" />
+                        <Input id="corpCustCode" className="bg-gray-50" {...corporateRegister("customer_code")}/>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="corpCountry">Country*</Label>
-                        <Select defaultValue="singapore">
-                          <SelectTrigger id="corpCountry">
-                            <SelectValue placeholder="Select Country" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="singapore">SINGAPORE</SelectItem>
-                            <SelectItem value="malaysia">MALAYSIA</SelectItem>
-                            <SelectItem value="indonesia">INDONESIA</SelectItem>
-                          </SelectContent>
-                        </Select>
+                        <Controller control={corporateControl} name="country" render={({ field }) => (
+                          <Select value={field.value} onValueChange={field.onChange}>
+                            <SelectTrigger id="corpCountry">
+                              <SelectValue placeholder="Select Country" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="singapore">SINGAPORE</SelectItem>
+                              <SelectItem value="malaysia">MALAYSIA</SelectItem>
+                              <SelectItem value="indonesia">INDONESIA</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        )} />
                       </div>
                     </div>
 
@@ -962,11 +1105,11 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="companyName">Company Name*</Label>
-                        <Input id="companyName" placeholder="Enter Company Name" />
+                        <Input id="companyName" placeholder="Enter Company Name" {...corporateRegister("name")}/>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="corpPostalCode">Postal Code*</Label>
-                        <Input id="corpPostalCode" placeholder="Enter Postal Code" />
+                        <Input id="corpPostalCode" placeholder="Enter Postal Code" {...corporateRegister("postal_code")}/>
                       </div>
                     </div>
 
@@ -974,11 +1117,11 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="regNo">Company Registration No*</Label>
-                        <Input id="regNo" placeholder="Enter Registration No" />
+                        <Input id="regNo" placeholder="Enter Registration No" {...corporateRegister("register_no")}/>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="corpAddress">Address*</Label>
-                        <Input id="corpAddress" placeholder="ENTER ADDRESS" className="uppercase" />
+                        <Input id="corpAddress" placeholder="ENTER ADDRESS" className="uppercase" {...corporateRegister("address")}/>
                       </div>
                     </div>
 
@@ -986,11 +1129,11 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="licenseNo">Money Changer License No</Label>
-                        <Input id="licenseNo" placeholder="Enter License No" />
+                        <Input id="licenseNo" placeholder="Enter License No" {...corporateRegister("mc_license_no")}/>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="corpAddress2">Address 2</Label>
-                        <Input id="corpAddress2" placeholder="ENTER ADDRESS" className="uppercase" />
+                        <Input id="corpAddress2" placeholder="ENTER ADDRESS" className="uppercase" {...corporateRegister("address_2")}/>
                       </div>
                     </div>
 
@@ -998,12 +1141,12 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="contactPerson">Contact Person*</Label>
-                        <Input id="contactPerson" placeholder="Enter Contact Person Name" />
+                        <Input id="contactPerson" placeholder="Enter Contact Person Name" {...corporateRegister("contact_person")}/>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="corpUnit">Unit*</Label>
                         <div className="flex gap-2">
-                          <Input id="corpUnit" placeholder="Enter Unit" className="flex-1" />
+                          <Input id="corpUnit" placeholder="Enter Unit" className="flex-1" {...corporateRegister("unit")}/>
                           <Button type="button" variant="outline">Not Applicable</Button>
                         </div>
                       </div>
@@ -1013,11 +1156,11 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="corpEmail">Email*</Label>
-                        <Input id="corpEmail" type="email" placeholder="Enter Email Address" />
+                        <Input id="corpEmail" type="email" placeholder="Enter Email Address" {...corporateRegister("email")}/>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="corpTelephone">Telephone No.*</Label>
-                        <Input id="corpTelephone" placeholder="Enter Telephone Number" />
+                        <Input id="corpTelephone" placeholder="Enter Telephone Number" {...corporateRegister("telephone_no")}/>
                       </div>
                     </div>
 
@@ -1025,7 +1168,7 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="corpMobile">Mobile No</Label>
-                        <Input id="corpMobile" placeholder="Enter Mobile Number" />
+                        <Input id="corpMobile" placeholder="Enter Mobile Number" {...corporateRegister("mobile_no")}/>
                       </div>
                     </div>
 
@@ -1041,11 +1184,6 @@ export function CustomerList() {
                       <Button 
                         type="submit" 
                         className="bg-green-600 hover:bg-green-700"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          console.log('Save corporate customer');
-                          setShowCustomerDialog(false);
-                        }}
                       >
                         Save Customer
                       </Button>
