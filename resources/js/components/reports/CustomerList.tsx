@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import { Search, Download, FileDown, Filter, Users, Building2, Printer, X, ScanLine, Upload, FileUp } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Search, Download, FileDown, Filter, Users, Building2, Printer, X, ScanLine, Upload, FileUp, CalendarIcon, Edit } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
-import { Checkbox } from '../ui/checkbox';
+import { toast } from 'sonner';
 import {
   Select,
   SelectContent,
@@ -22,13 +22,100 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
-import { CashCustomer } from '../CashCustomer';
-import { CorporateCustomer } from '../CorporateCustomer';
+import { useFetch } from '@/hooks/useFetch';
+import cashCustomerService from '@/services/cashCustomerService';
+import corporateCustomerService from '@/services/corporateCustomerService';
+import { useDebounce } from '@/hooks/useDebounce';
+import { useForm, Controller } from 'react-hook-form';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Calendar } from '../ui/calendar';
+import { format } from "date-fns";
+
 
 export function CustomerList() {
+   interface CashCustomer {
+    id: string;
+    customer_code: string;
+    ic: string;
+    name: string;
+    active: boolean;
+    dob: string;
+    nationality: string;
+    id_type: string;
+    country: string;
+    postal_code: string;
+    address: string;
+    address_2: string;
+    unit: string;
+    telephone_no: string;
+    mobile_no: string;
+    location: string;
+  }
+
+  interface CorporateCustomer {
+    id: string;
+    customer_code: string;
+    name: string;
+    active: boolean;
+    register_no: string;
+    mc_license_no: string;
+    contact_person: string;
+    email: string;
+    country: string;
+    postal_code: string;
+    address: string;
+    address_2: string;
+    unit: string;
+    telephone_no: string;
+    mobile_no: string;
+    location: string;
+  }
+
+  const cashFormDefaultValue = {
+          id: '',
+          customer_code: 'CASH',
+          ic: '',
+          name: '',
+          dob: '',
+          doe: '',
+          nationality: '',
+          id_type: '',
+          country: '',
+          postal_code: '',
+          address: '',
+          address_2: '',
+          unit: '',
+          telephone_no: '',
+          mobile_no: '',
+  };
+
+  const corporateFormDefaultValue = {
+          id: '',
+          customer_code: 'CORP',
+          name: '',
+          register_no: '',
+          mc_license_no: '',
+          contact_person: '',
+          email: '',
+          mobile_no: '',
+          country: '',
+          postal_code: '',
+          address: '',
+          address_2: '',
+          unit: '',
+          telephone_no: '',
+  };
+
+  const { loading: cashCustomerLoading, execute: executeCashCustomer, error: errcashCustomer, meta: cashCustomerMeta} = useFetch(cashCustomerService.getAll);
+  const { loading: corporateCustomerLoading, execute: executeCorporateCustomer, error: errCorporateCustomer, meta: corporateCustomerMeta} = useFetch(corporateCustomerService.getAll);
+  const { control: cashControl, register: cashRegister, handleSubmit: handleCashSubmit, reset: cashReset, formState: { isSubmitting: cashSubmitting, errors: cashError } } = useForm({ defaultValues: cashFormDefaultValue});
+  const { control: corporateControl, register: corporateRegister, handleSubmit: handleCorporateSubmit, reset: corporateReset, formState: { isSubmitting: corporateSubmitting, errors: corporateError } } = useForm({ defaultValues: corporateFormDefaultValue});
+
   const [activeTab, setActiveTab] = useState<'cash' | 'corporate'>('cash');
   const [showCustomerDialog, setShowCustomerDialog] = useState(false);
   const [customerModalTab, setCustomerModalTab] = useState<'cash' | 'corporate'>('cash');
+  const [editState, setEditState] = useState(false);  
+
   const [showScanDialog, setShowScanDialog] = useState(false);
   const [showUploadDialog, setShowUploadDialog] = useState(false);
   const [scanningActive, setScanningActive] = useState(false);
@@ -47,229 +134,38 @@ export function CustomerList() {
 
   // Corporate Customer States
   const [corpLocation, setCorpLocation] = useState('');
-  const [corpActiveOnly, setCorpActiveOnly] = useState(false);
+  const [corpPhoneFilter, setCorpPhoneFilter] = useState('');
+  const [corpStatus, setCorpStatus] = useState<'all' | 'active' | 'inactive'>('all');
   const [corpEntriesPerPage, setCorpEntriesPerPage] = useState('10');
   const [corpCurrentPage, setCorpCurrentPage] = useState(1);
 
-  // Mock Cash Customers
-  const mockCashCustomers: CashCustomer[] = [
-    {
-      id: 1,
-      custCode: 'CASH',
-      name: 'UTHIRAPATHY DURAIMURUGAN',
-      phone: '81613917',
-      dob: '12-04-1978',
-      nricNo: 'S7860229E',
-      status: 'active',
-    },
-    {
-      id: 2,
-      custCode: 'CASH',
-      name: 'KHOO JEE CHEK',
-      phone: '91899980',
-      dob: '13-07-1977',
-      nricNo: 'S7721614F',
-      status: 'active',
-    },
-    {
-      id: 3,
-      custCode: 'CASH',
-      name: 'RAJAN',
-      phone: '81612589',
-      dob: '11-11-2005',
-      nricNo: 'S7895461E',
-      status: 'inactive',
-    },
-    {
-      id: 4,
-      custCode: 'CASH',
-      name: 'YAN TEST',
-      phone: '81613899',
-      dob: '11-11-1989',
-      nricNo: 'S1234567G',
-      status: 'active',
-    },
-    {
-      id: 5,
-      custCode: 'CASH',
-      name: 'LEE WOOI SIN',
-      phone: '81048222',
-      dob: '22-06-1988',
-      nricNo: 'G8856983N',
-      status: 'inactive',
-    },
-    {
-      id: 6,
-      custCode: 'CASH',
-      name: 'LIM CHENG SIONG',
-      phone: '91052466',
-      dob: '06-08-1978',
-      nricNo: 'S7887538J',
-      status: 'active',
-    },
-    {
-      id: 7,
-      custCode: 'GLOBAL',
-      name: 'GLOBAL REMITTANCE PTE LTD',
-      phone: '67486004',
-      dob: '11-03-1993',
-      nricNo: 'S120841',
-      status: 'active',
-    },
-    {
-      id: 8,
-      custCode: 'CASH',
-      name: 'ONG SIN YEONG',
-      phone: '97498639',
-      dob: '03-06-1978',
-      nricNo: 'S7882582J',
-      status: 'inactive',
-    },
-    {
-      id: 9,
-      custCode: 'CASH',
-      name: 'NG CHIAW HOCK JOSEPH',
-      phone: '97721588',
-      dob: '07-06-1985',
-      nricNo: 'S8516397C',
-      status: 'active',
-    },
-    {
-      id: 10,
-      custCode: 'CASH',
-      name: 'NG BONG SENG',
-      phone: '84562314',
-      dob: '19-05-1951',
-      nricNo: 'S0003661G',
-      status: 'active',
-    },
-  ];
+  const [cashCustomers, setCashCustomer] = useState<CashCustomer[] | []>([]);
+  const [corporateCustomers, setCorporateCustomer] = useState<CorporateCustomer[] | []>([]);
 
-  // Mock Corporate Customers
-  const mockCorporateCustomers: CorporateCustomer[] = [
-    {
-      id: 1,
-      custCode: 'CASH',
-      custName: 'CASH',
-      phone: '',
-      email: '',
-      dob: '',
-      companyRegNo: '',
-      moneyChangerLicense: '',
-      nricNo: '',
-    },
-    {
-      id: 2,
-      custCode: 'TEST',
-      custName: 'AGENTJUZ',
-      phone: '',
-      email: '',
-      dob: '',
-      companyRegNo: '',
-      moneyChangerLicense: '',
-      nricNo: '',
-    },
-    {
-      id: 3,
-      custCode: 'GLOBAL',
-      custName: 'GLOBAL REMITTANCE PTE LTD',
-      phone: '',
-      email: '',
-      dob: '',
-      companyRegNo: '',
-      moneyChangerLicense: '',
-      nricNo: '',
-    },
-    {
-      id: 4,
-      custCode: 'TRANGLO',
-      custName: 'TRANGLO',
-      phone: '',
-      email: '',
-      dob: '',
-      companyRegNo: '',
-      moneyChangerLicense: '',
-      nricNo: '',
-    },
-    {
-      id: 5,
-      custCode: 'JKK',
-      custName: 'PT JASA KEMBAR KILAT',
-      phone: '0000',
-      email: '',
-      dob: '',
-      companyRegNo: 'BI 18/153DK5P59',
-      moneyChangerLicense: '31739204078500003',
-      nricNo: '',
-    },
-    {
-      id: 6,
-      custCode: 'ATT',
-      custName: 'ATT REMIT PTE LTD / THAITHANAWAT PTE LTD',
-      phone: '93371781',
-      email: '',
-      dob: '01-01-1985',
-      companyRegNo: '200610168R',
-      moneyChangerLicense: 'PS20200386',
-      nricNo: 'S8516397C',
-    },
-    {
-      id: 7,
-      custCode: '002B',
-      custName: 'WORLDASIA EMPLOYMENT PTE LTD',
-      phone: '',
-      email: '',
-      dob: '',
-      companyRegNo: '',
-      moneyChangerLicense: '',
-      nricNo: '',
-    },
-    {
-      id: 8,
-      custCode: 'OCEAN',
-      custName: 'OCEAN OIL SHIP MANAGEMENT PTE LTD',
-      phone: '',
-      email: '',
-      dob: '',
-      companyRegNo: '',
-      moneyChangerLicense: '',
-      nricNo: '',
-    },
-    {
-      id: 9,
-      custCode: 'XPRESS GROUP PTE LTD',
-      custName: 'XPRESS GROUP PTE LTD',
-      phone: '90709820',
-      email: 'TAMMY.XPRESS@GMAIL.COM',
-      dob: '10-07-1980',
-      companyRegNo: '201020313H',
-      moneyChangerLicense: '',
-      nricNo: 'S8082142E',
-    },
-    {
-      id: 10,
-      custCode: 'JUZ-AG',
-      custName: 'JUZAGENT',
-      phone: '',
-      email: '',
-      dob: '',
-      companyRegNo: '',
-      moneyChangerLicense: '',
-      nricNo: '',
-    },
-  ];
+    // Filter cash customers
+  const debouncedCashLocationSearch = useDebounce(cashLocation, 500);
+  const debouncedCashNameSearch = useDebounce(cashNameFilter, 500);
+  const debouncedCashPhoneSearch = useDebounce(cashPhoneFilter, 500);
 
-  const [cashCustomers] = useState<CashCustomer[]>(mockCashCustomers);
-  const [corporateCustomers] = useState<CorporateCustomer[]>(mockCorporateCustomers);
-
-  // Filter cash customers
-  const filteredCashCustomers = cashCustomers.filter((customer) => {
-    const matchesName = !cashNameFilter || customer.name.toLowerCase().includes(cashNameFilter.toLowerCase());
-    const matchesPhone = !cashPhoneFilter || customer.phone.includes(cashPhoneFilter);
-    const matchesStatus = statusFilter === 'all' || customer.status === statusFilter;
-    
-    return matchesName && matchesPhone && matchesStatus;
-  });
+  const debouncedCorpLocationSearch = useDebounce(corpLocation, 500);
+  const debouncedCorpPhoneSearch = useDebounce(corpPhoneFilter, 500);
+  
+  useEffect(() => {
+    if(activeTab == 'cash') {
+      (async() => {
+        const params = { pageSize: cashEntriesPerPage, page: cashCurrentPage, locationQuery: debouncedCashLocationSearch, nameQuery: debouncedCashNameSearch, phoneQuery: debouncedCashPhoneSearch, ...(statusFilter !== 'all' && { active: statusFilter == 'active' ? true : false }) }
+        const cashCustomer = await executeCashCustomer(params); 
+        setCashCustomer(cashCustomer.data ?? []);
+      })();
+    }
+    else if(activeTab == 'corporate'){
+      (async() => {
+        const params = { pageSize: corpEntriesPerPage, page: corpCurrentPage, locationQuery: debouncedCorpLocationSearch, phoneQuery: debouncedCorpPhoneSearch, ...(corpStatus !== 'all' && { active: corpStatus == 'active' ? true : false }) }
+        const corporateCustomer = await executeCorporateCustomer(params);
+        setCorporateCustomer(corporateCustomer.data ?? []);
+      })();
+    }
+  },[debouncedCashLocationSearch, debouncedCashNameSearch, debouncedCashPhoneSearch, statusFilter, cashEntriesPerPage, cashCurrentPage, corpEntriesPerPage, corpCurrentPage, debouncedCorpLocationSearch, debouncedCorpPhoneSearch, corpStatus, activeTab]);
 
   const handleCashPrint = () => {
     const printWindow = window.open('', '', 'height=600,width=800');
@@ -290,7 +186,7 @@ export function CustomerList() {
       printWindow.document.write('<h1>Cash Customer Report</h1>');
       printWindow.document.write('<div class="info">');
       printWindow.document.write('<p>Status: ' + statusText + ' Customers</p>');
-      printWindow.document.write('<p>Total Records: ' + filteredCashCustomers.length + '</p>');
+      printWindow.document.write('<p>Total Records: ' + cashCustomers.length + '</p>');
       printWindow.document.write('<p>Generated: ' + new Date().toLocaleString() + '</p>');
       printWindow.document.write('</div>');
       printWindow.document.write('<table>');
@@ -304,7 +200,7 @@ export function CustomerList() {
       printWindow.document.write('<th>Status</th>');
       printWindow.document.write('</tr></thead><tbody>');
       
-      filteredCashCustomers.forEach((customer, index) => {
+      cashCustomers.forEach((customer, index) => {
         const statusClass = customer.status === 'active' ? 'status-active' : 'status-inactive';
         printWindow.document.write('<tr>');
         printWindow.document.write('<td>' + (index + 1) + '</td>');
@@ -332,17 +228,73 @@ export function CustomerList() {
     alert(`Export ${type.toUpperCase()} functionality would be implemented here`);
   };
 
+  const handleCashCustomerFormSubmit = async (vals: any) => {
+    try{
+      if(editState)
+        await cashCustomerService.update(vals.id, vals);
+      else
+        await cashCustomerService.create(vals);
+
+      toast.success(`Cash Customer created successfully`);
+    }
+    catch(e) {
+        const message = e?.response?.data?.message || e?.message || 'Failed to create cash user';
+        toast.error(message);
+    }
+    finally {
+      const params = { pageSize: cashEntriesPerPage, page: cashCurrentPage }
+      const cashCustomer = await executeCashCustomer(params); 
+      setCashCustomer(cashCustomer.data ?? []);
+
+      setShowCustomerDialog(false);
+      setEditState(false);
+      cashReset(cashFormDefaultValue);
+      corporateReset(corporateFormDefaultValue);
+    }
+  }
+
+  const handleCorperateCustomerFormSubmit = async (vals: any) => {
+    try{
+      if(editState)
+          await corporateCustomerService.update(vals.id, vals);
+      else
+          await corporateCustomerService.create(vals);
+
+      toast.success(`Corporate Customer created successfully`);
+    }
+    catch(e) {
+        const message = e?.response?.data?.message || e?.message || 'Failed to create corporate user';
+        toast.error(message);
+    }
+    finally {
+      const params = { pageSize: corpEntriesPerPage, page: corpCurrentPage }
+      const corporateCustomer = await executeCorporateCustomer(params);
+      setCorporateCustomer(corporateCustomer.data ?? []);
+      setShowCustomerDialog(false);
+      setEditState(false);
+      cashReset(cashFormDefaultValue);
+      corporateReset(corporateFormDefaultValue);
+    }
+  }
+
+  const setCustomer = (customer: any, type: 'cash' | 'corporate') => {
+    if(type == 'cash') 
+      cashReset(customer);
+    else
+      corporateReset(customer);
+  }
+
   // Pagination for cash customers
-  const cashTotalPages = Math.ceil(filteredCashCustomers.length / parseInt(cashEntriesPerPage));
-  const cashStartIndex = (cashCurrentPage - 1) * parseInt(cashEntriesPerPage);
-  const cashEndIndex = cashStartIndex + parseInt(cashEntriesPerPage);
-  const currentCashCustomers = filteredCashCustomers.slice(cashStartIndex, cashEndIndex);
+  const cashTotalPages = cashCustomerMeta?.last_page ?? 0;
+  const cashStartIndex = (cashCustomerMeta?.current_page - 1) * parseInt(cashEntriesPerPage);
+  const cashEndIndex = (cashStartIndex + cashCustomerMeta?.per_page) > cashCustomerMeta?.total ? cashCustomerMeta?.total : (cashStartIndex + cashCustomerMeta?.per_page);
+  const cashTotalCount = cashCustomerMeta?.total;
 
   // Pagination for corporate customers
-  const corpTotalPages = Math.ceil(corporateCustomers.length / parseInt(corpEntriesPerPage));
-  const corpStartIndex = (corpCurrentPage - 1) * parseInt(corpEntriesPerPage);
-  const corpEndIndex = corpStartIndex + parseInt(corpEntriesPerPage);
-  const currentCorpCustomers = corporateCustomers.slice(corpStartIndex, corpEndIndex);
+  const corpTotalPages = corporateCustomerMeta?.last_page ?? 0;
+  const corpStartIndex = (corporateCustomerMeta?.current_page - 1) * parseInt(corpEntriesPerPage);
+  const corpEndIndex = (corpStartIndex + corporateCustomerMeta?.per_page) > corporateCustomerMeta?.total ? corporateCustomerMeta?.total : (corpStartIndex + corporateCustomerMeta?.per_page);
+  const corpTotalCount = corporateCustomerMeta?.total;
 
   const renderPagination = (currentPage: number, totalPages: number, setCurrentPage: (page: number) => void) => {
     const pages = [];
@@ -383,7 +335,7 @@ export function CustomerList() {
           </p>
         </div>
         <Button 
-          onClick={() => setShowCustomerDialog(true)} 
+          onClick={() => { corporateReset(corporateFormDefaultValue); cashReset(cashFormDefaultValue); setShowCustomerDialog(true)}} 
           className="bg-green-600 hover:bg-green-700"
           title="Add New Customer"
         >
@@ -422,10 +374,10 @@ export function CustomerList() {
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   {/* Location */}
                   <div className="space-y-2">
-                    <Label htmlFor="cash-location">Location</Label>
+                    <Label htmlFor="cash-location">Branch</Label>
                     <Input
                       id="cash-location"
-                      placeholder="Enter location (e.g., L001)"
+                      placeholder="Enter Branch (e.g., L001)"
                       value={cashLocation}
                       onChange={(e) => setCashLocation(e.target.value)}
                     />
@@ -551,43 +503,58 @@ export function CustomerList() {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-16">S.No.</TableHead>
+                      <TableHead>Branch</TableHead>
                       <TableHead>Cust Code</TableHead>
                       <TableHead>Name</TableHead>
-                      <TableHead>Phone</TableHead>
+                      <TableHead>Mobile No</TableHead>
+                      <TableHead>Telephone No</TableHead>
                       <TableHead>DOB</TableHead>
                       <TableHead>NRIC No</TableHead>
                       <TableHead>Status</TableHead>
+                      <TableHead>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {currentCashCustomers.length > 0 ? (
-                      currentCashCustomers.map((customer, index) => (
+                    {cashCustomers.length > 0 ? (
+                      cashCustomers.map((customer, index) => (
                         <TableRow key={customer.id}>
                           <TableCell className="text-muted-foreground">
                             {cashStartIndex + index + 1}
                           </TableCell>
+                          <TableCell>{customer.location.name}</TableCell>
                           <TableCell>
                             <Badge
-                              variant={customer.custCode === 'GLOBAL' ? 'default' : 'secondary'}
+                              variant={'secondary'}
                             >
-                              {customer.custCode}
+                              {customer.customer_code}
                             </Badge>
                           </TableCell>
                           <TableCell>{customer.name}</TableCell>
-                          <TableCell>{customer.phone}</TableCell>
+                          <TableCell>{customer.mobile_no}</TableCell>
+                          <TableCell>{customer.telephone_no}</TableCell>
                           <TableCell className="text-muted-foreground">
                             {customer.dob}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
-                            {customer.nricNo}
+                            {customer.ic}
                           </TableCell>
                           <TableCell>
                             <Badge
-                              variant={customer.status === 'active' ? 'default' : 'secondary'}
-                              className={customer.status === 'active' ? 'bg-green-600' : ''}
+                              variant={customer.active  ? 'default' : 'secondary'}
+                              className={customer.active ? 'bg-green-600' : ''}
                             >
-                              {customer.status === 'active' ? 'Active' : 'Inactive'}
+                              {customer.active ? 'Active' : 'Inactive'}
                             </Badge>
+                          </TableCell>
+                          <TableCell>
+                              <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => { setCustomerModalTab('cash'); setShowCustomerDialog(true); setEditState(true); setCustomer(customer, 'cash'); }}
+                                    className="h-8 w-8 p-0"
+                                  >
+                                <Edit className="h-4 w-4" />
+                              </Button>
                           </TableCell>
                         </TableRow>
                       ))
@@ -603,11 +570,11 @@ export function CustomerList() {
               </div>
 
               {/* Pagination */}
-              {filteredCashCustomers.length > 0 && (
+              {cashCustomers.length > 0 && (
                 <div className="flex items-center justify-between border-t px-6 py-4">
                   <div className="text-sm text-muted-foreground">
-                    Showing {cashStartIndex + 1} to {Math.min(cashEndIndex, filteredCashCustomers.length)} of{' '}
-                    {filteredCashCustomers.length} entries
+                    Showing {cashStartIndex + 1} to {cashEndIndex} of{' '}
+                    {cashTotalCount} entries
                   </div>
                   <div className="flex items-center gap-2">
                     <Button
@@ -664,31 +631,39 @@ export function CustomerList() {
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   {/* Location */}
                   <div className="space-y-2">
-                    <Label htmlFor="corp-location">Location</Label>
+                    <Label htmlFor="corp-location">Branch</Label>
                     <Input
                       id="corp-location"
-                      placeholder="Enter location (e.g., L001)"
+                      placeholder="Enter Branch (e.g., L001)"
                       value={corpLocation}
                       onChange={(e) => setCorpLocation(e.target.value)}
                     />
                   </div>
 
-                  {/* Active Checkbox */}
+                  {/* Phone No */}
                   <div className="space-y-2">
-                    <Label className="opacity-0">Active</Label>
-                    <div className="flex items-center h-10 space-x-2">
-                      <Checkbox
-                        id="active"
-                        checked={corpActiveOnly}
-                        onCheckedChange={(checked) => setCorpActiveOnly(checked as boolean)}
-                      />
-                      <Label
-                        htmlFor="active"
-                        className="cursor-pointer select-none"
-                      >
-                        Active customers only
-                      </Label>
-                    </div>
+                    <Label htmlFor="cash-phone">Phone Number</Label>
+                    <Input
+                      id="cash-phone"
+                      placeholder="Enter phone number"
+                      value={corpPhoneFilter}
+                      onChange={(e) => setCorpPhoneFilter(e.target.value)}
+                    />
+                  </div>
+
+                  {/* Status Filter */}
+                  <div className="space-y-2">
+                    <Label htmlFor="status">Status</Label>
+                    <Select value={corpStatus} onValueChange={(value: 'all' | 'active' | 'inactive') => setCorpStatus(value)}>
+                      <SelectTrigger id="status">
+                        <SelectValue placeholder="All Customers" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Customers</SelectItem>
+                        <SelectItem value="active">Active Only</SelectItem>
+                        <SelectItem value="inactive">Inactive Only</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
 
@@ -700,7 +675,8 @@ export function CustomerList() {
                       variant="outline"
                       onClick={() => {
                         setCorpLocation('');
-                        setCorpActiveOnly(false);
+                        setCorpPhoneFilter('');
+                        setCorpStatus('all');
                       }}
                     >
                       Clear
@@ -762,54 +738,70 @@ export function CustomerList() {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-16">S.No.</TableHead>
+                      <TableHead>Branch</TableHead>
                       <TableHead>Cust Code</TableHead>
                       <TableHead>Customer Name</TableHead>
-                      <TableHead>Phone</TableHead>
+                      <TableHead>Mobile No</TableHead>
+                      <TableHead>Telephone No</TableHead>
                       <TableHead>Email</TableHead>
-                      <TableHead>DOB</TableHead>
                       <TableHead>Company Reg No</TableHead>
                       <TableHead>Money Changer License</TableHead>
-                      <TableHead>NRIC No</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Action</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {currentCorpCustomers.length > 0 ? (
-                      currentCorpCustomers.map((customer, index) => (
+                    {corporateCustomers.length > 0 ? (
+                      corporateCustomers.map((customer, index) => (
                         <TableRow key={customer.id}>
                           <TableCell className="text-muted-foreground">
                             {corpStartIndex + index + 1}
                           </TableCell>
+                          <TableCell className="max-w-xs">
+                            {customer.location.name}
+                          </TableCell>
                           <TableCell>
                             <Badge
-                              variant={
-                                customer.custCode === 'GLOBAL' || customer.custCode === 'TRANGLO'
-                                  ? 'default'
-                                  : 'secondary'
-                              }
+                              variant={'secondary'}
                             >
-                              {customer.custCode}
+                              {customer.customer_code}
                             </Badge>
                           </TableCell>
                           <TableCell className="max-w-xs">
-                            {customer.custName}
+                            {customer.name}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
-                            {customer.phone || '-'}
+                            {customer.mobile_no || '-'}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {customer.telephone_no || '-'}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
                             {customer.email || '-'}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
-                            {customer.dob || '-'}
+                            {customer.register_no || '-'}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
-                            {customer.companyRegNo || '-'}
+                            {customer.mc_license_no || '-'}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
-                            {customer.moneyChangerLicense || '-'}
+                            <Badge
+                              variant={customer.active  ? 'default' : 'secondary'}
+                              className={customer.active ? 'bg-green-600' : ''}
+                            >
+                              {customer.active ? 'Active' : 'Inactive'}
+                            </Badge>
                           </TableCell>
-                          <TableCell className="text-muted-foreground">
-                            {customer.nricNo || '-'}
+                          <TableCell>
+                              <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => { setCustomerModalTab('corporate'); setShowCustomerDialog(true); setEditState(true); setCustomer(customer, 'corporate'); }}
+                                    className="h-8 w-8 p-0"
+                                  >
+                                <Edit className="h-4 w-4" />
+                              </Button>
                           </TableCell>
                         </TableRow>
                       ))
@@ -828,8 +820,8 @@ export function CustomerList() {
               {corporateCustomers.length > 0 && (
                 <div className="flex items-center justify-between border-t px-6 py-4">
                   <div className="text-sm text-muted-foreground">
-                    Showing {corpStartIndex + 1} to {Math.min(corpEndIndex, corporateCustomers.length)} of{' '}
-                    {corporateCustomers.length} entries
+                    Showing {corpStartIndex + 1} to {corpEndIndex} of{' '}
+                    {corpTotalCount} entries
                   </div>
                   <div className="flex items-center gap-2">
                     <Button
@@ -876,7 +868,7 @@ export function CustomerList() {
           {/* Backdrop */}
           <div 
             className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-            onClick={() => setShowCustomerDialog(false)}
+            onClick={() => {setShowCustomerDialog(false); setEditState(false);}}
           />
           
           {/* Modal Container - 90% width and height, centered */}
@@ -920,30 +912,32 @@ export function CustomerList() {
             <div className="flex-1 overflow-y-auto px-8 py-6">
               <Tabs value={customerModalTab} onValueChange={(value) => setCustomerModalTab(value as 'cash' | 'corporate')}>
                 <TabsList className="grid w-full max-w-xs grid-cols-2 mb-6">
-                  <TabsTrigger value="cash">Cash</TabsTrigger>
-                  <TabsTrigger value="corporate">Corporate</TabsTrigger>
+                  <TabsTrigger value="cash" disabled={editState} >Cash</TabsTrigger>
+                  <TabsTrigger value="corporate" disabled={editState}>Corporate</TabsTrigger>
                 </TabsList>
-
+                
                 <TabsContent value="cash">
-                  <form className="space-y-6">
+                  <form className="space-y-6" onSubmit={handleCashSubmit(handleCashCustomerFormSubmit)}>
                     {/* Row 1: Cust Code & Country */}
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="custCode">Cust Code</Label>
-                        <Input id="custCode" defaultValue="CUST" className="bg-gray-50" />
+                        <Input id="custCode" defaultValue="CASH" className="bg-gray-50" disabled {...cashRegister("customer_code")}/>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="country">Country*</Label>
-                        <Select defaultValue="singapore">
-                          <SelectTrigger id="country">
-                            <SelectValue placeholder="Select Country" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="singapore">SINGAPORE</SelectItem>
-                            <SelectItem value="malaysia">MALAYSIA</SelectItem>
-                            <SelectItem value="indonesia">INDONESIA</SelectItem>
-                          </SelectContent>
-                        </Select>
+                        <Controller control={cashControl} name="country" render={({ field }) => (
+                          <Select value={field.value} onValueChange={field.onChange}>
+                            <SelectTrigger id="country">
+                              <SelectValue placeholder="Select Country" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="singapore">SINGAPORE</SelectItem>
+                              <SelectItem value="malaysia">MALAYSIA</SelectItem>
+                              <SelectItem value="indonesia">INDONESIA</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        )} />
                       </div>
                     </div>
 
@@ -951,11 +945,11 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="nricNo" className="text-blue-600">NRIC No*</Label>
-                        <Input id="nricNo" placeholder="S1234567D" />
+                        <Input id="nricNo" placeholder="S1234567D" {...cashRegister("ic")}/>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="postalCode">Postal Code*</Label>
-                        <Input id="postalCode" placeholder="Enter Postal Code" />
+                        <Input id="postalCode" placeholder="Enter Postal Code" {...cashRegister("postal_code")}/>
                       </div>
                     </div>
 
@@ -963,11 +957,11 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="name">Name*</Label>
-                        <Input id="name" placeholder="Cash Name" />
+                        <Input id="name" placeholder="Cash Name" {...cashRegister("name")}/>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="address">Address*</Label>
-                        <Input id="address" placeholder="ENTER ADDRESS" className="uppercase" />
+                        <Input id="address" placeholder="ENTER ADDRESS" className="uppercase" {...cashRegister("address")}/>
                       </div>
                     </div>
 
@@ -975,11 +969,39 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="dob">Date of Birth*</Label>
-                        <Input id="dob" type="text" placeholder="mm/dd/yyyy" />
+                        <Controller
+                          name="dob"
+                          control={cashControl}
+                          rules={{ required: true }}
+                          render={({ field }) => (
+                                    <Popover>
+                                      <PopoverTrigger asChild>
+                                        <Button
+                                          type="button"
+                                          variant="outline"
+                                          className="w-full h-9 justify-start text-left font-normal"
+                                        >
+                                          <CalendarIcon className="mr-2 h-4 w-4" />
+                                           {field.value ? format(field.value, 'yyyy-MM-dd') : <span>Pick a date</span>}
+                                        </Button>
+                                      </PopoverTrigger>
+                                      <PopoverContent className="z-50 w-auto p-0" align="start">
+                                        <Calendar
+                                          mode="single"
+                                          selected={field.value ? new Date(field.value) : undefined}
+                                          onSelect={(date) => {
+                                            if (date) {
+                                              field.onChange(format(date, 'yyyy-MM-dd'));
+                                            }
+                                          }}
+                                        />
+                                      </PopoverContent>
+                                    </Popover>
+                          )} />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="address2">Address 2</Label>
-                        <Input id="address2" placeholder="ENTER ADDRESS" className="uppercase" />
+                        <Input id="address2" placeholder="ENTER ADDRESS" className="uppercase" {...cashRegister("address_2")}/>
                       </div>
                     </div>
 
@@ -987,22 +1009,24 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="nationality">Nationality*</Label>
-                        <Select>
-                          <SelectTrigger id="nationality">
-                            <SelectValue placeholder="Select Nationality" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="singapore">Singaporean</SelectItem>
-                            <SelectItem value="malaysian">Malaysian</SelectItem>
-                            <SelectItem value="indian">Indian</SelectItem>
-                            <SelectItem value="chinese">Chinese</SelectItem>
-                          </SelectContent>
-                        </Select>
+                        <Controller control={cashControl} name="nationality" render={({ field }) => (
+                          <Select value={field.value} onValueChange={field.onChange}>
+                            <SelectTrigger id="nationality">
+                              <SelectValue placeholder="Select Nationality" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="singapore">Singaporean</SelectItem>
+                              <SelectItem value="malaysian">Malaysian</SelectItem>
+                              <SelectItem value="indian">Indian</SelectItem>
+                              <SelectItem value="chinese">Chinese</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        )} />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="unit">Unit*</Label>
                         <div className="flex gap-2">
-                          <Input id="unit" placeholder="Enter Unit" className="flex-1" />
+                          <Input id="unit" placeholder="Enter Unit" className="flex-1" {...cashRegister("unit")}/>
                           <Button type="button" variant="outline">Not Applicable</Button>
                         </div>
                       </div>
@@ -1012,7 +1036,8 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="identifierType">Identifier Type*</Label>
-                        <Select>
+                        <Controller control={cashControl} name="id_type" render={({ field }) => (
+                          <Select value={field.value} onValueChange={field.onChange}>
                           <SelectTrigger id="identifierType">
                             <SelectValue placeholder="Select Identifier Type" />
                           </SelectTrigger>
@@ -1022,10 +1047,11 @@ export function CustomerList() {
                             <SelectItem value="fin">FIN</SelectItem>
                           </SelectContent>
                         </Select>
+                        )} />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="telephone">Telephone No.*</Label>
-                        <Input id="telephone" placeholder="Enter Mobile Number" />
+                        <Input id="telephone" placeholder="Enter Mobile Number" {...cashRegister("telephone_no")}/>
                       </div>
                     </div>
 
@@ -1033,11 +1059,39 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="expiryDate">Date of Expiry*</Label>
-                        <Input id="expiryDate" type="text" placeholder="mm/dd/yyyy" />
+                        <Controller
+                          name="doe"
+                          control={cashControl}
+                          rules={{ required: true }}
+                          render={({ field }) => (
+                                    <Popover>
+                                      <PopoverTrigger asChild>
+                                        <Button
+                                          type="button"
+                                          variant="outline"
+                                          className="w-full h-9 justify-start text-left font-normal"
+                                        >
+                                          <CalendarIcon className="mr-2 h-4 w-4" />
+                                           {field.value ? format(field.value, 'yyyy-MM-dd') : <span>Pick a date</span>}
+                                        </Button>
+                                      </PopoverTrigger>
+                                      <PopoverContent className="z-50 w-auto p-0" align="start">
+                                        <Calendar
+                                          mode="single"
+                                          selected={field.value ? new Date(field.value) : undefined}
+                                          onSelect={(date) => {
+                                            if (date) {
+                                              field.onChange(format(date, 'yyyy-MM-dd'));
+                                            }
+                                          }}
+                                        />
+                                      </PopoverContent>
+                                    </Popover>
+                          )} />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="mobileNo">Mobile No</Label>
-                        <Input id="mobileNo" placeholder="Enter Mobile Number" />
+                        <Input id="mobileNo" placeholder="Enter Mobile Number" {...cashRegister("mobile_no")}/>
                       </div>
                     </div>
 
@@ -1053,11 +1107,6 @@ export function CustomerList() {
                       <Button 
                         type="submit" 
                         className="bg-green-600 hover:bg-green-700"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          console.log('Save customer');
-                          setShowCustomerDialog(false);
-                        }}
                       >
                         Save Customer
                       </Button>
@@ -1066,25 +1115,27 @@ export function CustomerList() {
                 </TabsContent>
 
                 <TabsContent value="corporate">
-                  <form className="space-y-6">
+                  <form className="space-y-6" onSubmit={handleCorporateSubmit(handleCorperateCustomerFormSubmit)}>
                     {/* Row 1: Cust Code & Country */}
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="corpCustCode">Cust Code</Label>
-                        <Input id="corpCustCode" defaultValue="CORP" className="bg-gray-50" />
+                        <Input id="corpCustCode" className="bg-gray-50" {...corporateRegister("customer_code")}/>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="corpCountry">Country*</Label>
-                        <Select defaultValue="singapore">
-                          <SelectTrigger id="corpCountry">
-                            <SelectValue placeholder="Select Country" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="singapore">SINGAPORE</SelectItem>
-                            <SelectItem value="malaysia">MALAYSIA</SelectItem>
-                            <SelectItem value="indonesia">INDONESIA</SelectItem>
-                          </SelectContent>
-                        </Select>
+                        <Controller control={corporateControl} name="country" render={({ field }) => (
+                          <Select value={field.value} onValueChange={field.onChange}>
+                            <SelectTrigger id="corpCountry">
+                              <SelectValue placeholder="Select Country" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="singapore">SINGAPORE</SelectItem>
+                              <SelectItem value="malaysia">MALAYSIA</SelectItem>
+                              <SelectItem value="indonesia">INDONESIA</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        )} />
                       </div>
                     </div>
 
@@ -1092,11 +1143,11 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="companyName">Company Name*</Label>
-                        <Input id="companyName" placeholder="Enter Company Name" />
+                        <Input id="companyName" placeholder="Enter Company Name" {...corporateRegister("name")}/>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="corpPostalCode">Postal Code*</Label>
-                        <Input id="corpPostalCode" placeholder="Enter Postal Code" />
+                        <Input id="corpPostalCode" placeholder="Enter Postal Code" {...corporateRegister("postal_code")}/>
                       </div>
                     </div>
 
@@ -1104,11 +1155,11 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="regNo">Company Registration No*</Label>
-                        <Input id="regNo" placeholder="Enter Registration No" />
+                        <Input id="regNo" placeholder="Enter Registration No" {...corporateRegister("register_no")}/>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="corpAddress">Address*</Label>
-                        <Input id="corpAddress" placeholder="ENTER ADDRESS" className="uppercase" />
+                        <Input id="corpAddress" placeholder="ENTER ADDRESS" className="uppercase" {...corporateRegister("address")}/>
                       </div>
                     </div>
 
@@ -1116,11 +1167,11 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="licenseNo">Money Changer License No</Label>
-                        <Input id="licenseNo" placeholder="Enter License No" />
+                        <Input id="licenseNo" placeholder="Enter License No" {...corporateRegister("mc_license_no")}/>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="corpAddress2">Address 2</Label>
-                        <Input id="corpAddress2" placeholder="ENTER ADDRESS" className="uppercase" />
+                        <Input id="corpAddress2" placeholder="ENTER ADDRESS" className="uppercase" {...corporateRegister("address_2")}/>
                       </div>
                     </div>
 
@@ -1128,12 +1179,12 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="contactPerson">Contact Person*</Label>
-                        <Input id="contactPerson" placeholder="Enter Contact Person Name" />
+                        <Input id="contactPerson" placeholder="Enter Contact Person Name" {...corporateRegister("contact_person")}/>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="corpUnit">Unit*</Label>
                         <div className="flex gap-2">
-                          <Input id="corpUnit" placeholder="Enter Unit" className="flex-1" />
+                          <Input id="corpUnit" placeholder="Enter Unit" className="flex-1" {...corporateRegister("unit")}/>
                           <Button type="button" variant="outline">Not Applicable</Button>
                         </div>
                       </div>
@@ -1143,11 +1194,11 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="corpEmail">Email*</Label>
-                        <Input id="corpEmail" type="email" placeholder="Enter Email Address" />
+                        <Input id="corpEmail" type="email" placeholder="Enter Email Address" {...corporateRegister("email")}/>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="corpTelephone">Telephone No.*</Label>
-                        <Input id="corpTelephone" placeholder="Enter Telephone Number" />
+                        <Input id="corpTelephone" placeholder="Enter Telephone Number" {...corporateRegister("telephone_no")}/>
                       </div>
                     </div>
 
@@ -1155,7 +1206,7 @@ export function CustomerList() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="corpMobile">Mobile No</Label>
-                        <Input id="corpMobile" placeholder="Enter Mobile Number" />
+                        <Input id="corpMobile" placeholder="Enter Mobile Number" {...corporateRegister("mobile_no")}/>
                       </div>
                     </div>
 
@@ -1171,11 +1222,6 @@ export function CustomerList() {
                       <Button 
                         type="submit" 
                         className="bg-green-600 hover:bg-green-700"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          console.log('Save corporate customer');
-                          setShowCustomerDialog(false);
-                        }}
                       >
                         Save Customer
                       </Button>

@@ -18,6 +18,8 @@ import {
 } from './ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { CorporateCustomer } from './CorporateCustomer';
+import { useFetch } from '@/hooks/useFetch';
+import cashCustomerService from '@/services/cashCustomerService';
 
 interface CashCustomer {
   id: string;
@@ -98,6 +100,9 @@ interface CashCustomerProps {
 }
 
 export function CashCustomer({ initialView = 'list', onClose, onScan, onUpload, scannedData }: CashCustomerProps = {}) {
+  const { loading: cashCustomerLoading, execute: executeCashCustomer, error: errUser } = useFetch(cashCustomerService.getAll);
+
+  executeCashCustomer();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTab, setSelectedTab] = useState('all');
   const [showAddCustomer, setShowAddCustomer] = useState(initialView === 'form');
