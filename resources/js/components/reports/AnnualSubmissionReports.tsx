@@ -226,8 +226,8 @@ const months = [
 
               {/* 1. Income */}
               <div className="mb-6">
-                <div className="bg-gray-100 p-3 flex justify-between items-center mb-1">
-                  <span className="text-sm">1. Income</span>
+                <div className="bg-gradient-to-r from-[#0077B6] to-[#1E88E5] p-3 flex justify-between items-center mb-1">
+                  <span className="text-sm text-white">1. Income</span>
                   <Input
                     value={income1Total}
                     onChange={(e) => setIncome1Total(e.target.value)}
@@ -295,8 +295,8 @@ const months = [
               </div>
               {/* 2. Expenditure */}
               <div className="mb-6">
-                <div className="bg-gray-100 p-3 flex justify-between items-center mb-1">
-                  <span className="text-sm">2. Expenditure</span>
+                <div className="bg-gradient-to-r from-[#0077B6] to-[#1E88E5] p-3 flex justify-between items-center mb-1">
+                  <span className="text-sm text-white">2. Expenditure</span>
                   <Input
                     value={expenditure2Total}
                     onChange={(e) => setExpenditure2Total(e.target.value)}
@@ -367,8 +367,8 @@ const months = [
               </div>
 
               {/* 3. Profit/loss before tax */}
-              <div className="bg-gray-100 p-3 flex justify-between items-center">
-                <span className="text-sm">3. Profit / loss before tax</span>
+              <div className="bg-gradient-to-r from-[#0077B6] to-[#1E88E5] p-3 flex justify-between items-center">
+                <span className="text-sm text-white">3. Profit / loss before tax</span>
                 <div className="flex items-center gap-2">
                   <Input
                     value={profitLoss}
@@ -388,8 +388,8 @@ const months = [
               </div>
 
               {/* (a) Base capital */}
-              <div className="bg-gray-50 p-3 flex justify-between items-center border-b mb-1">
-                <span className="text-sm pl-8">(a) Base capital</span>
+              <div className="bg-gradient-to-r from-[#0077B6] to-[#1E88E5] p-3 flex justify-between items-center border-b mb-1">
+                <span className="text-sm pl-8 text-white">(a) Base capital</span>
                 <div className="flex items-center gap-2">
                   <Input
                     value={baseCapital}
@@ -401,8 +401,8 @@ const months = [
               </div>
 
               {/* (a) Net head office funds */}
-              <div className="bg-white p-3 flex justify-between items-center border-b">
-                <span className="text-sm pl-8">(a) Net head office funds (where licensee is a foreign company)</span>
+              <div className="bg-gradient-to-r from-[#0077B6] to-[#1E88E5] p-3 flex justify-between items-center border-b">
+                <span className="text-sm pl-8 text-white">(a) Net head office funds (where licensee is a foreign company)</span>
                 <div className="flex items-center gap-2">
                   <Input
                     value={netHeadOffice}
