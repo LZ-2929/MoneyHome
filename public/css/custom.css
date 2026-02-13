@@ -230,10 +230,6 @@
   background-color: #2563eb !important; /* Slightly darker shade on hover */
 }
 
-input[data-slot="input"].text-right {
-  padding-right: 0 !important; /* Removes extra padding */
-  text-align: right !important; /* Ensures the text aligns to the right */
-}
 .bg-table-header{
   background: linear-gradient(to right, #0077B6, #1E88E5);
   color: #fff;
@@ -243,5 +239,7 @@ input[data-slot="input"].text-right {
   color: #fff;
 }
 
-
-
+input[data-slot="input"].text-right {
+  padding-right: 0 !important; /* Removes extra padding */
+  text-align: right !important; /* Ensures the text aligns to the right */
+}

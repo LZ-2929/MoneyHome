@@ -25,6 +25,9 @@ import {
   DialogTitle,
 } from '../ui/dialog';
 import { toast } from 'sonner';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Label } from '../ui/label';
+import { Calendar } from '../ui/calendar';
 
 interface ScreeningRecord {
   id: string;
@@ -53,8 +56,8 @@ const mockScreeningData: ScreeningRecord[] = [
 
 export default function TransactionScreeningReport() {
   const [screeningType, setScreeningType] = useState('all');
-  const [fromDate, setFromDate] = useState('10-11-2025');
-  const [toDate, setToDate] = useState('10-11-2025');
+  const [fromDate, setFromDate] = useState<Date>(new Date());
+  const [toDate, setToDate] = useState<Date>(new Date());
   const [includeDateType, setIncludeDateType] = useState('transaction');
   const [screeningScore, setScreeningScore] = useState('all');
   const [transactionType, setTransactionType] = useState('all');
@@ -99,23 +102,18 @@ export default function TransactionScreeningReport() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-8">
-      <div className="max-w-[1600px] mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <h1 className="mb-1">Transaction Screening List</h1>
-        </div>
-
+    <div className="p-8">
         {/* Filter Card */}
         <Card className="mb-6 shadow-sm">
           <div className="p-6">
             {/* First Row */}
             <div className="grid grid-cols-4 gap-4 mb-4">
-              <div>
-                <label className="block mb-2">Screening Type</label>
+              {/* Screening Type */}
+              <div className="space-y-2">
+                <Label htmlFor="screening-type">Screening Type</Label>
                 <Select value={screeningType} onValueChange={setScreeningType}>
-                  <SelectTrigger className="bg-white border-gray-300">
-                    <SelectValue />
+                  <SelectTrigger id="screening-type">
+                    <SelectValue placeholder="All" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All</SelectItem>
@@ -124,32 +122,80 @@ export default function TransactionScreeningReport() {
                   </SelectContent>
                 </Select>
               </div>
-
-              <div>
-                <label className="block mb-2">From Date</label>
-                <Input
-                  value={fromDate}
-                  onChange={(e) => setFromDate(e.target.value)}
-                  placeholder="DD-MM-YYYY"
-                  className="bg-white"
-                />
+              {/* Date Picker */}
+              <div className="space-y-2">
+              <Label htmlFor="from-date">
+                From Date
+              </Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal"
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {fromDate ? fromDate.toLocaleDateString('en-SG', { 
+                      year: 'numeric', 
+                      month: 'short', 
+                      day: 'numeric' 
+                    }) : <span>Pick a date</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={fromDate}
+                    onSelect={(newDate) => {
+                      if (newDate) {
+                        setFromDate(newDate);
+                      }
+                    }}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
               </div>
-
-              <div>
-                <label className="block mb-2">To Date</label>
-                <Input
-                  value={toDate}
-                  onChange={(e) => setToDate(e.target.value)}
-                  placeholder="DD-MM-YYYY"
-                  className="bg-white"
-                />
+              {/* Date Picker */}
+              <div className="space-y-2">
+              <Label htmlFor="to-date">
+                To Date
+              </Label>
+                <div className="flex gap-2">
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="w-full justify-start text-left font-normal"
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {toDate ? toDate.toLocaleDateString('en-SG', { 
+                          year: 'numeric', 
+                          month: 'short', 
+                          day: 'numeric' 
+                        }) : <span>Pick a date</span>}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={toDate}
+                        onSelect={(newDate) => {
+                          if (newDate) {
+                            setToDate(newDate);
+                          }
+                        }}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
               </div>
-
-              <div>
-                <label className="block mb-2">Include Date Type</label>
+              {/*Date Type */}
+              <div className="space-y-2">
+                <Label htmlFor="date-type">Date Type</Label>
                 <Select value={includeDateType} onValueChange={setIncludeDateType}>
-                  <SelectTrigger className="bg-white border-gray-300">
-                    <SelectValue />
+                  <SelectTrigger id="date-type">
+                    <SelectValue placeholder="All" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="transaction">Transaction Date</SelectItem>
@@ -159,14 +205,14 @@ export default function TransactionScreeningReport() {
                 </Select>
               </div>
             </div>
-
             {/* Second Row */}
             <div className="grid grid-cols-4 gap-4">
-              <div>
-                <label className="block mb-2">Screening Score</label>
+              {/* Screening Score */}
+              <div className="space-y-2">
+                <Label htmlFor="screening-score">Screening Score</Label>
                 <Select value={screeningScore} onValueChange={setScreeningScore}>
-                  <SelectTrigger className="bg-white">
-                    <SelectValue />
+                  <SelectTrigger id="screening-score">
+                    <SelectValue placeholder="All Scores" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All</SelectItem>
@@ -177,11 +223,11 @@ export default function TransactionScreeningReport() {
                 </Select>
               </div>
 
-              <div>
-                <label className="block mb-2">Transaction Type</label>
+              <div className="space-y-2">
+                <Label htmlFor="transaction-type">Transaction Type</Label>
                 <Select value={transactionType} onValueChange={setTransactionType}>
-                  <SelectTrigger className="bg-white">
-                    <SelectValue />
+                  <SelectTrigger id="transaction-type">
+                    <SelectValue placeholder="All Types" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All</SelectItem>
@@ -191,43 +237,129 @@ export default function TransactionScreeningReport() {
                 </Select>
               </div>
 
-              <div>
-                <label className="block mb-2">Search By</label>
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              {/* Search By */}
+              <div className="col-span-2 flex items-end gap-2">
+                <div className="flex-1 space-y-2">
+                  <Label htmlFor="search-by">Search By</Label>
                   <Input
+                    id="search-by"
+                    placeholder="Search by Trans no / Name"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder="Search by Trans no / Name"
-                    className="bg-white pl-10"
                   />
                 </div>
-              </div>
-
-              <div className="flex gap-2">
-                <div className="flex-1">
-                  <label className="block mb-2">&nbsp;</label>
-                  <Button 
+                <div className="flex items-end gap-2">
+                  <Button
                     onClick={handleSubmit}
-                    className="w-full bg-primary hover:bg-primary/90"
+                    className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white shadow-lg hover:shadow-xl transition-all duration-200"
                   >
                     Submit
                   </Button>
-                </div>
-                <div className="flex-1">
-                  <label className="block mb-2">&nbsp;</label>
-                  <Button 
+                  <Button
                     onClick={handleExportPDF}
                     variant="outline"
-                    className="w-full"
+                    className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                   >
-                    PDF
+                    <FileText className="w-4 h-4 mr-2" />
+                    Export PDF
                   </Button>
                 </div>
               </div>
+
             </div>
           </div>
         </Card>
+        <Card className="p-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div>
+            <Label htmlFor="location-filter">Location</Label>
+            <Input 
+             id="location-filter"
+             defaultValue="L001"
+             className="mt-2"
+           />
+          </div>
+          {/* Date Picker */}
+          <div className="space-y-2">
+          <Label htmlFor="from-date">
+            From Date
+          </Label>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                className="w-full justify-start text-left font-normal"
+              >
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                {fromDate ? fromDate.toLocaleDateString('en-SG', { 
+                  year: 'numeric', 
+                  month: 'short', 
+                  day: 'numeric' 
+                }) : <span>Pick a date</span>}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                mode="single"
+                selected={fromDate}
+                onSelect={(newDate) => {
+                  if (newDate) {
+                    setFromDate(newDate);
+                  }
+                }}
+                initialFocus
+              />
+            </PopoverContent>
+          </Popover>
+          </div>
+          {/* Date Picker */}
+          <div className="space-y-2">
+          <Label htmlFor="to-date">
+            To Date
+          </Label>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                className="w-full justify-start text-left font-normal"
+              >
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                {toDate ? toDate.toLocaleDateString('en-SG', { 
+                  year: 'numeric', 
+                  month: 'short', 
+                  day: 'numeric' 
+                }) : <span>Pick a date</span>}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                mode="single"
+                selected={toDate}
+                onSelect={(newDate) => {
+                  if (newDate) {
+                    setToDate(newDate);
+                  }
+                }}
+                initialFocus
+              />
+            </PopoverContent>
+          </Popover>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <Button className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200">
+            Submit
+          </Button>
+          <Button variant="outline" className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow">
+          <FileText className="w-4 h-4 mr-2" />
+            Export PDF
+          </Button>
+          <Button variant="outline" className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow">
+          <Download className="w-4 h-4 mr-2" />
+          Export CSV
+          </Button>
+          </div>
+      </Card>
 
         {/* Entries Selector */}
         <div className="mb-4 flex items-center gap-2">
@@ -250,7 +382,7 @@ export default function TransactionScreeningReport() {
         <Card className="shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-muted border-b">
+              <thead className="sticky top-0 bg-table-header z-10">
                 <tr>
                   <th className="text-left p-4">Receipt No</th>
                   <th className="text-left p-4">Trans No</th>
@@ -438,7 +570,7 @@ export default function TransactionScreeningReport() {
                   <Button
                     onClick={() => setShowDetailsDialog(false)}
                     variant="outline"
-                    className="flex-1"
+                    className="flex-1 gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                   >
                     Close
                   </Button>
@@ -448,7 +580,7 @@ export default function TransactionScreeningReport() {
                         description: 'Screening details exported to PDF',
                       });
                     }}
-                    className="flex-1 gap-2"
+                    className="flex-1 bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white shadow-lg hover:shadow-xl transition-all duration-200"
                   >
                     <Download className="w-4 h-4" />
                     Download Report
@@ -459,6 +591,5 @@ export default function TransactionScreeningReport() {
           </DialogContent>
         </Dialog>
       </div>
-    </div>
   );
 }

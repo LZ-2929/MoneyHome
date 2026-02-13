@@ -5,8 +5,10 @@ import {
 } from 'lucide-react';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
-import { Input } from '../ui/input';
 import { toast } from 'sonner';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Label } from '../ui/label';
+import { Calendar } from '../ui/calendar';
 
 interface MASReportData {
   id: string;
@@ -89,8 +91,8 @@ const mockMASData: MASReportData[] = [
 ];
 
 export default function TTMASReport() {
-  const [fromDate, setFromDate] = useState('11-11-2025');
-  const [toDate, setToDate] = useState('11-11-2025');
+  const [fromDate, setFromDate] = useState<Date>(new Date());
+  const [toDate, setToDate] = useState<Date>(new Date());
 
   const handleSubmit = () => {
     toast.success('Search Completed', {
@@ -106,55 +108,80 @@ export default function TTMASReport() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-8">
+    <div>
       <div className="max-w-[1800px] mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <h1 className="mb-1 text-2xl font-semibold">TT MAS Report</h1>
-        </div>
 
         {/* Filter Card */}
         <Card className="shadow-sm mb-6">
           <div className="p-6">
-            <div className="flex items-end gap-4">
-              <div>
-                <label className="block mb-2 font-semibold">From Date</label>
-                <div className="relative">
-                  <Input
-                    value={fromDate}
-                    onChange={(e) => setFromDate(e.target.value)}
-                    placeholder="DD-MM-YYYY"
-                    className="bg-white w-[200px] border-gray-300"
-                  />
-                  <CalendarIcon className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
+            {/* Four equal columns */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              
+              {/* From Date */}
+              <div className="space-y-2">
+                <Label htmlFor="from-date">From Date</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start text-left font-normal"
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {fromDate ? fromDate.toLocaleDateString('en-SG', {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric'
+                      }) : <span>Pick a date</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={fromDate}
+                      onSelect={(newDate) => newDate && setFromDate(newDate)}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
               </div>
 
-              <div>
-                <label className="block mb-2 font-semibold">To Date</label>
-                <div className="relative">
-                  <Input
-                    value={toDate}
-                    onChange={(e) => setToDate(e.target.value)}
-                    placeholder="DD-MM-YYYY"
-                    className="bg-white w-[200px] border-gray-300"
-                  />
-                  <CalendarIcon className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
+              {/* To Date */}
+              <div className="space-y-2">
+                <Label htmlFor="to-date">To Date</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start text-left font-normal"
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {toDate ? toDate.toLocaleDateString('en-SG', {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric'
+                      }) : <span>Pick a date</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={toDate}
+                      onSelect={(newDate) => newDate && setToDate(newDate)}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
               </div>
 
-              <Button 
-                className="bg-cyan-500 hover:bg-cyan-600"
-                onClick={handleSubmit}
-              >
+              <div className="flex gap-2 mt-4">
+              <Button onClick={handleSubmit} className="mt-1 bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200">
                 Submit
               </Button>
-              <Button
-                className="bg-cyan-500 hover:bg-cyan-600"
-                onClick={handleExportPDF}
-              >
-                PDF
+              <Button onClick={handleExportPDF} variant="outline" className="mt-1 gap-2 bg-white shadow-sm hover:shadow-md transition-shadow">
+              <FileText className="w-4 h-4 mr-2" />
+                Export PDF
               </Button>
+              </div>
             </div>
           </div>
         </Card>
@@ -163,31 +190,31 @@ export default function TTMASReport() {
         <Card className="shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead>
-                <tr className="border-b bg-gray-50">
-                  <th className="text-left p-3 text-xs align-top">
+              <thead className="sticky top-0 bg-table-header z-10">
+                <tr>
+                  <th className="text-left p-3">
                     Date of transfer /<br/>
                     Transaction Date/<br/>
                     Recived Date/<br/>
                     Transfer No
                   </th>
-                  <th className="text-left p-3 text-xs align-top">
+                  <th className="text-left p-3">
                     CustName /<br/>
                     Nationality/<br/>
                     NRIC Passport No/<br/>
                     DOB / Address
                   </th>
-                  <th className="text-left p-3 text-xs align-top">
+                  <th className="text-left p-3">
                     Local Amount/<br/>
                     Ex Rate/<br/>
                     Commission
                   </th>
-                  <th className="text-left p-3 text-xs align-top">
+                  <th className="text-left p-3">
                     Currency/<br/>
                     Foreign Amt/<br/>
                     Agent Name
                   </th>
-                  <th className="text-left p-3 text-xs align-top">
+                  <th className="text-left p-3">
                     Beneficiary's Details
                   </th>
                 </tr>

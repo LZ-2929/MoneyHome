@@ -73,9 +73,9 @@ Route::get('/', function () {
         return Inertia::render('Mas');
     })->name('maspage');
 
-    Route::get('haratanalertlist', function () {
-        return Inertia::render('HaratanAlertList');
-    })->name('haratanalertlist');
+    Route::get('alertlist', function () {
+        return Inertia::render('AlertList');
+    })->name('alertlist');
 
 
     {/* TT Report */}

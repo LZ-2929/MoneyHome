@@ -85,9 +85,9 @@ Route::middleware(['auth'])->group(function () {
         return Inertia::render('Mas');
     })->name('maspage')->middleware('permission:mas.view');
 
-    Route::get('haratanalertlist', function () {
-        return Inertia::render('HaratanAlertList');
-    })->name('haratanalertlist')->middleware('permission:alert_list.view');
+    Route::get('alertlist', function () {
+        return Inertia::render('AlertList');
+    })->name('alertlist')->middleware('permission:alert_list.view');
 
 
     {/* TT Report */}

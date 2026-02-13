@@ -1,15 +1,20 @@
-import React from 'react';
+  import React, { useState } from 'react';
 import { 
   Shield, 
-  AlertTriangle, 
   FileText, 
   Calendar, 
   CalendarRange, 
   CalendarClock,
-  ChevronRight 
+  ChevronRight,
+  X
 } from 'lucide-react';
 import { Card } from '../ui/card';
 import { Badge } from '../ui/badge';
+import { Button } from '../ui/button';
+import {MonthlySubmissionReports} from '../reports/MonthlySubmissionReports';
+import {HalfYearlySubmissionReports} from '../reports/HalfYearlySubmissionReports';
+import {AnnualSubmissionReports} from '../reports/AnnualSubmissionReports';
+import TTMASReport from '../reports/TTMASReport';
 
 interface MASCard {
   id: string;
@@ -25,14 +30,6 @@ interface MASPageProps {
 }
 
 const complianceCards: MASCard[] = [
-  {
-    id: 'masalertlist',
-    title: 'MAS Alert List',
-    description: 'Monitor and manage MAS regulatory alert list and sanctions',
-    icon: AlertTriangle,
-    route: 'masalertlist',
-    badge: 'Compliance'
-  },
   {
     id: 'ttmasreport',
     title: 'TT MAS Report',
@@ -71,11 +68,43 @@ const reportingCards: MASCard[] = [
 ];
 
 export default function MASPage({ onNavigate }: MASPageProps) {
-  const handleCardClick = (route: string) => {
-    if (onNavigate) {
-      onNavigate(route);
-    }
+  const [activeCard, setActiveCard] = useState<MASCard | null>(null);
+
+
+  const handleCardClick = (card: MASCard) => {
+  setActiveCard(card);
   };
+
+
+  if (activeCard) {
+  return (
+    <div className="p-8">
+      <div className="max-w-[1800px] mx-auto">
+        {/* Header with Close Button */}
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h1 className="mb-1">{activeCard.title} Report</h1>
+            <p className="text-muted-foreground">{activeCard.description}</p>
+          </div>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setActiveCard(null)}
+          >
+            <X className="w-4 h-4" />
+          </Button>
+        </div>
+
+        {/* Show the right report component */}
+        {activeCard.route === "ttmasreport" && <TTMASReport />}
+        {activeCard.route === "monthlysubmissionreports" && <MonthlySubmissionReports />}
+        {activeCard.route === "halfyearlysubmissionreports" && <HalfYearlySubmissionReports />}
+        {activeCard.route === "annualsubmissionreports" && <AnnualSubmissionReports />}
+      </div>
+    </div>
+  );
+}
+
 
   return (
     <div className="min-h-screen bg-background p-8">
@@ -118,7 +147,7 @@ export default function MASPage({ onNavigate }: MASPageProps) {
                 <Card
                   key={card.id}
                   className="p-5 cursor-pointer hover:shadow-md transition-all duration-200 hover:bg-muted/30 border border-border"
-                  onClick={() => handleCardClick(card.route)}
+                  onClick={() => handleCardClick(card)}
                 >
                   <div className="flex items-start gap-4">
                     {/* Icon */}
@@ -170,7 +199,8 @@ export default function MASPage({ onNavigate }: MASPageProps) {
                 <Card
                   key={card.id}
                   className="p-5 cursor-pointer hover:shadow-md transition-all duration-200 hover:bg-muted/30 border border-border"
-                  onClick={() => handleCardClick(card.route)}
+
+                  onClick={() => handleCardClick(card)}
                 >
                   <div className="flex items-start gap-4">
                     {/* Icon */}
