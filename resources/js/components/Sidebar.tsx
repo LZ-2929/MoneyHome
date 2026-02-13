@@ -46,9 +46,9 @@ const navigationItems: MenuItem[] = [
   },
   { 
     id: 'buysell', 
-    label: 'Finance', 
+    label: 'Finance ', 
     icon: ArrowLeftRight,
-    permissions: ['buy_sell_transaction.view','daily_currency_rate.view', 'location_currency_stock.view','currency_stock_update.view','agent_daily_rate.view'],
+    permissions: ['buy_sell_transaction.view','daily_currency_rate.view', 'location_currency_stock.view','agent_daily_rate.view'],
     children: [
       { id: 'buyselltransactionreport', label: 'Buy/Sell Transaction', permission: 'buy_sell_transaction.view' },
       { id: 'dailycurrencyrate', label: 'Daily Currency Rate', permission: 'daily_currency_rate.view'},
@@ -98,6 +98,7 @@ const navigationItems: MenuItem[] = [
     permissions: ['company_setting.view','user_roles_management.view','system_master_data.view'],
     children: [
       { id: 'companymaster', label: 'Company Settings', permission: 'company_setting.view' },
+      { id: 'commissionmaster', label: 'Commission Settings', permission: 'commission_master.view' },
       { id: 'userrolesmanagement', label: 'User & Roles Management', permission: 'user_roles_management.view' },
       { id: 'systemmasterdata', label: 'System Master Data', permission: 'system_master_data.view' },
     ]

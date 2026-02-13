@@ -28,3 +28,5 @@ yarn-error.log
 /.zed
 package-lock.json
 /config/database.php
+composer.json
+composer.lock

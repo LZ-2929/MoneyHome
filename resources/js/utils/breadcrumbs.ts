@@ -55,9 +55,9 @@ export const breadcrumbMap: Record<string, BreadcrumbConfig> = {
   
   // Settings Module
   companymaster: { label: 'Company Settings', parent: 'Settings' },
+  commissionmaster: { label: 'Commission', parent: 'Settings' },
   userrolesmanagement: { label: 'User & Roles Management', parent: 'Settings' },
   systemmasterdata: { label: 'System Master Data', parent: 'Settings' },
-  commissionmaster: { label: 'Commission Master', parent: 'Settings'},
   
   // Master Data (from System Master Data) - with parentRoute for navigation back
   /*countrymaster: { label: 'Country Master', parent: 'System Master Data', parentRoute: 'systemmasterdata' },

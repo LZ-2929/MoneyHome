@@ -725,7 +725,7 @@ export function TTAgentReport({ onNavigate }: TTAgentReportProps = {}) {
     <div className="p-8 max-w-[1800px] mx-auto">
       {/* Header */}
       <div className="mb-6">
-        <h1 className="mb-1 text-2xl font-semibold">TT Agent Report</h1>
+        <h1 className="mb-1">TT Agent Report</h1>
       </div>
 
       {/* Filters */}

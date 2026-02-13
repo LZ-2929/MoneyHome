@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { RefreshCw, Search, Info, Save, X, Eraser, TrendingUp, Calendar as CalendarIcon } from 'lucide-react';
+import { Plus, RefreshCw, Search, Info, Save, X, Eraser, TrendingUp, Calendar as CalendarIcon } from 'lucide-react';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Badge } from '../ui/badge';
+import { Checkbox } from '../ui/checkbox';
+
 import {
   Select,
   SelectContent,
@@ -25,74 +27,374 @@ import {
 } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
 
+
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../ui/dialog';
+
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '../ui/alert-dialog';
+
+import { toast } from 'sonner';
+
+import { apiService } from '@/services/api';
+import rateService from '@/services/rateService';
+
+import { useGlobal } from '@/hooks/useGlobal';
+import { getPermissionByModule } from '@/lib/utils'
+import { PermissionView } from '@/components/PermissionView'
+
+import { formatDateFull, formatDateShort } from '../../utils/dateUtils';
+import { formatNumber } from '../../utils/numberUtils';
+
+type CurrencyOption = {
+  id: number;
+  name: string; // from your CurrencyListingResource: name = code
+};
+
+type CurrencyProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+};
+
 interface CurrencyRate {
+  id: number,
+  currency_id: number;
   code: string;
   name: string;
-  exchangeRate: string;
-  conversionRate: string;
-  status: 'updated' | 'pending' | 'manual';
-  trend: number; // percentage change
+  rate_xe: number;
+  rate_calc: number;
+  rate: number;
+  active: boolean;
+  trend: number,
+  markup_type : boolean,
+  markup_value : number,
+  updated_at: string,
 }
 
-const mockCurrencyData: CurrencyRate[] = [
-  { code: 'USD', name: 'US Dollar', exchangeRate: '1.3500', conversionRate: '0.7407', status: 'updated', trend: 0.5 },
-  { code: 'EUR', name: 'Euro', exchangeRate: '1.4800', conversionRate: '0.6757', status: 'updated', trend: -0.2 },
-  { code: 'GBP', name: 'British Pound', exchangeRate: '1.7200', conversionRate: '0.5814', status: 'updated', trend: 0.8 },
-  { code: 'JPY', name: 'Japanese Yen', exchangeRate: '0.0091', conversionRate: '109.8901', status: 'updated', trend: -0.3 },
-  { code: 'AUD', name: 'Australian Dollar', exchangeRate: '0.8900', conversionRate: '1.1236', status: 'pending', trend: 0.1 },
-  { code: 'CNY', name: 'Chinese Yuan', exchangeRate: '0.1870', conversionRate: '5.3476', status: 'updated', trend: 0.4 },
-  { code: 'MYR', name: 'Malaysian Ringgit', exchangeRate: '0.3000', conversionRate: '3.3333', status: 'manual', trend: 0.0 },
-  { code: 'THB', name: 'Thai Baht', exchangeRate: '0.0380', conversionRate: '26.3158', status: 'updated', trend: -0.1 },
-  { code: 'INR', name: 'Indian Rupee', exchangeRate: '0.0162', conversionRate: '61.7284', status: 'updated', trend: 0.3 },
-  { code: 'PHP', name: 'Philippine Peso', exchangeRate: '0.0238', conversionRate: '42.0168', status: 'pending', trend: 0.2 },
-];
-
-const locations = [
-  { code: 'SG-MAIN', name: 'Singapore Main Branch' },
-  { code: 'SG-ORCHARD', name: 'Orchard Road Branch' },
-  { code: 'SG-JURONG', name: 'Jurong East Branch' },
-];
 
 export function DailyCurrencyRate() {
-  const [selectedLocation, setSelectedLocation] = useState('SG-MAIN');
-  const [date, setDate] = useState<Date>(new Date());
+  const [branches, setBranches] = useState([]);
+  const [selectedBranchId, setSelectedBranchId] = useState(''); 
+  const [selectedBranchName, setSelectedBranchName] = useState(''); 
+
+  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const [isCalendarOpen, setCalendarOpen] = useState(false);
+
+  const [dialogStatus, setDialogStatus] = useState(false);
+  const [dialogSyncRateStatus, setDialogSyncRateStatus] = useState(false);
+  
+  // const [date, setDate] = useState<Date>(new Date());
   const [searchTerm, setSearchTerm] = useState('');
-  const [currencyData, setCurrencyData] = useState<CurrencyRate[]>(mockCurrencyData);
+  const [currencyData, setCurrencyData] = useState<CurrencyRate[]>([]);
+  const [previousCurrencyData, setPreviousCurrencyData] = useState<CurrencyRate[]>([]);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isSyncingAll, setIsSyncingAll] = useState(false);
 
-  const locationName = locations.find(loc => loc.code === selectedLocation)?.name || '';
+  const [currencies, setCurrencies] = useState<CurrencyOption[]>([]);
+  const [loadingCurrencies, setLoadingCurrencies] = useState<boolean>(false);
+  const [selectedCurrencyIds, setSelectedCurrencyIds] = useState<number[]>([]);
+  const [rateMargin, setRateMargin] = useState<number>(0);
+  const [lastSyncTime, setLastSyncTime] = useState('Not available');
 
-  const handleSyncRates = () => {
-    setIsSyncing(true);
-    setTimeout(() => {
-      setIsSyncing(false);
-      // Simulate rate updates
-      setCurrencyData(prev => prev.map(item => ({
-        ...item,
-        status: 'updated' as const
-      })));
-    }, 2000);
+  const { state } = useGlobal();
+  const userPermissions = getPermissionByModule(state?.user?.permissions, 'daily_currency_rate');
+  
+  useEffect(() => {
+      const fetchData = async () => {
+          try {
+            const responseBranches = await apiService.get('/branches-listing');  
+            setBranches(responseBranches.data);  
+            
+            if (responseBranches.data.length > 0) {
+              setSelectedBranchId(responseBranches.data[0].id);
+              setSelectedBranchName(responseBranches.data[0].name);
+            }
+
+            await fetchSyncTime(); 
+
+            const responseRateMargin = await rateService.getRateMargin(); 
+            setRateMargin(responseRateMargin.data.value);
+          
+          } catch (error) {
+            console.error('Error fetching branches:', error);
+          }
+      };
+
+      fetchData();
+
+  }, []);  
+  
+
+  const handleBranchChange = (value: string) => {
+    setSelectedBranchId(value);
+
+    const branch = branches.find(branch => branch.id === value);
+    setSelectedBranchName(branch ? branch.name : '');  
+  };
+ 
+ 
+  const fetchCurrencyRates = async (selectedBranchId, selectedDate) => {
+    if (!selectedBranchId) return;
+
+    try {
+      let response;
+      const today = new Date();
+      const isToday = selectedDate.toLocaleDateString('en-SG') === today.toLocaleDateString('en-SG');
+
+      if (isToday){
+        response = await rateService.getAll({branch_id: selectedBranchId});
+        // setCurrencyData(response.data); 
+        setCurrencyData(response.data?.data ?? []);
+      }else{
+        response = await rateService.getHistory({branch_id: selectedBranchId, date : formatDateShort(selectedDate) });
+        //setCurrencyData(response.data); 
+        setCurrencyData(response.data?.data ?? []);
+      }
+
+      /* This part is for Trend, get previous day history */
+      const previousDate = new Date(selectedDate);
+      previousDate.setDate(previousDate.getDate() - 1);
+
+      const previousResponse = await rateService.getHistory({
+        branch_id: selectedBranchId,
+        date: formatDateShort(previousDate),
+      });
+      setPreviousCurrencyData(previousResponse.data);
+
+      const updatedCurrencyData = response.data.map((currency: any) => {
+        const previousCurrency = previousResponse.data.find((prev: any) => prev.code === currency.code);
+        const previousRate = previousCurrency ? previousCurrency.rate : 0; 
+        const trend = calculateTrend(currency.rate, previousRate); 
+        return { ...currency, trend }; 
+      });      
+      
+      setCurrencyData(updatedCurrencyData);
+
+    } catch (error) {
+      console.error('Error fetching currency rates:', error);
+    }
   };
 
-  const handleRateChange = (code: string, field: 'exchangeRate' | 'conversionRate', value: string) => {
-    setCurrencyData(prev =>
-      prev.map(item =>
-        item.code === code ? { ...item, [field]: value, status: 'manual' as const } : item
-      )
+
+  useEffect(() => {
+    // On first load, recalc rate
+    const updatedCurrencyData = currencyData.map((currency: any) => {
+      let calc_rate = calculateRate(
+        Number(currency.rate_xe),
+        Number(currency.markup_value),
+        currency.markup_type,
+        false // For Calculated Rate
+      );
+
+      if (calc_rate < 1) {
+        calc_rate = 1 / calc_rate; // Reverse when below 1
+      }
+
+      return {
+        ...currency,
+        rate_calc: calc_rate.toFixed(8),
+      };
+    });
+
+    if (JSON.stringify(currencyData) !== JSON.stringify(updatedCurrencyData)) {
+      setCurrencyData(updatedCurrencyData);
+    }
+  }, [currencyData]); // Avoid re-running if currencyData is the same
+
+
+  const calculateTrend = (currentRate: number, previousRate: number): number => {
+    if (isNaN(currentRate) || isNaN(previousRate) || previousRate === 0 || currentRate === 0) {
+      return 0; // If either rate is invalid or zero, return 0% trend
+    }
+
+    const trend = ((currentRate - previousRate) / previousRate) * 100;
+    return isNaN(trend) ? 0 : trend;
+  };
+
+  const getTrendIndicator = (trend: number) => {
+    // if (trend === 0) return null;
+    const color = trend >= 0 ? 'text-green-600' : 'text-red-600';
+    const arrow = trend === 0 ? '' : (trend > 0 ? '↑' : '↓');
+    return (
+      <span className={`text-xs ${color} flex items-center gap-1`}>
+        {arrow} {Math.abs(trend).toFixed(2)}%
+      </span>
     );
   };
 
-  const handleSave = () => {
-    console.log('Saving currency rates:', currencyData);
+
+  const fetchCurrencyListing = async () => {
+    try {
+      setLoadingCurrencies(true);
+      const res = await apiService.get('/currency-listing');
+
+      console.log('currency-listing response:', res.data);
+
+      const list = Array.isArray(res.data) ? res.data : (res.data?.data ?? []);
+
+      setCurrencies(list);
+    } catch (error) {
+      console.error('Error fetching currency listing:', error);
+      setCurrencies([]);
+    } finally {
+      setLoadingCurrencies(false);
+    }
   };
 
-  const handleClear = () => {
-    setCurrencyData(mockCurrencyData);
+  const toggleCurrency = (id: number, checked: boolean) => {
+    setSelectedCurrencyIds((prev) => {
+      if (checked) return prev.includes(id) ? prev : [...prev, id];
+      return prev.filter((x) => x !== id);
+    });
   };
 
-  const filteredData = currencyData.filter(item =>
-    item.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    item.name.toLowerCase().includes(searchTerm.toLowerCase())
+  const isAllSelected = currencies.length > 0 && selectedCurrencyIds.length === currencies.length;
+
+  const handleSelectAllCurrencies = (checked: boolean) => {
+    if (!checked) {
+      setSelectedCurrencyIds([]);
+      return;
+    }
+    setSelectedCurrencyIds(currencies.map((c) => c.id));
+  };  
+
+  useEffect(() => {
+    fetchCurrencyRates(selectedBranchId, selectedDate);
+  }, [selectedBranchId, selectedDate]);  // Re-fetch data when selected branch changes
+
+  useEffect(() => {
+    if (dialogStatus) {
+      fetchCurrencyListing();
+    }
+  }, [dialogStatus]);
+
+  const handleDateChange = (newDate) => {
+    if (newDate) {
+      setSelectedDate(newDate); 
+      setCalendarOpen(false);
+    }
+  };
+
+
+  const handleAddCurrency = async () => {
+
+    const activeIds = currencyData
+      .filter((x: any) => x.active !== false) // or x.active === true if you have it
+    .map((x: any) => Number(x.currency_id));
+
+    setDialogStatus(true);
+    setSelectedCurrencyIds(activeIds); // reset selection
+    await fetchCurrencyListing();
+  };
+
+  const handleSaveCurrency = async () => {
+    try {
+      const payload = {
+        currency_ids: selectedCurrencyIds, // [1,2,3]
+      };
+
+      await apiService.post('/currencyRates', payload);
+
+      setDialogStatus(false);
+      toast.success('Currencies status updated successfully!');
+      // setSelectedCurrencyIds([]);
+
+      // refresh table to show newly created rows
+      await fetchCurrencyRates(selectedBranchId, selectedDate);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+
+  const handleSyncRates = () => { 
+    setDialogSyncRateStatus(true);
+  };
+
+
+
+  const handleSaveRate = async () => {
+    try{
+      let isMarginExceeded = false;
+      let exceededCurrenciesMessage = `Our margin threshold should be +/- ${rateMargin}%. These currencies exceeded:\n`; 
+
+      const updatedCurrencies = currencyData.map(currency => {
+        // Reverse XE rate if it's below 1
+        let calcRate = parseFloat(currency.rate_xe);
+        if (calcRate < 1) {
+          calcRate = 1 / calcRate;  // Reverse the rate if less than 1
+        }
+
+        // Calculate the margin between display rate and calculated rate
+        const margin = calculateMargin(parseFloat(currency.rate), calcRate);
+
+        // Calculate the margin percentage
+        const marginPercent = (Math.abs(margin) / calcRate) * 100;
+
+        // If margin percentage exceeds the rateMargin threshold, flag it and append message
+        if (marginPercent > rateMargin) {
+          isMarginExceeded = true;  // Set flag to true if margin exceeded
+          exceededCurrenciesMessage += `${currency.code} margin is ${marginPercent.toFixed(2)}%\n`;
+        }
+
+        // Return updated currency object with calculated rate
+        return {
+          ...currency,
+          rate_calc: calcRate.toFixed(8), // Update the calculated rate
+        };
+      });
+     
+      
+      if (isMarginExceeded) {
+        alert(exceededCurrenciesMessage); 
+        return; 
+      }
+
+      
+      const updatedCurrenciesToSave  = updatedCurrencies.map(currency => ({
+        id: currency.id,
+        currency_id: currency.currency_id,
+        markup_type: currency.markup_type,
+        markup_value: currency.markup_value,
+        rate_xe: currency.rate_xe,
+        rate_calc: currency.rate_calc,
+        rate: currency.rate,
+      }));
+
+      const payload = {
+        branch_id: selectedBranchId,  // Include the branch ID
+        currencies: updatedCurrenciesToSave, // Include the updated currencies
+      };
+
+      const response = await rateService.update(selectedBranchId, payload);
+
+      await fetchCurrencyRates(selectedBranchId, selectedDate);
+      toast.success('Rates updated successfully!');
+      
+    } catch (error){
+      console.error('Error saving currency rates:', error);
+      alert('An error occurred while saving the rates.');      
+    }
+  };
+
+  const safeLower = (v: any) => (v ?? '').toString().toLowerCase();
+
+  const filteredData = currencyData.filter((item: any) =>
+    safeLower(item.code).includes(searchTerm.toLowerCase()) ||
+    safeLower(item.name).includes(searchTerm.toLowerCase())
   );
 
   // Keyboard shortcuts
@@ -100,10 +402,7 @@ export function DailyCurrencyRate() {
     const handleKeyPress = (e: KeyboardEvent) => {
       if (e.key === 'F7') {
         e.preventDefault();
-        handleSave();
-      } else if (e.key === 'F3') {
-        e.preventDefault();
-        handleClear();
+        handleSaveRate();
       } else if (e.key === 'Escape') {
         e.preventDefault();
         // Close action
@@ -114,130 +413,229 @@ export function DailyCurrencyRate() {
     return () => window.removeEventListener('keydown', handleKeyPress);
   }, [currencyData]);
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'updated':
-        return <Badge className="bg-green-100 text-green-800 text-xs">Updated Today</Badge>;
-      case 'pending':
-        return <Badge className="bg-yellow-100 text-yellow-800 text-xs">Pending</Badge>;
-      case 'manual':
-        return <Badge className="bg-blue-100 text-blue-800 text-xs">Manual</Badge>;
-      default:
-        return null;
-    }
-  };
 
-  const getTrendIndicator = (trend: number) => {
-    if (trend === 0) return null;
-    const color = trend > 0 ? 'text-green-600' : 'text-red-600';
-    const arrow = trend > 0 ? '↑' : '↓';
-    return (
-      <span className={`text-xs ${color} flex items-center gap-1`}>
-        {arrow} {Math.abs(trend)}%
-      </span>
+  const handleRateChange = (id: number, field: 'rate_xe' | 'rate_calc' | 'markup_value' | 'markup_type', value: string | boolean) => {
+    setCurrencyData(prev =>
+      prev.map(item => {
+        if (item.id === id) {
+          let updatedItem = { ...item, [field]: value };
+
+          // Recalculate rate_calc and rate if markup_value or markup_type changes
+          if (field === 'markup_value' || field === 'markup_type') {
+            updatedItem = {
+              ...updatedItem,
+              rate_calc: calculateRate(Number(updatedItem.rate_xe), Number(updatedItem.markup_value), updatedItem.markup_type, false),
+              rate: calculateRate(Number(updatedItem.rate_xe), Number(updatedItem.markup_value), updatedItem.markup_type, true)
+            };
+          }
+
+          return updatedItem;
+        }
+        return item;
+      })
     );
   };
 
+
+  const calculateRate = (xeRate: number, markupValue: number, markupType: boolean, display: boolean) => {
+    let calc_rate;
+    
+    // Calculate rate_calc based on markup_type
+    if (markupType) {
+      calc_rate = xeRate + (xeRate * markupValue / 100); // Percentage markup
+    } else {
+      calc_rate = xeRate + markupValue; // Flat value markup
+    }
+
+    // If it's for Display Rate, convert if below 1
+    if (display && calc_rate < 1) {
+      calc_rate = 1 / calc_rate;
+    }
+
+    //return calc_rate;
+    return parseFloat(calc_rate.toFixed(8));
+  };
+
+
+  const calculateMargin = (display: number, calculated: number) => {
+    if (isNaN(display) || isNaN(calculated)) return 0;
+    return (display - calculated);
+  };
+
+  const calculateMarginPercent = (display: number, calculated: number) => {
+    if (calculated === 0) return 0;
+    return ((display - calculated) / calculated) * 100;
+  };
+
+  const formatMargin = (value: number) => {
+    return value >= 0 ? `+${value.toFixed(8)}` : value.toFixed(8);
+  };
+
+
+  const fetchSyncTime = async () => {
+    try {
+      const response = await rateService.getSyncTime(); // Fetch sync time from the API
+      setLastSyncTime(formatDateFull(response.data.value) || 'Not available');
+    } catch (error) {
+      console.error('Error fetching sync time:', error);
+      setLastSyncTime('Not available');
+    }
+  };
+
+
+  const confirmSyncRate = async () => {
+
+    setIsSyncing(true);
+    try{
+      await rateService.syncCurrencyRates({
+        // branch_id: selectedBranchId,
+      });      
+
+      toast.success('Rates synced successfully'); 
+
+      await fetchCurrencyRates(selectedBranchId, selectedDate);
+      fetchSyncTime();
+
+    }catch(e){
+      const message = e?.response?.data?.message || e?.message || 'Failed sync with XE API';
+    }finally{
+      setIsSyncing(false);
+      setDialogSyncRateStatus(false);
+    }
+  }  
+
   return (
-    <div className="p-8">
-      <div className="max-w-[1400px] mx-auto">
+    <div className="min-h-screen bg-background p-8">
+      <div className="max-w-[1800px] mx-auto">
         {/* Header Section */}
-        <div className="mb-6 flex items-center justify-between">
+        <div className="flex items-center justify-between mb-4">
           <div>
-            <h1 className="mb-1 text-2xl font-semibold">Daily Currency Rate</h1>
+            <h1 className="mb-1">Daily Currency Rate</h1>
             <p className="text-muted-foreground">
               Manage and update exchange rates for all supported currencies
             </p>
           </div>
-          <Button
-            onClick={handleSyncRates}
+          {/* <Button
+            onClick={handleSyncAllRates}
             disabled={isSyncing}
-            className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
+            className="gap-2 bg-[#2563EB] hover:bg-[#1E40AF] shadow-md hover:shadow-lg transition-all duration-200"
           >
             <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
-            {isSyncing ? 'Syncing...' : 'Sync Latest Rates'}
-          </Button>
+            {isSyncingAll ? 'Syncing...' : 'Sync Rates'}
+          </Button> */}
         </div>
 
+        {/* Divider */}
+        <div className="h-px bg-gradient-to-r from-transparent via-gray-300 to-transparent mb-8" />
+
         {/* Filter Panel */}
-        <Card className="p-4 mb-6">
-          <div className="p-2">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="shadow-lg rounded-2xl border-0 mb-6">
+          <div className="p-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
               {/* Location Code */}
-              <div>
-                <Label htmlFor="location">Location Code</Label>
-                <Select value={selectedLocation} onValueChange={setSelectedLocation}>
-                  <SelectTrigger id="location" className="mt-2">
-                    <SelectValue />
+              <div className="space-y-2">
+                <Label htmlFor="location" className="text-xs text-muted-foreground">
+                  Location Code
+                </Label>
+                <Select value={selectedBranchId} onValueChange={handleBranchChange}>
+                  <SelectTrigger id="location" className="h-11">
+                    <SelectValue placeholder="Select location" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Locations</SelectItem>
-                    {locations.map(loc => (
-                      <SelectItem key={loc.code} value={loc.code}>{loc.code}</SelectItem>
+                    {branches.map((branch) => (
+                      <SelectItem key={branch.id} value={branch.id}>
+                        {branch.location_code}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-              </div>         
+              </div>
 
               {/* Location Name (Read-only) */}
-              <div>
-                  <Label htmlFor="locationName">Location Name</Label>
-                  <Input 
-                    id="locationName" 
-                    value={locationName}
-                    readOnly
-                    className="mt-2"
-                  />
+              <div className="space-y-2">
+                <Label htmlFor="locationName" className="text-xs text-muted-foreground">
+                  Location Name
+                </Label>
+                <Input
+                  id="locationName"
+                  value={selectedBranchName}
+                  readOnly
+                  className="h-11 bg-gray-50"
+                />
               </div>
 
               {/* Date Picker */}
-               <div className="space-y-2">
-                <Label htmlFor="date">
+              <div className="space-y-2">
+                <Label htmlFor="date" className="text-xs text-muted-foreground">
                   Date
                 </Label>
-                <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className="w-full justify-start text-left font-normal"
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {date ? date.toLocaleDateString('en-SG', { 
-                          year: 'numeric', 
-                          month: 'short', 
-                          day: 'numeric' 
-                        }) : <span>Pick a date</span>}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={date}
-                        onSelect={(newDate) => {
-                          if (newDate) {
-                            setDate(newDate);
-                          }
-                        }}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
+                <Popover open={isCalendarOpen} onOpenChange={setCalendarOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full h-11 justify-start text-left font-normal"
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {selectedDate ? selectedDate.toLocaleDateString('en-SG', { 
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric' 
+                      }) : <span>Pick a date</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={selectedDate}
+                      onSelect={handleDateChange}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
               </div>
 
-              {/* Search */}
-              <div className="md:col-span-2">
-              <Label htmlFor="search">Search</Label>
-                <div className="relative mt-2">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input 
+              {/* Search Currency */}
+              <div className="space-y-2">
+                <Label htmlFor="search" className="text-xs text-muted-foreground">
+                  Search Currency
+                </Label>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                  <Input
                     id="search"
-                    placeholder="Search by Lot ID, Source, or Currency..."
+                    placeholder="Search code or name..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10"
+                    className="pl-10 h-11"
                   />
                 </div>
-              </div>          
+              </div>
+
+               {/* Add Currency */}       
+              <div className="space-y-2 text-right">
+                <div className="flex gap-4 mt-6">
+              <PermissionView permission="create" permissions={userPermissions}>
+                <Label htmlFor="search" className="text-xs text-muted-foreground">&nbsp;</Label>
+                  <Button  className="bg-primary hover:bg-primary-600 gap-2"
+                    onClick={handleAddCurrency}>
+                    <Plus className="h-4 w-4" />
+                    Manage Currency
+                  </Button>
+
+                <Button
+                  onClick={handleSyncRates}
+                  disabled={isSyncing}
+                  className="gap-2 bg-[#2563EB] hover:bg-[#1E40AF] shadow-md hover:shadow-lg transition-all duration-200"
+                >
+                  <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
+                  {isSyncing ? 'Syncing...' : 'Sync Rates'}
+                </Button>
+
+              </PermissionView>
+                </div>
+              
+              </div>
+
             </div>
           </div>
         </Card>
@@ -245,9 +643,10 @@ export function DailyCurrencyRate() {
         {/* Data Table */}
         <Card className="shadow-lg rounded-2xl border-0 mb-24">
           <div className="overflow-hidden">
-            <div className="overflow-x-auto max-h-[600px]">
+            {/* <div className="overflow-x-auto max-h-[600px]"> */}
+            <div>
               <table className="w-full">
-                <thead className="sticky top-0 bg-table-header z-10">
+                <thead className="sticky top-0 bg-gradient-to-r from-[#0077B6] to-[#1E88E5] text-white z-10">
                   <tr>
                     <th className="px-6 py-4 text-left text-sm">
                       Currency Code
@@ -257,40 +656,113 @@ export function DailyCurrencyRate() {
                     </th>
                     <th className="px-6 py-4 text-left text-sm">
                       <div className="flex items-center gap-2">
-                        Exchange Rate
+                        XE Rate
                         <TooltipProvider>
                           <Tooltip>
                             <TooltipTrigger>
                               <Info className="w-4 h-4" />
                             </TooltipTrigger>
                             <TooltipContent>
-                              <p>Rate to convert from SGD to foreign currency</p>
+                              <p>Rate from XE</p>
                             </TooltipContent>
                           </Tooltip>
                         </TooltipProvider>
                       </div>
                     </th>
+
                     <th className="px-6 py-4 text-left text-sm">
                       <div className="flex items-center gap-2">
-                        Conversion Rate
+                      By Percent 
+                        <TooltipProvider className="x-2">
+                          <Tooltip>
+                            <TooltipTrigger>
+                              <Info className="w-4 h-4" />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Checked means use percent, otherwise use point</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>                     
+                        </div> 
+                    </th>
+
+                    <th className="px-6 py-4 text-left text-sm">
+                      <div className="flex items-center gap-2">
+                        Markup Value
                         <TooltipProvider>
                           <Tooltip>
                             <TooltipTrigger>
                               <Info className="w-4 h-4" />
                             </TooltipTrigger>
                             <TooltipContent>
-                              <p>Rate to convert from foreign currency to SGD</p>
+                              <p>This value will be used for markup</p>
                             </TooltipContent>
                           </Tooltip>
                         </TooltipProvider>
                       </div>
                     </th>
+
+                    <th className="px-6 py-4 text-left text-sm">
+                      <div className="flex items-center gap-2">
+                        Calculated Rate
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger>
+                              <Info className="w-4 h-4" />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>This value will be used for markup</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </div>
+                    </th>
+
+                    <th className="px-6 py-4 text-left text-sm">
+                      <div className="flex items-center gap-2">
+                        Margin
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger>
+                              <Info className="w-4 h-4" />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Display Rate − Calculated Rate</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </div>
+                    </th>
+
+                    <th className="px-6 py-4 text-left text-sm">
+                      <div className="flex items-center gap-2">
+                        Display Rate
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger>
+                              <Info className="w-4 h-4" />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Rate to display</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </div>
+                    </th>
+
+
                     <th className="px-6 py-4 text-left text-sm">
                       Trend
                     </th>
+
                     <th className="px-6 py-4 text-left text-sm">
                       Status
                     </th>
+
+                    <th className="px-6 py-4 text-left text-sm">
+                      Updated at
+                    </th>
+
                   </tr>
                 </thead>
                 <tbody>
@@ -304,37 +776,120 @@ export function DailyCurrencyRate() {
                       <td className="px-6 py-4">
                         <span className="text-sm">{currency.code}</span>
                       </td>
+                      
                       <td className="px-6 py-4">
                         <span className="text-sm text-muted-foreground">{currency.name}</span>
                       </td>
+
+                      {/* XE RATE */}
                       <td className="px-6 py-4">
                         <Input
                           type="number"
                           step="0.0001"
-                          value={currency.exchangeRate}
-                          onChange={(e) => handleRateChange(currency.code, 'exchangeRate', e.target.value)}
-                          className="max-w-[150px] h-9 border-gray-300 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20"
+                          value={currency.rate_xe}                          
+                          className="max-w-[150px] h-9 border-gray-300 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 text-right" 
+                          readOnly
                         />
                       </td>
+
+                      {/* Markup Type */}
+                      <td className="px-6 py-4">
+                        <Checkbox
+                          checked={Boolean(currency.markup_type)}
+                          onCheckedChange={(checked) => handleRateChange(currency.id, 'markup_type', checked)}
+                        />                      
+                      </td>
+
+                      {/* Markup Value */}
                       <td className="px-6 py-4">
                         <Input
                           type="number"
                           step="0.0001"
-                          value={currency.conversionRate}
-                          onChange={(e) => handleRateChange(currency.code, 'conversionRate', e.target.value)}
-                          className="max-w-[150px] h-9 border-gray-300 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20"
+                          value={currency.markup_value}
+                          className="max-w-[150px] h-9 border-gray-300 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 text-right"
+                          onChange={(e) => handleRateChange(currency.id, 'markup_value', e.target.value)}                       
                         />
                       </td>
+
+                      {/* Calculated Rate */}
+                      <td className="px-6 py-4">
+                        <Input
+                          type="number"
+                          step="0.0001"
+                          value={currency.rate_calc === Infinity ? 0 : currency.rate_calc}
+                          readOnly
+                          className="max-w-[150px] h-9 border-gray-300 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 text-right"
+                        />
+                      </td>
+
+                      {/* Margin */}
+                      <td className="px-6 py-4 text-right">
+                        {(() => {
+                          const margin = calculateMargin(
+                            Number(currency.rate),
+                            Number(currency.rate_calc)
+                          );
+
+                        const color =
+                          margin === Infinity || margin === -Infinity
+                            ? 'text-green-600'  // Apply green for Infinity or -Infinity
+                            : margin >= 0
+                            ? 'text-green-600'
+                            : 'text-red-600';
+
+                          return (
+                            <span className={`text-sm font-medium ${color}`}>
+                              {/* {formatMargin(margin)} */}
+                              {margin === Infinity || margin === -Infinity ? '0.00000000' : formatMargin(margin)}
+                            </span>
+                          );
+                        })()}
+                      </td>
+
+                      {/* Display Rate */}
+                      <td className="px-6 py-4">
+                        <Input
+                          type="number"
+                          step="0.0001"
+                          value={currency.rate}
+                          className="max-w-[150px] h-9 border-gray-300 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 text-right"
+                          onChange={(e) => {
+                            const updatedValue = parseFloat(e.target.value);
+                            if (!isNaN(updatedValue)) {
+                              setCurrencyData((prevData) =>
+                                prevData.map((item) =>
+                                  item.id === currency.id ? { ...item, rate: updatedValue } : item
+                                )
+                              );
+                            }
+                          }}                       
+                        />
+                      </td>
+
+                      {/* Trend Rate */}
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-2">
-                          {getTrendIndicator(currency.trend)}
-                          {currency.trend !== 0 && (
-                            <TrendingUp className={`w-3 h-3 ${currency.trend > 0 ? 'text-green-600' : 'text-red-600 rotate-180'}`} />
-                          )}
-                        </div>
+                        {getTrendIndicator(currency.trend)}
+                        {currency.trend !== 0 && (
+                          <TrendingUp
+                            className={`w-3 h-3 ${currency.trend > 0 ? 'text-green-600' : 'text-red-600 rotate-180'}`}
+                          />
+                        )}
+                      </div>
                       </td>
+
+                      {/* Status */}
                       <td className="px-6 py-4">
-                        {getStatusBadge(currency.status)}
+                          {currency.active ? (
+                            <Badge className="bg-green-100 text-green-700 hover:bg-green-100">Active</Badge>
+                          ) : (
+                            <Badge className="bg-red-100 text-red-700 hover:bg-red-100">Inactive</Badge>
+                          )}
+                      </td>
+
+                      {/* Updated at */}
+                      <td className="px-6 py-4">
+                        <Label>{ formatDateFull(currency.updated_at)}</Label>
                       </td>
                     </tr>
                   ))}
@@ -349,13 +904,7 @@ export function DailyCurrencyRate() {
                   Total Currencies: <span className="text-sidebar-foreground">{filteredData.length}</span>
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  Last Updated: <span className="text-sidebar-foreground">{date.toLocaleString('en-SG', {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                  })}</span>
+                  Last Sync Time: <span className="text-sidebar-foreground">{lastSyncTime}</span>
                 </p>
               </div>
             </div>
@@ -364,29 +913,147 @@ export function DailyCurrencyRate() {
 
         {/* Fixed Action Buttons */}
         <div className="fixed bottom-8 right-8 flex gap-3 z-20">
-          <Button
+          {/* <Button
             variant="outline"
             onClick={handleClear}
             className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
           >
             <Eraser className="w-4 h-4" />
-            Clear
+            Clear (F3)
           </Button>
           <Button
             variant="outline"
-            className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
+            className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300"
           >
             <X className="w-4 h-4" />
-            Close
-          </Button>
+            Close (Esc)
+          </Button> */}
           <Button
-            onClick={handleSave}
-            className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
+            onClick={handleSaveRate}
+            className="gap-2 bg-gradient-to-r from-[#0077B6] to-[#2563EB] hover:from-[#005A8C] hover:to-[#1E40AF] shadow-lg hover:shadow-xl transition-all duration-200"
           >
             <Save className="w-4 h-4" />
-            Save
+            Save (F7)
           </Button>
         </div>
+
+        {/* Add/Edit Currency */}
+        <Dialog open={dialogStatus} onOpenChange={setDialogStatus}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>
+                Add Currency
+              </DialogTitle> 
+            </DialogHeader>
+
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="text-sm font-medium">Select Currencies</div>
+
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleSelectAllCurrencies(true)}
+                    disabled={loadingCurrencies || currencies.length === 0}
+                  >
+                    Select All
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleSelectAllCurrencies(false)}
+                    disabled={loadingCurrencies || selectedCurrencyIds.length === 0}
+                  >
+                    Clear All
+                  </Button>
+                </div>
+              </div>
+
+              <div className="rounded-md border overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/40">
+                    <tr>
+                      <th className="px-4 py-2 text-left w-[60px]">
+                        <Checkbox
+                          checked={isAllSelected}
+                          onCheckedChange={(v) => handleSelectAllCurrencies(Boolean(v))}
+                          disabled={loadingCurrencies || currencies.length === 0}
+                        />
+                      </th>
+                      <th className="px-4 py-2 text-left">Currency</th>
+                    </tr>
+                  </thead>
+
+                  <tbody className="divide-y">
+                    {loadingCurrencies ? (
+                      <tr>
+                        <td className="px-4 py-3" colSpan={2}>Loading currencies...</td>
+                      </tr>
+                    ) : currencies.length === 0 ? (
+                      <tr>
+                        <td className="px-4 py-3" colSpan={2}>No currencies found.</td>
+                      </tr>
+                    ) : (
+                      currencies.map((c) => (
+                        <tr key={c.id} className="hover:bg-muted/30">
+                          <td className="px-4 py-3">
+                            <Checkbox
+                              checked={selectedCurrencyIds.includes(c.id)}
+                              onCheckedChange={(v) => toggleCurrency(c.id, Boolean(v))}
+                            />
+                          </td>
+                          <td className="px-4 py-3">{c.name}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="text-xs text-muted-foreground">
+                Selected: {selectedCurrencyIds.length}
+              </div>              
+            </div>
+            
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setDialogStatus(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleSaveCurrency}
+                className="bg-[#1E88E5] hover:bg-[#1976D2] transition-all duration-200 shadow-md hover:shadow-lg"> 
+                Save            
+              </Button>         
+            </DialogFooter>
+
+          </DialogContent>
+        </Dialog>
+
+        {/* Sync Rate Dialog */}
+        <AlertDialog open={dialogSyncRateStatus} onOpenChange={setDialogSyncRateStatus}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Sync Rate</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want sync with XE Rate? This will also update Calculated Rate across branches.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={confirmSyncRate} className="bg-[#1E88E5] hover:bg-[#1976D2]">
+                Sync
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
       </div>
     </div>
   );

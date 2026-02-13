@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\CurrencyListingResource;
 use Illuminate\Http\Request;
 use App\Models\Category;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 class CategoryController extends Controller
 {
@@ -12,7 +12,12 @@ class CategoryController extends Controller
      * Display a listing of the resource.
      */
 
-    use SoftDeletes;
+    public function currencyOptionListing(Request $request)
+    {
+        $r = Category::where('active', true)
+        ->where('category', 'CURRENCY');
+        return CurrencyListingResource::collection($r->get());
+    }
 
     public function index(Request $request)
     {
@@ -20,12 +25,24 @@ class CategoryController extends Controller
         $itemsPerPage = $request->query('itemsPerPage', 50); // Default to 50 if not provided
         $currentPage = $request->query('currentPage', 1); // Default to page 1 if not provided
 
+        $search = trim((string) $request->query('search', ''));
+
         $query = Category::query();
 
         if ($category) {
             $query->where('category', $category);
             $query->orderBy('name');
         }
+
+        $query->orderBy('name');
+
+        if ($search !== '') {
+        $query->where(function ($q) use ($search) {
+            $q->where('code', 'LIKE', "%{$search}%")
+              ->orWhere('name', 'LIKE', "%{$search}%")
+              ->orWhere('description', 'LIKE', "%{$search}%");
+        });
+    }
 
         // Apply pagination
         $categories = $query->paginate($itemsPerPage, ['*'], 'page', $currentPage);

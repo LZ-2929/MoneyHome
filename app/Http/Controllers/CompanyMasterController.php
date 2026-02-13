@@ -30,6 +30,7 @@ class CompanyMasterController extends Controller
             'PASSWORD_VALIDITY' => '30',
             'COMMISSION_NORMAL' => '0',
             'COMMISSION_EXPRESS' => '0',
+            'RATE_MARGIN' => '0',
         ];
 
         $system_setting = array_merge($defaults, $system_setting);
@@ -71,6 +72,7 @@ class CompanyMasterController extends Controller
             'passwordValidity' => 'required|numeric',
             'commissionNormal' => 'required|numeric',
             'commissionExpress' => 'required|numeric',
+            'rateMargin' => 'required|numeric',
         ]);
 
         // Update company profile
@@ -118,6 +120,11 @@ class CompanyMasterController extends Controller
             ['value' => $validated['commissionExpress']]
         );
 
+        SystemSetting::updateOrCreate(
+            ['category' => 'SYSTEM_CONFIG', 'sub_category' => 'RATE_MARGIN'],
+            ['value' => $validated['rateMargin']]
+        );
+        
         return response()->json(['status' => 'success']);
     }
 

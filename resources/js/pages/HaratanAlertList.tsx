@@ -11,6 +11,7 @@ import HaratanAlertList from '@/components/master/HaratanAlertList';
 export default function HaratanAlertListPage() {
     const [activeSection, setActiveSection] = useState('haratanalertlist');
 
+
     return (
         <div className="flex flex-col h-screen bg-background">
             <TopNavBar onNavigate={setActiveSection} />

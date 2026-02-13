@@ -75,10 +75,6 @@ Route::get('/', function () {
         return Inertia::render('LocationCurrencyStock');
     })->name('locationcurrencystock');
 
-    Route::get('currencystockupdate', function () {
-        return Inertia::render('CurrencyStockUpdate');
-    })->name('currencystockupdate');
-
     Route::get('dailycurrencyrate', function () {
         return Inertia::render('DailyCurrencyRate');
     })->name('dailycurrencyrate');
@@ -86,6 +82,10 @@ Route::get('/', function () {
     Route::get('companymaster', function () {
         return Inertia::render('CompanyMaster');
     })->name('companymaster');
+
+    Route::get('commissionmaster', function () {
+        return Inertia::render('CommissionMaster');
+    })->name('commissionmaster');
 
     Route::get('screeningmaster', function () {
         return Inertia::render('ScreeningMaster');
