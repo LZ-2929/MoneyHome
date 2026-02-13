@@ -9,8 +9,12 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\AlertController;
 use App\Http\Controllers\CompanyMasterController;
 use App\Http\Controllers\BranchController;
+use App\Http\Controllers\CashCustomerController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\CorporateCustomerController;
+use App\Http\Controllers\CorporateCustomerListingController;
 use App\Http\Controllers\CurrencyRatesController;
+use App\Http\Controllers\CustomerListingController;
 
 Route::post('login', [AuthController::class, 'login'])->middleware('web');
 Route::post('logout', [AuthController::class, 'logout'])->middleware('web');
@@ -40,4 +44,7 @@ Route::middleware('auth:api')->group(function () {
 	Route::get('currencyRates/history', [CurrencyRatesController::class, 'getHistory']);
 	Route::post('currencyRates/sync-rates', [CurrencyRatesController::class, 'syncCurrencyRates']);
 	Route::apiResource('currencyRates', CurrencyRatesController::class);
+
+	Route::apiResource('cashCustomer', CashCustomerController::class);
+	Route::apiResource('corporateCustomer', CorporateCustomerController::class);
 });
