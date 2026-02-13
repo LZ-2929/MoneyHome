@@ -35,7 +35,7 @@ export const breadcrumbMap: Record<string, BreadcrumbConfig> = {
   // Screening Sub-pages (from Screening Page) - with parentRoute for navigation back
   transactionscreeningreport: { label: 'Transaction Screening', parent: 'Screening', parentRoute: 'screeningpage' },
   ttscreeningrejectedreport: { label: 'Screening Reject Report', parent: 'Screening', parentRoute: 'screeningpage' },
-  
+
   // MAS Sub-pages (from MAS Page) - with parentRoute for navigation back
   masalertlist: { label: 'MAS Alert List', parent: 'MAS', parentRoute: 'maspage' },
   ttmasreport: { label: 'TT MAS Report', parent: 'MAS', parentRoute: 'maspage' },
