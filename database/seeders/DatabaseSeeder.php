@@ -37,6 +37,9 @@ class DatabaseSeeder extends Seeder
             NatureOfBusinessiListingSeeder::class,
             SettlementModeListingSeeder::class,
             RelationshipListingSeeder::class,
+            PurposeListingSeeder::class,
+            BankListingSeeder::class,
+            SWIFTListingSeeder::class,
         ]);
     }
 }

@@ -84,6 +84,7 @@ class CountryListingSeeder extends Seeder
             ['category'=>'COUNTRY','code'=>'GN','name'=>'Guinea','description'=>'Guinea','active'=>1,'country_id'=>null,'is_true'=>0],
             ['category'=>'COUNTRY','code'=>'GW','name'=>'Guinea-Bissau','description'=>'Guinea-Bissau','active'=>1,'country_id'=>null,'is_true'=>0],
             ['category'=>'COUNTRY','code'=>'GY','name'=>'Guyana','description'=>'Guyana','active'=>1,'country_id'=>null,'is_true'=>0],
+            ['category'=>'COUNTRY','code'=>'HK','name'=>'Hong Kong','description'=>'Hong Kong','active'=>1,'country_id'=>null,'is_true'=>0],
             ['category'=>'COUNTRY','code'=>'HT','name'=>'Haiti','description'=>'Haiti','active'=>1,'country_id'=>null,'is_true'=>0],
             ['category'=>'COUNTRY','code'=>'HN','name'=>'Honduras','description'=>'Honduras','active'=>1,'country_id'=>null,'is_true'=>0],
             ['category'=>'COUNTRY','code'=>'HU','name'=>'Hungary','description'=>'Hungary','active'=>1,'country_id'=>null,'is_true'=>0],

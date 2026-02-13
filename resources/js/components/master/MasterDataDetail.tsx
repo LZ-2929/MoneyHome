@@ -447,7 +447,13 @@ export function MasterDataDetail({ master, onBack }: Props) {
                       </td>
                       
                       {(master.id === "SWIFT" || master.id === "PURPOSE") && (
-                        <td className="px-4 py-2">{categoryItem.is_true}</td>
+                        <td className="px-4 py-2">
+                          {categoryItem.is_true ? (
+                            <Badge className="bg-green-100 text-green-700 hover:bg-green-100">Active</Badge>
+                          ) : (
+                            <Badge className="bg-red-100 text-red-700 hover:bg-red-100">Inactive</Badge>
+                          )}                          
+                        </td>
                       )}
                                             
                       <td className="px-4 py-2">{formatDateFull(categoryItem.updated_at)}</td>
