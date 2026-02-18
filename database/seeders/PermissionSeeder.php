@@ -34,6 +34,7 @@ class PermissionSeeder extends Seeder
             'buy_sell_transaction.view', 'buy_sell_transaction.create', 'buy_sell_transaction.edit', 'buy_sell_transaction.delete',
             'daily_currency_rate.view', 'daily_currency_rate.create', 'daily_currency_rate.edit', 'daily_currency_rate.delete',
             'location_currency_stock.view', 'location_currency_stock.create', 'location_currency_stock.edit', 'location_currency_stock.delete',
+            'currency_stock.view', 'currency_stock.create', 'currency_stock.edit', 'currency_stock.delete',
             'agent_daily_rate.view', 'agent_daily_rate.create', 'agent_daily_rate.edit', 'agent_daily_rate.delete',
             'str.view',
             'screening_management.view',

@@ -67,6 +67,10 @@ Route::middleware(['auth'])->group(function () {
         return Inertia::render('LocationCurrencyStock');
     })->name('locationcurrencystock')->middleware('permission:location_currency_stock.view');
 
+    Route::get('currencystock', function () {
+        return Inertia::render('CurrencyStock');
+    })->name('currencystock')->middleware('permission:currency_stock.view');
+
     Route::get('agentdailyrates', function () {
         return Inertia::render('AgentDailyRates');
     })->name('agentdailyrates')->middleware('permission:agent_daily_rate.view');

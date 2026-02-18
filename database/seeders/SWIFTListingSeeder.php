@@ -33,7 +33,7 @@ class SWIFTListingSeeder extends Seeder
         }
 
 
-        $filePath = storage_path('app/swift.txt');
+        $filePath = storage_path('app/swift2.txt');
         $fileData = File::get($filePath);
 
         $data = json_decode($fileData, true);
@@ -43,6 +43,8 @@ class SWIFTListingSeeder extends Seeder
             //$bankBranch = $row['BankBranch'];
             $bankBranch = $row['BankBranch'] ?? '';
             $country = $row['Country'];    
+            
+            $is_true = (int)($row['IFSC'] ?? 0);
 
             $country_id = isset($countryLookup[strtolower($country)]) ? $countryLookup[strtolower($country)] : null;
             $bank_id = isset($bankLookup[strtolower($bank)]) ? $bankLookup[strtolower($bank)] : $bank;
@@ -53,12 +55,12 @@ class SWIFTListingSeeder extends Seeder
                     [
                         'category' => 'SWIFT',
                         'code' => $code,
-                        // 'name' => $bank_id,
-                        'name' => $bank,
+                        'name' => $bank_id,
+                        // 'name' => $bank,
                         'description' => $bankBranch,
                         'country_id' => $country_id,
                         'active' => 1,
-                        'is_true' => 0,
+                        'is_true' => $is_true,
                     ]
                 ],
                 ['category', 'code'], // Unique columns (used for checking duplicates)
