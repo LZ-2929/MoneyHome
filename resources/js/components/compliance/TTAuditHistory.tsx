@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Download, FileDown, Filter, ChevronDown, ChevronRight, Clock, User, FileText, Printer, AlertCircle } from 'lucide-react';
+import { Search, Download, FileDown, Filter, ChevronDown, ChevronRight, Clock, User, FileText, Printer, AlertCircle, CalendarIcon, Eraser } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
@@ -20,6 +20,8 @@ import {
 } from '../ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Calendar } from '../ui/calendar';
 
 interface AuditLog {
   id: number;
@@ -41,8 +43,8 @@ interface AuditLog {
 }
 
 export function TTAuditHistory() {
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
+  const [fromDate, setFromDate] = useState<Date>(new Date());
+  const [toDate, setToDate] = useState<Date>(new Date());
   const [transactionNo, setTransactionNo] = useState('');
   const [customerFilter, setCustomerFilter] = useState('');
   const [agentFilter, setAgentFilter] = useState('');
@@ -319,11 +321,6 @@ export function TTAuditHistory() {
         printWindow.document.write('</tr>');
       });
       
-      printWindow.document.write('</tbody></table>');
-      printWindow.document.write('<div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #ddd; font-size: 11px; color: #666;">');
-      printWindow.document.write('<p><strong>Note:</strong> This is an immutable audit trail record for compliance purposes. All records are timestamped and cannot be modified.</p>');
-      printWindow.document.write('</div>');
-      printWindow.document.write('</body></html>');
       printWindow.document.close();
       printWindow.focus();
       setTimeout(() => {
@@ -361,36 +358,20 @@ export function TTAuditHistory() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-6 space-y-6 max-w-[1800px] mx-auto">
       {/* Header */}
       <div className="mb-6">
         <div className="flex items-center gap-3 mb-2">
-          <Clock className="h-6 w-6 text-blue-600" />
-          <h1 className="mb-0">TT Audit & History</h1>
+          <h1 className="mb-1 text-2xl font-semibold">TT Audit & History</h1>
         </div>
         <p className="text-muted-foreground">
           Complete audit trail and history log of all transaction activities for compliance and review
         </p>
       </div>
 
-      {/* Immutable Log Notice */}
-      <Card className="border-blue-200 bg-blue-50">
-        <CardContent className="py-4">
-          <div className="flex items-start gap-3">
-            <AlertCircle className="h-5 w-5 text-blue-600 mt-0.5" />
-            <div>
-              <p className="text-sm">
-                <strong>Immutable Audit Trail:</strong> All records displayed are immutable and timestamped for compliance purposes. 
-                These logs provide complete traceability of all transaction operations and cannot be modified or deleted.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
       {/* Filter Card */}
-      <Card>
-        <CardHeader className="pb-4">
+      <Card className="mb-6">
+        <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle className="text-base flex items-center gap-2">
               <Filter className="h-4 w-4" />
@@ -402,24 +383,71 @@ export function TTAuditHistory() {
           <form onSubmit={(e) => e.preventDefault()} className="space-y-4">
             {/* Row 1: Date Range */}
             <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+              {/* Date Picker */}
               <div className="space-y-2">
-                <Label htmlFor="dateFrom">Date From</Label>
-                <Input
-                  id="dateFrom"
-                  type="date"
-                  value={dateFrom}
-                  onChange={(e) => setDateFrom(e.target.value)}
-                />
+              <Label htmlFor="from-date">
+                From Date
+              </Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal"
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {fromDate ? fromDate.toLocaleDateString('en-SG', { 
+                      year: 'numeric', 
+                      month: 'short', 
+                      day: 'numeric' 
+                    }) : <span>Pick a date</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={fromDate}
+                    onSelect={(newDate) => {
+                      if (newDate) {
+                        setFromDate(newDate);
+                      }
+                    }}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
               </div>
-
+              {/* Date Picker */}
               <div className="space-y-2">
-                <Label htmlFor="dateTo">Date To</Label>
-                <Input
-                  id="dateTo"
-                  type="date"
-                  value={dateTo}
-                  onChange={(e) => setDateTo(e.target.value)}
-                />
+              <Label htmlFor="to-date">
+                To Date
+              </Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal"
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {toDate ? toDate.toLocaleDateString('en-SG', { 
+                      year: 'numeric', 
+                      month: 'short', 
+                      day: 'numeric' 
+                    }) : <span>Pick a date</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={toDate}
+                    onSelect={(newDate) => {
+                      if (newDate) {
+                        setToDate(newDate);
+                      }
+                    }}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
               </div>
 
               <div className="space-y-2">
@@ -483,9 +511,10 @@ export function TTAuditHistory() {
                 <Button
                   type="button"
                   variant="outline"
+                  className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
                   onClick={() => {
-                    setDateFrom('');
-                    setDateTo('');
+                    setFromDate(new Date());
+                    setToDate(new Date());
                     setTransactionNo('');
                     setCustomerFilter('');
                     setAgentFilter('');
@@ -493,6 +522,7 @@ export function TTAuditHistory() {
                     setCurrentPage(1);
                   }}
                 >
+                  <Eraser className="h-4 w-4" />
                   Clear Filters
                 </Button>
               </div>
@@ -501,7 +531,7 @@ export function TTAuditHistory() {
                   type="button"
                   variant="outline"
                   onClick={handlePrint}
-                  className="gap-2"
+                  className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
                 >
                   <Printer className="h-4 w-4" />
                   Print
@@ -510,19 +540,19 @@ export function TTAuditHistory() {
                   type="button"
                   variant="outline"
                   onClick={() => handleExport('pdf')}
-                  className="gap-2"
+                  className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
                 >
-                  <FileDown className="h-4 w-4" />
-                  PDF
+                  <FileText className="h-4 w-4" />
+                  Export PDF
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => handleExport('csv')}
-                  className="gap-2"
+                  className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
                 >
                   <Download className="h-4 w-4" />
-                  CSV
+                  Export CSV
                 </Button>
               </div>
             </div>
@@ -534,7 +564,7 @@ export function TTAuditHistory() {
       <Card>
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-base">Audit Records</CardTitle>
+            <CardTitle className="text-lg font-semibold tracking-tight">Audit Records</CardTitle>
             <div className="flex items-center gap-2">
               <Label htmlFor="entries" className="text-sm text-muted-foreground">
                 Show
@@ -557,52 +587,49 @@ export function TTAuditHistory() {
         <CardContent className="p-0">
           {/* Table */}
           <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-12"></TableHead>
-                  <TableHead>Transaction No</TableHead>
-                  <TableHead>Customer Name</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Action Type</TableHead>
-                  <TableHead>Change Details</TableHead>
-                  <TableHead>User</TableHead>
-                  <TableHead>Date/Time</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+             <table className="w-full border-collapse text-sm">
+              <thead className="sticky top-0 bg-table-header z-10">
+                <tr>
+                  <th className="w-12 border-b"></th>
+                  <th className="p-3 border-b text-left">Transaction No</th>
+                  <th className="p-3 border-b text-left">Customer Name</th>
+                  <th className="p-3 border-b text-left">Amount</th>
+                  <th className="p-3 border-b text-left">Action Type</th>
+                  <th className="p-3 border-b text-left">Change Details</th>
+                  <th className="p-3 border-b text-left">User</th>
+                  <th className="p-3 border-b text-left">Date/Time</th>
+                </tr>
+              </thead>
+
+              <tbody>
                 {currentLogs.length > 0 ? (
                   currentLogs.map((log) => (
                     <React.Fragment key={log.id}>
-                      <TableRow 
+                      <tr
                         className="cursor-pointer hover:bg-gray-50"
                         onClick={() => toggleRowExpansion(log.id)}
                       >
-                        <TableCell>
+                        <td className="p-3 border-b">
                           {log.details && log.details.length > 0 && (
                             <button className="p-1 hover:bg-gray-100 rounded">
-                              {expandedRows.has(log.id) ? (
-                                <ChevronDown className="h-4 w-4" />
-                              ) : (
-                                <ChevronRight className="h-4 w-4" />
-                              )}
+                              {expandedRows.has(log.id) ? (<ChevronDown className="h-4 w-4" />) : (<ChevronRight className="h-4 w-4" />)}
                             </button>
                           )}
-                        </TableCell>
-                        <TableCell>
+                        </td>
+                        <td className="p-3 border-b">
                           <div className="flex items-center gap-2">
                             <FileText className="h-4 w-4 text-blue-600" />
                             <span className="font-medium">{log.transactionNo}</span>
                           </div>
-                        </TableCell>
-                        <TableCell>{log.customerName}</TableCell>
-                        <TableCell>
-                          <span className="font-medium">{log.currency} {log.amount}</span>
-                        </TableCell>
-                        <TableCell>
-                          {getActionTypeBadge(log.actionType)}
-                        </TableCell>
-                        <TableCell>
+                        </td>
+                        <td className="p-3 border-b">{log.customerName}</td>
+                        <td className="p-3 border-b">
+                          <span className="font-medium">
+                            {log.currency} {log.amount}
+                          </span>
+                        </td>
+                        <td className="p-3 border-b">{getActionTypeBadge(log.actionType)}</td>
+                        <td className="p-3 border-b">
                           {log.oldValue && log.newValue ? (
                             <div className="flex items-center gap-2 text-sm">
                               <span className="text-red-600 line-through">{log.oldValue}</span>
@@ -612,57 +639,57 @@ export function TTAuditHistory() {
                           ) : (
                             <span className="text-muted-foreground">-</span>
                           )}
-                        </TableCell>
-                        <TableCell>
+                        </td>
+                        <td className="p-3 border-b">
                           <div className="flex items-center gap-2 text-sm">
                             <User className="h-3 w-3 text-gray-400" />
                             {log.user}
                           </div>
-                        </TableCell>
-                        <TableCell>
+                        </td>
+                        <td className="p-3 border-b">
                           <div className="flex items-center gap-2 text-sm text-muted-foreground">
                             <Clock className="h-3 w-3" />
                             {log.dateTime}
                           </div>
-                        </TableCell>
-                      </TableRow>
-                      
+                        </td>
+                      </tr>
+
                       {/* Expanded Row - Detailed Changes */}
                       {expandedRows.has(log.id) && log.details && log.details.length > 0 && (
-                        <TableRow className="bg-blue-50">
-                          <TableCell colSpan={8} className="p-0">
+                        <tr className="bg-blue-50">
+                          <td colSpan={8} className="p-0">
                             <div className="p-4">
                               <div className="mb-2 flex items-center gap-2">
                                 <FileText className="h-4 w-4 text-blue-600" />
                                 <span className="text-sm">Detailed Change History</span>
                               </div>
                               <div className="bg-white rounded border border-blue-200 overflow-hidden">
-                                <Table>
-                                  <TableHeader>
-                                    <TableRow>
-                                      <TableHead className="bg-blue-100">Field</TableHead>
-                                      <TableHead className="bg-blue-100">Old Value</TableHead>
-                                      <TableHead className="bg-blue-100">New Value</TableHead>
-                                    </TableRow>
-                                  </TableHeader>
-                                  <TableBody>
+                                <table className="w-full text-sm border-collapse">
+                                  <thead>
+                                    <tr>
+                                      <th className="p-2 bg-blue-100 text-left">Field</th>
+                                      <th className="p-2 bg-blue-100 text-left">Old Value</th>
+                                      <th className="p-2 bg-blue-100 text-left">New Value</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
                                     {log.details.map((detail, idx) => (
-                                      <TableRow key={idx}>
-                                        <TableCell className="font-medium">{detail.field}</TableCell>
-                                        <TableCell>
+                                      <tr key={idx}>
+                                        <td className="p-2 font-medium border-b">{detail.field}</td>
+                                        <td className="p-2 border-b">
                                           <span className="text-red-600">
                                             {detail.oldValue === '-' ? '-' : detail.oldValue}
                                           </span>
-                                        </TableCell>
-                                        <TableCell>
+                                        </td>
+                                        <td className="p-2 border-b">
                                           <span className="text-green-600 font-medium">
                                             {detail.newValue}
                                           </span>
-                                        </TableCell>
-                                      </TableRow>
+                                        </td>
+                                      </tr>
                                     ))}
-                                  </TableBody>
-                                </Table>
+                                  </tbody>
+                                </table>
                               </div>
                               {log.ipAddress && (
                                 <div className="mt-2 text-xs text-muted-foreground">
@@ -670,20 +697,20 @@ export function TTAuditHistory() {
                                 </div>
                               )}
                             </div>
-                          </TableCell>
-                        </TableRow>
+                          </td>
+                        </tr>
                       )}
                     </React.Fragment>
                   ))
                 ) : (
-                  <TableRow>
-                    <TableCell colSpan={8} className="text-center h-32 text-muted-foreground">
+                  <tr>
+                    <td colSpan={8} className="text-center h-32 text-muted-foreground">
                       No audit logs found
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                  </tr>
                 )}
-              </TableBody>
-            </Table>
+              </tbody>
+            </table>
           </div>
 
           {/* Pagination */}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Download, Users, CheckCircle2, Clock, AlertCircle, X, Check } from 'lucide-react';
+import { Search, Download, Users, CheckCircle2, Clock, AlertCircle, X, Check, CalendarIcon} from 'lucide-react';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -7,6 +7,7 @@ import { Label } from '../ui/label';
 import { Badge } from '../ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { Calendar } from '../ui/calendar';
 import {
   Select,
   SelectContent,
@@ -20,6 +21,7 @@ import {
   PopoverTrigger,
 } from '../ui/popover';
 import { Checkbox } from '../ui/checkbox';
+import { setDate } from 'node_modules/date-fns/setDate';
 
 interface RebateEntry {
   id: string;
@@ -53,6 +55,9 @@ export function RebateReport() {
     recipientTypes: [] as string[],
     currencies: [] as string[]
   });
+
+  const [fromDate, setFromDate] = useState<Date>(new Date());
+  const [toDate, setToDate] = useState<Date>(new Date());
 
   // Mock rebate data
   const [rebateEntries] = useState<RebateEntry[]>([
@@ -490,7 +495,7 @@ export function RebateReport() {
                 <div className="flex gap-3 items-center">
                   <div className="w-40">
                     <Select value={exportFormat} onValueChange={setExportFormat}>
-                      <SelectTrigger className="bg-white">
+                      <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -502,7 +507,7 @@ export function RebateReport() {
                   </div>
                   <Button
                     onClick={exportSummary}
-                    className="bg-green-600 hover:bg-green-700 gap-2"
+                    className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
                   >
                     <Download className="w-4 h-4" />
                     Export Summary
@@ -512,62 +517,64 @@ export function RebateReport() {
             </div>
 
             {/* Summary Table */}
-            <div className="rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-12">
+            <div className="rounded-md border overflow-hidden">
+              <table className="w-full border-collapse text-sm">
+                <thead className="sticky top-0 bg-table-header z-10">
+                  <tr>
+                    <th className="w-12 text-center px-3 py-2">
                       <Checkbox
                         checked={selectedSummary.length === summaryData.length && summaryData.length > 0}
                         onCheckedChange={toggleAllSummary}
                       />
-                    </TableHead>
-                    <TableHead>Recipient ID</TableHead>
-                    <TableHead>Recipient Name</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Currency</TableHead>
-                    <TableHead className="text-right">Transactions</TableHead>
-                    <TableHead className="text-right">Total Rebate</TableHead>
-                    <TableHead className="text-right">Pending</TableHead>
-                    <TableHead className="text-right">Approved</TableHead>
-                    <TableHead className="text-right">Paid</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+                    </th>
+                    <th className="px-3 py-2 text-left">Recipient ID</th>
+                    <th className="px-3 py-2 text-left">Recipient Name</th>
+                    <th className="px-3 py-2 text-left">Type</th>
+                    <th className="px-3 py-2 text-left">Currency</th>
+                    <th className="px-3 py-2 text-right">Transactions</th>
+                    <th className="px-3 py-2 text-right">Total Rebate</th>
+                    <th className="px-3 py-2 text-right">Pending</th>
+                    <th className="px-3 py-2 text-right">Approved</th>
+                    <th className="px-3 py-2 text-right">Paid</th>
+                  </tr>
+                </thead>
+                <tbody>
                   {summaryData.map((summary) => {
                     const key = `${summary.recipientId}-${summary.currency}`;
                     return (
-                      <TableRow key={key}>
-                        <TableCell>
+                      <tr key={key} className="border-b border-gray-200">
+                        <td className="w-12 text-center px-3 py-2">
                           <Checkbox
                             checked={selectedSummary.includes(key)}
                             onCheckedChange={() => toggleSummarySelection(key)}
                           />
-                        </TableCell>
-                        <TableCell>{summary.recipientId}</TableCell>
-                        <TableCell>{summary.recipientName}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline">{summary.recipientType}</Badge>
-                        </TableCell>
-                        <TableCell>{summary.currency}</TableCell>
-                        <TableCell className="text-right">{summary.transactionCount}</TableCell>
-                        <TableCell className="text-right">
+                        </td>
+                        <td className="px-3 py-2 text-left">{summary.recipientId}</td>
+                        <td className="px-3 py-2 text-left">{summary.recipientName}</td>
+                        <td className="px-3 py-2 text-left">
+                          <span className="inline-block px-2 py-1 rounded border text-xs">
+                            {summary.recipientType}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2 text-left">{summary.currency}</td>
+                        <td className="px-3 py-2 text-center">{summary.transactionCount}</td>
+                        <td className="px-3 py-2 text-right">
                           {summary.currency} {summary.totalRebate.toFixed(2)}
-                        </TableCell>
-                        <TableCell className="text-right text-yellow-600">
+                        </td>
+                        <td className="px-3 py-2 text-right text-yellow-600">
                           {summary.pendingAmount.toFixed(2)}
-                        </TableCell>
-                        <TableCell className="text-right text-blue-600">
+                        </td>
+                        <td className="px-3 py-2 text-right text-blue-600">
                           {summary.approvedAmount.toFixed(2)}
-                        </TableCell>
-                        <TableCell className="text-right text-green-600">
+                        </td>
+                        <td className="px-3 py-2 text-right text-green-600">
                           {summary.paidAmount.toFixed(2)}
-                        </TableCell>
-                      </TableRow>
+                        </td>
+                      </tr>
                     );
                   })}
-                </TableBody>
-              </Table>
+                </tbody>
+              </table>
             </div>
           </Card>
         </TabsContent>
@@ -591,121 +598,79 @@ export function RebateReport() {
                 </div>
                 <Button
                   onClick={exportDetailed}
-                  className="bg-green-600 hover:bg-green-700 gap-2"
+                  className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
                 >
                   <Download className="w-4 h-4" />
-                  Export Detailed
+                  Export Entries
                 </Button>
               </div>
 
               <div className="grid grid-cols-5 gap-4">
-                <div>
-                  <Label className="text-sm mb-1 block">Date From</Label>
-                  <Input
-                    type="date"
-                    value={filters.dateFrom}
-                    onChange={(e) => setFilters(prev => ({ ...prev, dateFrom: e.target.value }))}
-                  />
+               {/* Date Picker */}
+                <div className="space-y-2">
+                <Label htmlFor="from-date">
+                  From Date
+                </Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start text-left font-normal"
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {fromDate ? fromDate.toLocaleDateString('en-SG', { 
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric' 
+                      }) : <span>Pick a date</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={fromDate}
+                      onSelect={(newDate) => {
+                        if (newDate) {
+                          setFromDate(newDate);
+                        }
+                      }}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
                 </div>
-                <div>
-                  <Label className="text-sm mb-1 block">Date To</Label>
-                  <Input
-                    type="date"
-                    value={filters.dateTo}
-                    onChange={(e) => setFilters(prev => ({ ...prev, dateTo: e.target.value }))}
-                  />
-                </div>
-                <div>
-                  <Label className="text-sm mb-1 block">Status</Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className="w-full justify-between bg-white h-10"
-                      >
-                        <span className="truncate">
-                          {filters.statuses.length > 0
-                            ? `${filters.statuses.length} selected`
-                            : 'Select statuses'}
-                        </span>
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[200px] p-2">
-                      <div className="space-y-2">
-                        {['Pending', 'Approved', 'Paid'].map((status) => (
-                          <div key={status} className="flex items-center space-x-2">
-                            <Checkbox
-                              id={`status-${status}`}
-                              checked={filters.statuses.includes(status)}
-                              onCheckedChange={() => toggleStatus(status)}
-                            />
-                            <label
-                              htmlFor={`status-${status}`}
-                              className="text-sm cursor-pointer flex-1"
-                            >
-                              {status}
-                            </label>
-                          </div>
-                        ))}
-                        {filters.statuses.length > 0 && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="w-full text-sm"
-                            onClick={clearStatusFilters}
-                          >
-                            Clear
-                          </Button>
-                        )}
-                      </div>
-                    </PopoverContent>
-                  </Popover>
-                </div>
-                <div>
-                  <Label className="text-sm mb-1 block">Type</Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className="w-full justify-between bg-white h-10"
-                      >
-                        <span className="truncate">
-                          {filters.recipientTypes.length > 0
-                            ? `${filters.recipientTypes.length} selected`
-                            : 'Select types'}
-                        </span>
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[200px] p-2">
-                      <div className="space-y-2">
-                        {['Cash', 'Corporate'].map((type) => (
-                          <div key={type} className="flex items-center space-x-2">
-                            <Checkbox
-                              id={`type-${type}`}
-                              checked={filters.recipientTypes.includes(type)}
-                              onCheckedChange={() => toggleRecipientType(type)}
-                            />
-                            <label
-                              htmlFor={`type-${type}`}
-                              className="text-sm cursor-pointer flex-1"
-                            >
-                              {type}
-                            </label>
-                          </div>
-                        ))}
-                        {filters.recipientTypes.length > 0 && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="w-full text-sm"
-                            onClick={clearTypeFilters}
-                          >
-                            Clear
-                          </Button>
-                        )}
-                      </div>
-                    </PopoverContent>
-                  </Popover>
+                {/* Date Picker */}
+                <div className="space-y-2">
+                <Label htmlFor="to-date">
+                  To Date
+                </Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start text-left font-normal"
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {toDate ? toDate.toLocaleDateString('en-SG', { 
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric' 
+                      }) : <span>Pick a date</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={toDate}
+                      onSelect={(newDate) => {
+                        if (newDate) {
+                          setToDate(newDate);
+                        }
+                      }}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
                 </div>
                 <div>
                   <Label className="text-sm mb-1 block">Currency</Label>
@@ -754,81 +719,81 @@ export function RebateReport() {
                   </Popover>
                 </div>
               </div>
-            </div>
 
             {/* Detailed Table */}
-            <div className="rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-12">
+            <div className="rounded-md border overflow-hidden">
+              <table className="w-full border-collapse text-sm">
+                <thead className="sticky top-0 bg-table-header z-10">
+                  <tr>
+                    <th className="w-12 text-center px-3 py-2 text-sm">
                       <Checkbox
                         checked={selectedEntries.length === filteredEntries.length && filteredEntries.length > 0}
                         onCheckedChange={toggleAllEntries}
                       />
-                    </TableHead>
-                    <TableHead>Rebate ID</TableHead>
-                    <TableHead>Transaction ID</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Customer</TableHead>
-                    <TableHead>Recipient</TableHead>
-                    <TableHead>Rebate Type</TableHead>
-                    <TableHead>Share</TableHead>
-                    <TableHead className="text-right">Base Amount</TableHead>
-                    <TableHead className="text-right">Rebate Amount</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Created By</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+                    </th>
+                    <th className="px-3 py-2 text-sm text-left">Rebate ID</th>
+                    <th className="px-3 py-2 text-sm text-left">Transaction ID</th>
+                    <th className="px-3 py-2 text-sm text-left">Date</th>
+                    <th className="px-3 py-2 text-sm text-left">Customer</th>
+                    <th className="px-3 py-2 text-sm text-left">Recipient</th>
+                    <th className="px-3 py-2 text-sm text-left">Rebate Type</th>
+                    <th className="px-3 py-2 text-sm text-left">Share</th>
+                    <th className="px-3 py-2 text-sm text-right">Base Amount</th>
+                    <th className="px-3 py-2 text-sm text-right">Rebate Amount</th>
+                    <th className="px-3 py-2 text-sm text-left">Status</th>
+                    <th className="px-3 py-2 text-sm text-left">Created By</th>
+                  </tr>
+                </thead>
+                <tbody>
                   {filteredEntries.map((entry) => (
-                    <TableRow key={entry.id}>
-                      <TableCell>
+                    <tr key={entry.id} className="border-b border-gray-200">
+                      <td className="w-12 text-center px-3 py-2">
                         <Checkbox
                           checked={selectedEntries.includes(entry.id)}
                           onCheckedChange={() => toggleEntrySelection(entry.id)}
                         />
-                      </TableCell>
-                      <TableCell>
+                      </td>
+                      <td className="px-3 py-2">
                         <Button variant="link" className="h-auto p-0 text-blue-600">
                           {entry.id}
                         </Button>
-                      </TableCell>
-                      <TableCell>
+                      </td>
+                      <td className="px-3 py-2">
                         <Button variant="link" className="h-auto p-0 text-blue-600">
                           {entry.transactionId}
                         </Button>
-                      </TableCell>
-                      <TableCell>{entry.transactionDate}</TableCell>
-                      <TableCell>{entry.customerName}</TableCell>
-                      <TableCell>
+                      </td>
+                      <td className="px-3 py-2">{entry.transactionDate}</td>
+                      <td className="px-3 py-2">{entry.customerName}</td>
+                      <td className="px-3 py-2">
                         <div>
                           <div>{entry.recipientName}</div>
                           <div className="text-xs text-muted-foreground">{entry.recipientId}</div>
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline">
-                          {entry.rebateType === 'point_margin' ? 'Point & Margin' : 'Fixed Amount'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        {entry.rebateType === 'point_margin' && entry.shareType
-                          ? `${entry.shareValue}${entry.shareType === 'percentage' ? '%' : ` ${entry.currency}`}`
+                      </td>
+                      <td className="px-3 py-2">
+                        <span className="inline-block px-2 py-1 rounded border text-xs">
+                          {entry.rebateType === "point_margin" ? "Point & Margin" : "Fixed Amount"}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2">
+                        {entry.rebateType === "point_margin" && entry.shareType
+                          ? `${entry.shareValue}${entry.shareType === "percentage" ? "%" : ` ${entry.currency}`}`
                           : `${entry.shareValue} ${entry.currency}`}
-                      </TableCell>
-                      <TableCell className="text-right">
+                      </td>
+                      <td className="px-3 py-2 text-right">
                         {entry.currency} {entry.baseAmount.toFixed(2)}
-                      </TableCell>
-                      <TableCell className="text-right">
+                      </td>
+                      <td className="px-3 py-2 text-right">
                         {entry.currency} {entry.rebateAmount.toFixed(2)}
-                      </TableCell>
-                      <TableCell>{getStatusBadge(entry.status)}</TableCell>
-                      <TableCell>{entry.createdBy}</TableCell>
-                    </TableRow>
+                      </td>
+                      <td className="px-3 py-2">{getStatusBadge(entry.status)}</td>
+                      <td className="px-3 py-2">{entry.createdBy}</td>
+                    </tr>
                   ))}
-                </TableBody>
-              </Table>
+                </tbody>
+              </table>
+            </div>
             </div>
           </Card>
         </TabsContent>
