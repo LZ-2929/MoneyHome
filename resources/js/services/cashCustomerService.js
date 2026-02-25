@@ -9,6 +9,7 @@ const cashCustomerService = {
     create: (data) => crudClient.create(CASH_CUSTOMER_API, data),
     update: (id, data) => crudClient.update(CASH_CUSTOMER_API, id, data),
     delete: (id) => crudClient.remove(CASH_CUSTOMER_API, id),
+    export: () => apiClient.get(`${CASH_CUSTOMER_API}/export`, {responseType: "blob"})
 };
 
 export default cashCustomerService;

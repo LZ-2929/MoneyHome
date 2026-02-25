@@ -223,9 +223,27 @@ export function CustomerList() {
     }
   };
 
-  const handleExport = (type: 'pdf' | 'csv') => {
-    console.log(`Exporting ${activeTab} customers to ${type.toUpperCase()}...`);
-    alert(`Export ${type.toUpperCase()} functionality would be implemented here`);
+  const handleExport = async (type: 'pdf' | 'csv', tabs: 'cash' | 'corporate') => {
+    // console.log(`Exporting ${activeTab} customers to ${type.toUpperCase()}...`);
+    // alert(`Export ${type.toUpperCase()} functionality would be implemented here`);
+
+    try {
+      const response = await cashCustomerService.export();
+
+      const url = window.URL.createObjectURL(
+        new Blob([response.data])
+      );
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", "cash_customers.xlsx");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+    } catch (error) {
+      console.error(error);
+    }
   };
 
   const handleCashCustomerFormSubmit = async (vals: any) => {
@@ -451,7 +469,7 @@ export function CustomerList() {
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => handleExport('pdf')}
+                      onClick={() => handleExport('pdf', 'cash')}
                       className="gap-2"
                     >
                       <FileDown className="h-4 w-4" />
@@ -460,7 +478,7 @@ export function CustomerList() {
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => handleExport('csv')}
+                      onClick={() => handleExport('csv', 'cash')}
                       className="gap-2"
                     >
                       <Download className="h-4 w-4" />
@@ -686,7 +704,7 @@ export function CustomerList() {
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => handleExport('pdf')}
+                      onClick={() => handleExport('pdf', 'corporate')}
                       className="gap-2"
                     >
                       <FileDown className="h-4 w-4" />
@@ -695,7 +713,7 @@ export function CustomerList() {
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => handleExport('csv')}
+                      onClick={() => handleExport('csv', 'corporate')}
                       className="gap-2"
                     >
                       <Download className="h-4 w-4" />

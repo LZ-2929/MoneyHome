@@ -45,6 +45,9 @@ Route::middleware('auth:api')->group(function () {
 	Route::post('currencyRates/sync-rates', [CurrencyRatesController::class, 'syncCurrencyRates']);
 	Route::apiResource('currencyRates', CurrencyRatesController::class);
 
+	
+	Route::get('cashCustomer/export', [CashCustomerController::class, 'exportExcel']);
 	Route::apiResource('cashCustomer', CashCustomerController::class);
+
 	Route::apiResource('corporateCustomer', CorporateCustomerController::class);
 });
