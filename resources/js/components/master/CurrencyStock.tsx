@@ -1,5 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+
+import Select2 from 'react-select';
+
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../ui/select';
+
 import { 
+  LockKeyholeOpen,
   Plus, 
   Download, 
   Search, 
@@ -8,195 +20,407 @@ import {
   Package,
   X as XIcon,
   FileText,
-  ArrowLeft
+  ArrowLeft,
+  Calendar as CalendarIcon,
+  Info,
 } from 'lucide-react';
+import { Calendar } from '../ui/calendar';
+
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../ui/select';
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from '../ui/tooltip';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '../ui/popover';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '../ui/alert-dialog';
 import { toast } from 'sonner';
 
-interface StockEntry {
-  id: string;
-  lotId: string;
-  source: string;
-  currency: string;
-  buyAmount: number;
-  buyRate: number;
-  date: string;
-  remainingBalance: number;
-  status: 'Open' | 'Closed' | 'Pending';
-  createdAt: string;
-}
+import { apiService } from '@/services/api';
+import stockService from '@/services/stockService';
 
-const mockSources = ['ONEXC', 'MIDPOINT', 'LOCAL BANK', 'AGENT A', 'AGENT B', 'DBS', 'UOB', 'OCBC'];
-const mockCurrencies = ['IDR', 'USD', 'EUR', 'GBP', 'JPY', 'AUD', 'MYR', 'THB', 'PHP', 'INR', 'CNY', 'VND'];
+import { formatDateFull, formatDateShort } from '../../utils/dateUtils';
+import { formatNumber } from '../../utils/numberUtils';
+import { handleApiResponse } from '../../utils/apiResponse';
 
-// Generate Lot ID: Currency-Source-Date-Sequence@Rate
-const generateLotId = (currency: string, source: string, date: string, sequence: number, rate: number): string => {
+
+import { useGlobal } from '@/hooks/useGlobal';
+import { getPermissionByModule } from '@/lib/utils'
+import { PermissionView } from '@/components/PermissionView'
+
+type StatusCode = 0 | 1 | 2;
+const STATUS_LABEL: Record<StatusCode, 'Pending' | 'Open' | 'Closed'> = {
+  0: 'Pending',
+  1: 'Open',
+  2: 'Closed',
+};
+const STATUS_BADGE_CLASS: Record<'Pending' | 'Open' | 'Closed', string> = {
+  Open: 'bg-green-100 text-green-700 border border-green-200 px-2 py-1 rounded text-xs',
+  Pending: 'bg-yellow-100 text-yellow-700 border border-yellow-200 px-2 py-1 rounded text-xs',
+  Closed: 'bg-gray-100 text-gray-700 border border-gray-200 px-2 py-1 rounded text-xs',
+};
+
+type StatusFilter = 'all' | StatusCode;
+
+type StockEntry = {
+  id: number;
+  stock_code: string;
+  agent_id: number;
+  sell_curr: number;
+  buy_curr: number;
+  buy_amount: string;
+  buy_rate: string;
+  balance: string;
+  status: number;
+  created_at: string;
+  buy_currency_code?: string;
+};
+
+
+const mockAgentOptions = [
+  { value : '1', label : 'ONEXC'}, 
+  { value : '2', label : 'MIDPOINT'} , 
+  { value : '3', label : 'LOCAL BANK'}, 
+  { value : '4', label : 'AGENT A'} , 
+  { value : '5', label: 'AGENT B'},
+  { value : '6', label : 'DBS'}, 
+  { value : '7', label : 'UOB'}, 
+  { value : '8', label : 'OCBC'},
+
+];
+
+const MyComponent = () => (
+  <Select options={mockAgentOptions} />
+)
+
+
+type CurrencyOption = {
+  id: number;
+  name: string; // from your CurrencyListingResource: name = code
+};
+
+type SellCurrencyOption = {
+  id: number;
+  name: string; // from your CurrencyListingResource: name = code
+};
+
+type FilterCurrencyOption = {
+  id: number;
+  name: string; // from your CurrencyListingResource: name = code
+};
+
+type FormData = {
+	date: string; // yyyy-mm-dd
+	agentId: string;
+	sellCurrency: string;
+	buyCurrency: string;
+	buyAmount: string;
+	buyRate: string;
+	status: StatusCode;
+};
+
+// Generate Lot ID: Currency-agentId-Date-Sequence@Rate
+const generateLotId = (buyCurrency: string, agentId: string, date: string, sequence: number, rate: number): string => {
   const dateFormatted = date.replace(/-/g, '');
   const sequenceStr = String(sequence).padStart(2, '0');
   const rateFormatted = Math.round(rate * 1000);
-  return `${currency}-${source}-${dateFormatted}-${sequenceStr}@${rateFormatted}`;
+  return `${buyCurrency}-${agentId}-${dateFormatted}-${sequenceStr}@${rateFormatted}`;
 };
 
 export function CurrencyStock() {
+  // PAGING NEEDS //
+  const [stockEntries, setStockEntries] = useState<StockEntry[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(50);
+
+  const [totalRecords, setTotalRecords] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  // END PAGING NEEDS //
+
+  const [isAGSearchable, setAGIsSearchable] = useState(true);
+  const [isAGLoading, setAGIsLoading] = useState(false);
+  const [isAGClearable, setAGIsClearable] = useState(false);
+
+  const [isCCSearchable, setCCIsSearchable] = useState(true);
+  const [isCCClearable, setCCIsClearable] = useState(false);
+
+  const [isSellCCSearchable, setSellCCIsSearchable] = useState(true);
+  const [isSellCCClearable, setSellCCIsClearable] = useState(false);
+
+  const [isFilterAGSearchable, setFilterAGIsSearchable] = useState(true);
+  const [isFilterAGLoading, setFilterAGIsLoading] = useState(false);
+  const [isFilterAGClearable, setFilterAGIsClearable] = useState(false);
+
+  const [isFilterCCSearchable, setFilterCCIsSearchable] = useState(true);
+  const [isFilterCCClearable, setFilterCCIsClearable] = useState(false);
+
+  const [sellCurrencies, setSellCurrencies] = useState<SellCurrencyOption[]>([]);
+  const [loadingSellCurrencies, setLoadingSellCurrencies] = useState<boolean>(false);
+
+  const [currencies, setCurrencies] = useState<CurrencyOption[]>([]);
+  const [loadingCurrencies, setLoadingCurrencies] = useState<boolean>(false);
+
+  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const [isCalendarOpen, setCalendarOpen] = useState(false);
+  
+  const { state } = useGlobal();
+  const stockPermissions = getPermissionByModule(state?.user?.permissions, 'currency_stock');
+
   const [activeView, setActiveView] = useState<'listing' | 'entry'>('listing');
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterStatus, setFilterStatus] = useState<'all' | 'Open' | 'Closed' | 'Pending'>('all');
+  const [filterStatus, setFilterStatus] = useState<StatusFilter>('all');
   const [filterCurrency, setFilterCurrency] = useState<string>('all');
-  const [selectedEntries, setSelectedEntries] = useState<string[]>([]);
+  const [filterAgent, setFilterAgent] = useState<string>('all');
+  const [filterCurrencies, setFilterCurrencies] = useState<FilterCurrencyOption[]>([]);
 
-  // Form state
-  const [formData, setFormData] = useState({
-    source: '',
-    currency: '',
+  const [openDialog, setOpenDialog] = useState(false);
+  const [selectedStock, setSelectedStock] = useState<StockEntry | null>(null);
+  const [dialogStatus, setDialogStatus] = useState<StatusCode>(1);
+
+  const [openAlert, setOpenAlert] = useState(false);
+  const [alertMessage, setAlertMessage] = useState('');  
+
+  const currencyOptions = currencies.map((c) => ({
+    value: c.id,
+    label: c.name,
+  }));
+
+  const sellCurrencyOptions = sellCurrencies.map((c) => ({
+    value: c.id,
+    label: c.name,
+  }));
+
+  const filterCurrencyOptions = [
+    { value: 'all', label: 'All Currencies' },
+    ...filterCurrencies.map((c) => ({ value: c.id, label: c.name })),
+  ];
+
+  
+  //FOR FIRST LOAD OF DATA
+  useEffect(() => {
+    fetchCurrencyListing();
+
+    setFilterAGIsClearable(true);
+    setFilterCCIsClearable(true);
+
+  }, []);
+
+  useEffect(() => {
+    if (activeView !== 'listing') return;
+    fetchStock();
+  }, [
+    activeView,
+    currentPage,
+    itemsPerPage,
+    searchTerm,
+    filterStatus,
+    filterCurrency,
+    filterAgent
+  ]);
+
+
+  const currencyMap = React.useMemo(() => {
+    const m = new Map<number, string>();
+    currencies.forEach((c) => m.set(c.id, c.name));
+    return m;
+  }, [currencies]);  
+
+  const fetchCurrencyListing = async () => {
+    try {
+      setLoadingCurrencies(true);
+      setLoadingSellCurrencies(true);
+
+      // setLoadingFilterCurrencies(true);
+      const res = await apiService.get('/currency-listing-all');
+      const list = Array.isArray(res.data) ? res.data : (res.data?.data ?? []);
+
+      setCurrencies(list);
+      setFilterCurrencies(list);
+      setSellCurrencies(list);
+
+    } catch (error) {
+      console.error('Error fetching currency listing:', error);
+      setCurrencies([]);
+      setSellCurrencies([]);
+    } finally {
+      setLoadingCurrencies(false);
+      setLoadingSellCurrencies(false);
+    }
+  };  
+
+  const initialFormData = {
+    agentId: '',
+    sellCurrency: '',
+    buyCurrency: '',
     buyAmount: '',
     buyRate: '',
     date: new Date().toISOString().split('T')[0],
-    status: 'Open' as 'Open' | 'Closed' | 'Pending',
-  });
-
-  const [stockEntries, setStockEntries] = useState<StockEntry[]>([
-    {
-      id: '1',
-      lotId: 'IDR-ONEXC-20260118-01@13050',
-      source: 'ONEXC',
-      currency: 'IDR',
-      buyAmount: 100000000,
-      buyRate: 0.00007692,
-      date: '2026-01-18',
-      remainingBalance: 100000000,
-      status: 'Open',
-      createdAt: '2026-01-18 10:30:00'
-    },
-    {
-      id: '2',
-      lotId: 'USD-DBS-20260115-01@13500',
-      source: 'DBS',
-      currency: 'USD',
-      buyAmount: 50000,
-      buyRate: 1.35,
-      date: '2026-01-15',
-      remainingBalance: 32500,
-      status: 'Open',
-      createdAt: '2026-01-15 14:20:00'
-    },
-    {
-      id: '3',
-      lotId: 'MYR-MIDPOINT-20260110-01@3200',
-      source: 'MIDPOINT',
-      currency: 'MYR',
-      buyAmount: 200000,
-      buyRate: 0.32,
-      date: '2026-01-10',
-      remainingBalance: 0,
-      status: 'Closed',
-      createdAt: '2026-01-10 09:15:00'
-    },
-    {
-      id: '4',
-      lotId: 'PHP-AGENT A-20260112-01@2350',
-      source: 'AGENT A',
-      currency: 'PHP',
-      buyAmount: 500000,
-      buyRate: 0.0235,
-      date: '2026-01-12',
-      remainingBalance: 250000,
-      status: 'Pending',
-      createdAt: '2026-01-12 11:45:00'
-    },
-  ]);
-
-  // Calculate statistics
-  const totalStockValue = stockEntries
-    .filter(e => e.status === 'Open')
-    .reduce((sum, entry) => sum + (entry.remainingBalance * entry.buyRate), 0);
-  
-  const openLotsCount = stockEntries.filter(e => e.status === 'Open').length;
-  const pendingLotsCount = stockEntries.filter(e => e.status === 'Pending').length;
-  const totalCurrencies = new Set(stockEntries.map(e => e.currency)).size;
-
-  // Handle form input changes
-  const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+    status: 0,
   };
 
+  const resetEntryForm = () => {
+    setFormData(initialFormData);
+  };
+
+  const handleDateChange = (newDate: Date | undefined) => {
+    if (!newDate) return;
+
+    setSelectedDate(newDate); 
+    setCalendarOpen(false);
+
+    const formatted = newDate.toISOString().split('T')[0];
+
+    setFormData(prev => ({
+      ...prev,
+      date: formatted
+    }));
+  };
+
+
+  // Form state
+  const [formData, setFormData] = useState<FormData>({
+    date: new Date().toISOString().split('T')[0],
+    agentId: '',
+    sellCurrency: '',
+    buyCurrency: '',
+    buyAmount: '',
+    buyRate: '',
+    status: 1 as 0 | 1 | 2, // 0 = Pending, 1 = Open, 2 = Closed
+  });
+
+
+  const fetchStock = async () => {
+    setIsLoading(true);
+    try {
+
+      const res = await apiService.get('/stocks', {
+        params: {
+          page: currentPage,          
+          itemsPerPage,
+          search: searchTerm.trim(),
+          status: filterStatus === 'all' ? '' : filterStatus,
+          currency: filterCurrency === 'all' ? '' : filterCurrency,
+          agent: filterAgent === 'all' ? '' : filterAgent,
+        },
+      });
+
+      const data = res.data?.stock?.data ?? [];
+      const total = res.data?.stock?.total ?? 0;
+      const lastPage = res.data?.stock?.last_page ?? 1;
+
+      setStockEntries(data);
+      setTotalRecords(total);
+      setTotalPages(lastPage);
+                    
+    } catch (error) {
+      console.error(error);
+      toast.error('Failed to load stock listing');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+
+  const totalStockValue = stockEntries
+    .filter(e => e.status === 1)
+    .reduce((sum, entry) => sum + (entry.balance * entry.buy_rate), 0);
+  
+  const openLotsCount = stockEntries.filter(e => e.status === 1).length;
+  const pendingLotsCount = stockEntries.filter(e => e.status === 0).length;
+  const totalCurrencies = new Set(stockEntries.map(e => e.buy_curr)).size;
+
+  const handleInputChange = <K extends keyof FormData>(field: K, value: FormData[K] | string) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: (field === 'status'
+        ? (Number(value) as StatusCode)
+        : (value as FormData[K])),
+    }));
+  };
+
+  //These part to show correct Currency Code after Caulcation in New Entry
+  const sellCurrencyCode = React.useMemo(() => {
+    const id = Number(formData.sellCurrency);
+    return currencyMap.get(id) ?? '';
+  }, [currencyMap, formData.sellCurrency]);
+
+  const buyCurrencyCode = React.useMemo(() => {
+    const id = Number(formData.buyCurrency);
+    return currencyMap.get(id) ?? '';
+  }, [currencyMap, formData.buyCurrency]);
+
+
   // Validate and save new entry
-  const handleSaveEntry = () => {
+  const handleSaveEntry = async () => {
     // Validation
-    if (!formData.source || !formData.currency || !formData.buyAmount || !formData.buyRate || !formData.date) {
+    if (!formData.agentId || !formData.sellCurrency || !formData.buyCurrency || !formData.buyAmount || !formData.buyRate || !formData.date) {
       toast.error('Please fill in all required fields');
       return;
     }
 
-    const buyAmountNum = parseFloat(formData.buyAmount);
-    const buyRateNum = parseFloat(formData.buyRate);
+    const buyAmount = parseFloat(formData.buyAmount);
+    const buyRate = parseFloat(formData.buyRate);
 
-    if (isNaN(buyAmountNum) || buyAmountNum <= 0) {
+    if (isNaN(buyAmount) || buyAmount <= 0) {
       toast.error('Please enter a valid buy amount');
       return;
     }
 
-    if (isNaN(buyRateNum) || buyRateNum <= 0) {
+    if (isNaN(buyRate) || buyRate <= 0) {
       toast.error('Please enter a valid buy rate');
       return;
     }
 
-    // Generate sequence number (count existing entries with same currency/source/date)
-    const sameEntries = stockEntries.filter(
-      e => e.currency === formData.currency && e.source === formData.source && e.date === formData.date
-    );
-    const sequence = sameEntries.length + 1;
+    const sellAmount = Math.round((buyAmount / buyRate) * 100) / 100;
 
-    // Generate Lot ID
-    const lotId = generateLotId(formData.currency, formData.source, formData.date, sequence, buyRateNum);
+    const payload = {
+      agent_id: Number(formData.agentId),
+      sell_currency_id: Number(formData.sellCurrency), 
+      sell_amount: sellAmount,
+      sell_rate: 1,
+      buy_currency_id: Number(formData.buyCurrency),     
+      buy_amount: buyAmount,
+      buy_rate: buyRate,
+      date: formData.date, // already yyyy-mm-dd
+      status: Number(formData.status), 
+    };    
 
-    // Create new entry
-    const newEntry: StockEntry = {
-      id: String(Date.now()),
-      lotId,
-      source: formData.source,
-      currency: formData.currency,
-      buyAmount: buyAmountNum,
-      buyRate: buyRateNum,
-      date: formData.date,
-      remainingBalance: buyAmountNum, // Initially equals buy amount
-      status: formData.status,
-      createdAt: new Date().toISOString(),
-    };
+    try {
+      //console.log(payload);
+      const res = await stockService.create(payload);
+      
+      toast.success("Stock entry created successfully!");
+      setActiveView('listing');
 
-    setStockEntries(prev => [newEntry, ...prev]);
-    toast.success('Stock entry created successfully');
-
-    // Reset form
-    setFormData({
-      source: '',
-      currency: '',
-      buyAmount: '',
-      buyRate: '',
-      date: new Date().toISOString().split('T')[0],
-      status: 'Open',
-    });
-    setActiveView('listing');
+    } catch (err: any) {
+      const msg = err?.response?.data?.message ?? 'Failed to create stock entry';
+      toast.error(msg);
+      console.error(err);
+    }
   };
 
   // Handle export to supplier
   const handleExportToSupplier = (entry: StockEntry) => {
-    toast.success(`Exporting Lot ${entry.lotId} to supplier...`);
+    toast.success(`Exporting Lot ${entry.stock_code} to supplier...`);
     // Mock API call
     console.log('Export API call:', entry);
   };
@@ -209,22 +433,73 @@ export function CurrencyStock() {
     }
   };
 
-  // Filter entries
-  let filteredEntries = stockEntries.filter(entry => {
-    const matchesSearch = 
-      entry.lotId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      entry.source.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      entry.currency.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesStatus = filterStatus === 'all' || entry.status === filterStatus;
-    const matchesCurrency = filterCurrency === 'all' || entry.currency === filterCurrency;
 
-    return matchesSearch && matchesStatus && matchesCurrency;
-  });
 
-  // Format number with commas
-  const formatNumber = (num: number) => {
-    return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  //PAGINATION HERE
+  const startIndex = (currentPage - 1) * itemsPerPage;
+
+  const handlePageChange = (page: number) => {
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page);
+    }
+  };
+
+  const handleItemsPerPageChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
+    setItemsPerPage(Number(event.target.value));
+    setCurrentPage(1);
+  };
+
+  const getVisiblePages = () => {
+    const range = 2; // adjust to 2 or 3 based on your UI
+    const start = Math.max(currentPage - range, 1);
+    const end = Math.min(currentPage + range, totalPages);
+
+    let pages: Array<number | '...'> = [];
+    for (let i = start; i <= end; i++) pages.push(i);
+
+    if (start > 1) pages = [1, '...', ...pages];
+    if (end < totalPages) pages = [...pages, '...', totalPages];
+
+    return pages;
+  };  
+
+  const openStatusDialog = (entry: StockEntry) => {
+    setSelectedStock(entry);
+    setDialogStatus((entry.status as StatusCode) ?? 0);
+    setOpenDialog(true);
+  };
+
+  const confirmUpdateStockStatus = async () => {
+    if (!selectedStock) return;
+
+    try {
+      const res = await apiService.patch(`/stocks/${selectedStock.id}`,{status: dialogStatus,});
+      const message = res?.data?.message ?? 'Stock status updated successfully';
+
+      const result = handleApiResponse(res);
+      if (result.success) {
+        setOpenDialog(false);
+      }
+      // /toast.success(message);
+
+      setOpenDialog(false);
+      setSelectedStock(null);
+
+      // refresh table
+      fetchStock();
+
+    } catch (err: any) {
+
+      handleApiResponse(err, {
+        onError: (message) => {
+          setAlertMessage(message);
+          setOpenAlert(true);
+        }
+      });
+            
+    } finally {
+      // setIsLoading(false);
+    }
   };
 
   // Entry Form View
@@ -247,215 +522,319 @@ export function CurrencyStock() {
         </div>
 
         {/* Entry Form */}
-        <Card className="p-6">
-          <div className="space-y-6">
-            {/* Section 1: Purchase Details */}
-            <div>
-              <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                <Package className="w-5 h-5" />
-                Purchase Details
-              </h2>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {/* Source */}
-                <div>
-                  <Label htmlFor="source">
-                    Source <span className="text-red-500">*</span>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span className="ml-1 text-xs text-muted-foreground cursor-help">(i)</span>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Select the supplier or exchange source</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </Label>
-                  <Select value={formData.source} onValueChange={(val) => handleInputChange('source', val)}>
-                    <SelectTrigger id="source" className="mt-2">
-                      <SelectValue placeholder="Select Source" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {mockSources.map(source => (
-                        <SelectItem key={source} value={source}>{source}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+        <Card className="p-6 max-w-[500px]" style={{width: '100%', maxWidth: '550px'}}>
+          <div>
+            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+              <Package className="w-5 h-5" />
+              Purchase Details
+            </h2>
+          </div> 
+                    
+          <div className="xoverflow-x-auto">
+            <table className="min-w-[800px] w-full text-sm">
+              <tbody>
+                <tr>
+                  <td>
+                    <Label htmlFor="date" style={{fontSize: "14px!important"}}>
+                      Purchase Date <span className="text-red-500">*</span>
+                    </Label>
+                  </td>
 
-                {/* Currency */}
-                <div>
-                  <Label htmlFor="currency">
-                    Currency <span className="text-red-500">*</span>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span className="ml-1 text-xs text-muted-foreground cursor-help">(i)</span>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Select the currency being purchased</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </Label>
-                  <Select value={formData.currency} onValueChange={(val) => handleInputChange('currency', val)}>
-                    <SelectTrigger id="currency" className="mt-2">
-                      <SelectValue placeholder="Select Currency" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {mockCurrencies.map(curr => (
-                        <SelectItem key={curr} value={curr}>{curr}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                  <td>
+                    <Popover open={isCalendarOpen} onOpenChange={setCalendarOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className="mt-2 w-full h-9 justify-start text-left font-normal px-3 py-0 text-[12px]"
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {selectedDate ? selectedDate.toLocaleDateString('en-SG', { 
+                            year: 'numeric', 
+                            month: 'short', 
+                            day: 'numeric' 
+                          }) : <span>Pick a date</span>}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={selectedDate}
+                          onSelect={handleDateChange}
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>                  
+                  </td>
+                </tr>
 
-                {/* Date */}
-                <div>
-                  <Label htmlFor="date">
-                    Purchase Date <span className="text-red-500">*</span>
-                  </Label>
-                  <Input 
-                    id="date"
-                    type="date"
-                    value={formData.date}
-                    onChange={(e) => handleInputChange('date', e.target.value)}
-                    className="mt-2"
-                  />
-                </div>
+                <tr>
+                  <td style={{ width: '150px'}}>
+                    <Label htmlFor="agentId" style={{fontSize: "14px!important"}}>
+                      Source <span className="text-red-500">*</span>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger>
+                            <Info className="w-4 h-4" />
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Select the supplier or exchange source</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                                          
+                    </Label>                   
+                  </td>
 
-                {/* Buy Amount */}
-                <div>
-                  <Label htmlFor="buyAmount">
-                    Buy Amount <span className="text-red-500">*</span>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span className="ml-1 text-xs text-muted-foreground cursor-help">(i)</span>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Enter the total amount of foreign currency purchased</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </Label>
-                  <Input 
-                    id="buyAmount"
-                    type="number"
-                    placeholder="e.g., 100000000"
-                    value={formData.buyAmount}
-                    onChange={(e) => handleInputChange('buyAmount', e.target.value)}
-                    className="mt-2"
-                    min="0"
-                    step="0.01"
-                  />
-                </div>
+                  <td>
+                    <Select2
+                      className="mt-2 w-full"
+                      classNamePrefix="select"
+                      isLoading={isAGLoading}
+                      isClearable={isAGClearable}
+                      isSearchable={isAGSearchable}
+                      name="agentId"
+                      options={mockAgentOptions}
+                      placeholder="Select Source"
+                      onChange={(selected) =>
+                        handleInputChange('agentId', selected ? selected.value : '')
+                      }                    
+                    />
+                  </td>
 
-                {/* Buy Rate */}
-                <div>
-                  <Label htmlFor="buyRate">
-                    Buy Rate (SGD) <span className="text-red-500">*</span>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span className="ml-1 text-xs text-muted-foreground cursor-help">(i)</span>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Enter the exchange rate at which the currency was purchased</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </Label>
-                  <Input 
-                    id="buyRate"
-                    type="number"
-                    placeholder="e.g., 0.00007692"
-                    value={formData.buyRate}
-                    onChange={(e) => handleInputChange('buyRate', e.target.value)}
-                    className="mt-2"
-                    min="0"
-                    step="0.00000001"
-                  />
-                </div>
+                  <td>
 
-                {/* Status */}
-                <div>
-                  <Label htmlFor="status">
-                    Status <span className="text-red-500">*</span>
-                  </Label>
-                  <Select value={formData.status} onValueChange={(val) => handleInputChange('status', val)}>
-                    <SelectTrigger id="status" className="mt-2">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Open">Open</SelectItem>
-                      <SelectItem value="Pending">Pending</SelectItem>
-                      <SelectItem value="Closed">Closed</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </div>
+                  </td>
+                </tr>
 
-            {/* Calculated Fields Display */}
-            {formData.buyAmount && formData.buyRate && (
-              <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                <h3 className="text-sm text-muted-foreground mb-3">Calculated Values</h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <p className="text-xs text-muted-foreground">Remaining Balance (Initial)</p>
-                    <p className="text-lg font-medium text-foreground">
-                      {formatNumber(parseFloat(formData.buyAmount || '0'))} {formData.currency}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Total Cost (SGD)</p>
-                    <p className="text-lg font-medium text-foreground">
-                      SGD {formatNumber(parseFloat(formData.buyAmount || '0') * parseFloat(formData.buyRate || '0'))}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Lot ID (Preview)</p>
-                    <p className="text-sm font-mono text-blue-600">
-                      {formData.currency && formData.source && formData.date && formData.buyRate
-                        ? generateLotId(formData.currency, formData.source, formData.date, 1, parseFloat(formData.buyRate))
-                        : 'Will be generated'}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
+                <tr>
+                  <td>
+                    <Label htmlFor="sellCurrency" style={{fontSize: "14px!important"}}>
+                      Sell Currency <span className="text-red-500">*</span>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger>
+                            <Info className="w-4 h-4" />
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Select the currency used to purchased</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>                    
+                    </Label>
+                  </td>
 
-            {/* Action Buttons */}
-            <div className="flex gap-3 justify-end pt-4 border-t">
-              <Button 
-                className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
-                variant="outline"
-                onClick={() => {
-                  setFormData({
-                    source: '',
-                    currency: '',
-                    buyAmount: '',
-                    buyRate: '',
-                    date: new Date().toISOString().split('T')[0],
-                    status: 'Open',
-                  });
-                }}
-              >
-                <XIcon className="w-4 h-4 mr-2" />
-                Clear
-              </Button>
-              <Button 
-                className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
-                onClick={handleSaveEntry}
-              >
-                <Save className="w-4 h-4 mr-2" />
-                Save Entry
-              </Button>
-            </div>
+                  <td>
+                    <Select2
+                      className="mt-2 w-full"
+                      classNamePrefix="select"
+                      isLoading={loadingSellCurrencies}
+                      isClearable={isSellCCClearable}
+                      isSearchable={isSellCCSearchable}
+                      options={sellCurrencyOptions}
+                      value={
+                        sellCurrencyOptions.find(
+                          (opt) => opt.value === Number(formData.sellCurrency)
+                        ) || null
+                      }
+                      onChange={(selected) =>
+                        handleInputChange('sellCurrency', selected ? String(selected.value) : '')
+                      }
+                      placeholder="Select Selling Currency"
+                    />                  
+                  </td>
+                </tr>
+
+                <tr>
+                  <td>
+                    <Label htmlFor="currency_buy" style={{fontSize: "14px!important"}}>
+                      Buy Currency <span className="text-red-500">*</span>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger>
+                            <Info className="w-4 h-4" />
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Select the currency being purchased</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>                    
+                    </Label>                  
+                  </td>
+
+                  <td>
+                    <Select2
+                      className="mt-2 w-full"
+                      classNamePrefix="select"
+                      isLoading={loadingCurrencies}
+                      isClearable={isCCClearable}
+                      isSearchable={isCCSearchable}
+                      options={currencyOptions}
+                      value={
+                        currencyOptions.find(
+                          (opt) => opt.value === Number(formData.buyCurrency)
+                        ) || null
+                      }
+                      onChange={(selected) =>
+                        handleInputChange('buyCurrency', selected ? String(selected.value) : '')
+                      }
+                      placeholder="Select Buying Currency"
+                    />   
+                  </td>
+                </tr>
+
+                <tr>
+                  <td>
+                    <Label htmlFor="buyAmount" style={{fontSize: "14px!important"}}>
+                      Buy Amount <span className="text-red-500">*</span>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger>
+                            <Info className="w-4 h-4" />
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Enter the total amount of foreign currency purchased</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider> 
+                    </Label>
+
+                  </td>
+
+                  <td>
+                    <Input 
+                      id="buyAmount"
+                      type="number"
+                      placeholder="e.g., 100000000"
+                      value={formData.buyAmount}
+                      onChange={(e) => handleInputChange('buyAmount', e.target.value)}
+                      className="mt-2"
+                      min="0"
+                      step="0.01"
+                    />
+                  </td>
+                </tr>
+
+                <tr>
+                  <td>
+                    <Label htmlFor="buyRate" style={{fontSize: "14px!important"}}>
+                      Buy Rate (SGD) <span className="text-red-500">*</span>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger>
+                            <Info className="w-4 h-4" />
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Enter the exchange rate at which the currency was purchased</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>                     
+                    </Label>
+                  </td>
+
+                  <td>
+                    <Input 
+                      id="buyRate"
+                      type="number"
+                      placeholder="e.g., 0.00007692"
+                      value={formData.buyRate}
+                      onChange={(e) => handleInputChange('buyRate', e.target.value)}
+                      className="mt-2"
+                      min="0"
+                      step="0.00000001"
+                    />                  
+                  </td>
+
+                </tr>
+
+                <tr>
+                  <td>
+                    <Label htmlFor="status" style={{fontSize: "14px!important"}}>
+                      Status <span className="text-red-500">*</span>
+                    </Label>
+                  </td>
+                  <td>
+                    <Select value={String(formData.status)} onValueChange={(val) => handleInputChange('status', val)}>
+                      <SelectTrigger id="status" className="mt-2">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="0">Pending</SelectItem>
+                        <SelectItem value="1">Open</SelectItem>
+                        {/* <SelectItem value="2">Closed</SelectItem> */}
+                      </SelectContent>
+                    </Select>                 
+                  </td>
+                </tr>
+
+                <tr>
+                  <td colSpan={2}>
+                    {/* Calculated Fields Display */}
+                    {formData.buyAmount && formData.buyRate && (
+                      <div className="mt-2 bg-gray-50 p-4 rounded-lg border border-gray-200">
+                        <h3 className="text-sm text-muted-foreground mb-3">Calculated Values</h3>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          <div>
+                            <p className="text-xs text-muted-foreground">Selling</p>
+                            <p className="text-lg font-medium text-foreground">
+                              {sellCurrencyCode} {formatNumber(parseFloat(formData.buyAmount || '0') / parseFloat(formData.buyRate || '0'), 2)}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-muted-foreground">Buying (Stock)</p>
+                            <p className="text-lg font-medium text-foreground">
+                              {buyCurrencyCode} {formatNumber(parseFloat(formData.buyAmount || '0'), 2)}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-muted-foreground">Lot ID (Preview)</p>
+                            <p className="text-sm font-mono text-blue-600">
+                              Auto generated
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+
+                <tr>
+                  <td colSpan={2}>
+                    {/* Action Buttons */}
+                    <div className="flex gap-3 justify-end pt-4 ">
+                      <Button 
+                        className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
+                        variant="outline"
+                        onClick={() => {
+                          setFormData({
+                            agentId: '',
+                            sellCurrency: '',
+                            buyCurrency: '',
+                            buyAmount: '',
+                            buyRate: '',
+                            date: new Date().toISOString().split('T')[0],
+                            status: 1,
+                          });
+                        }}
+                      >
+                        <XIcon className="w-4 h-4 mr-2" />
+                        Clear
+                      </Button>
+                      <Button 
+                        className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
+                        onClick={handleSaveEntry}
+                      >
+                        <Save className="w-4 h-4 mr-2" />
+                        Save Entry
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </Card>
+
+
       </div>
     );
   }
@@ -470,13 +849,29 @@ export function CurrencyStock() {
             <h1 className="mb-1 text-2xl font-semibold">Currency Stock</h1>
             <p className="text-muted-foreground">Manage manual currency stock purchases and inventory</p>
           </div>
+
+
+          <div>
+          <Button
+            variant="secondary"
+            className="mr-2 shadow-lg hover:shadow-md transition-all duration-200">
+            <Download className="w-4 h-4 mr-2" />
+            Export Excel
+          </Button>
+
+          <PermissionView permission="create" permissions={stockPermissions}>
           <Button 
-            onClick={() => setActiveView('entry')}
-            className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
+            onClick={() => {
+              resetEntryForm();
+              setActiveView('entry');
+            }}
+            className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white shadow-lg hover:text-white hover:shadow-md transition-all duration-200"
           >
             <Plus className="w-4 h-4" />
             New Purchase Entry
           </Button>
+          </PermissionView>
+          </div>
         </div>
       </div>
 
@@ -513,50 +908,81 @@ export function CurrencyStock() {
             </div>
           </div>
 
+          {/* Agent Filter */}
+          <div>
+            <Label htmlFor="currency-filter">Source</Label>
+            <Select2
+              className="mt-2 w-full"
+              classNamePrefix="select"
+              isLoading={isFilterAGLoading}
+              isClearable={isFilterAGClearable}
+              isSearchable={isFilterAGSearchable}
+              name="filterAgent"
+              options={[{ value: 'all', label: 'All Sources' }, ...mockAgentOptions]}
+              value={
+                ([{ value: 'all', label: 'All Sources' }, ...mockAgentOptions]).find(
+                  (opt) => String(opt.value) === String(filterAgent)
+                ) || null
+              }              
+              onChange={(selected) => {
+                const value = selected ? String(selected.value) : 'all';
+                setFilterAgent(value);
+                setCurrentPage(1);
+              }}
+              placeholder="Select Source"                
+            />
+          </div>
+
           {/* Currency Filter */}
           <div>
             <Label htmlFor="currency-filter">Currency</Label>
-            <Select value={filterCurrency} onValueChange={setFilterCurrency}>
-              <SelectTrigger id="currency-filter" className="mt-2">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Currencies</SelectItem>
-                {mockCurrencies.map(curr => (
-                  <SelectItem key={curr} value={curr}>{curr}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
 
+            <Select2
+              className="mt-2 w-full"
+              classNamePrefix="select"
+              // isLoading={loadingFilterCurrencies}
+              isClearable={isFilterCCClearable}
+              isSearchable={isFilterCCSearchable}
+              options={filterCurrencyOptions}
+              value={
+                filterCurrencyOptions.find(
+                  (opt) => String(opt.value) === String(filterCurrency)
+                ) || null
+              }
+              onChange={(selected) => {
+                const value = selected ? String(selected.value) : 'all';
+                setFilterCurrency(value);
+                setCurrentPage(1); // reset paging
+              }}
+              placeholder="Select Currency"
+            />  
+            
+          </div>
+              
           {/* Status Filter */}
           <div>
             <Label htmlFor="status-filter">Status</Label>
-            <Select value={filterStatus} onValueChange={(val: any) => setFilterStatus(val)}>
+            {/* <Select value={filterStatus} onValueChange={(val: any) => setFilterStatus(val)}> */}
+              <Select
+                value={filterStatus === 'all' ? 'all' : String(filterStatus)}
+                onValueChange={(val) =>
+                  setFilterStatus(val === 'all' ? 'all' : (Number(val) as StatusCode))
+                }
+              >
               <SelectTrigger id="status-filter" className="mt-2">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="Open">Open</SelectItem>
-                <SelectItem value="Pending">Pending</SelectItem>
-                <SelectItem value="Closed">Closed</SelectItem>
+                <SelectItem value="0">Pending</SelectItem>
+                <SelectItem value="1">Open</SelectItem>
+                <SelectItem value="2">Closed</SelectItem>
               </SelectContent>
             </Select>
           </div>
         </div>
 
-        {/* Export Buttons */}
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white">
-            <Download className="w-4 h-4 mr-2" />
-            Export CSV
-          </Button>
-          <Button variant="outline" size="sm" className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white">
-            <FileText className="w-4 h-4 mr-2" />
-            Export PDF
-          </Button>
-        </div>
+
       </Card>
 
       {/* Stock Entries Table */}
@@ -571,58 +997,78 @@ export function CurrencyStock() {
                 <th className="p-3 border-b text-left">Currency</th>
                 <th className="p-3 border-b text-right">Buy Amount</th>
                 <th className="p-3 border-b text-right">Buy Rate</th>
-                <th className="p-3 border-b text-left">Date</th>
+                <th className="p-3 border-b text-right">Purchased Date</th>
+                <th className="p-3 border-b text-right">Created Date</th>
                 <th className="p-3 border-b text-right">Remaining Balance</th>
                 <th className="p-3 border-b">Status</th>
+                <th className="p-3 border-b"></th>
               </tr>
             </thead>
 
             <tbody>
-              {filteredEntries.length === 0 ? (
+              {stockEntries.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="text-center py-8 text-muted-foreground">
                     No stock entries found
                   </td>
                 </tr>
               ) : (
-                filteredEntries.map((entry, index) => (
+                stockEntries.map((entry, index) => (
                   <tr key={entry.id} className="hover:bg-gray-50">
-                    <td className="p-3 text-center border-b">{index + 1}</td>
+                    <td className="p-3 text-center border-b">{(currentPage - 1) * itemsPerPage + index + 1}</td>
                     <td className="p-3 border-b">
-                      <span className="font-mono text-xs">{entry.lotId}</span>
+                      <span className="font-mono text-xs">{entry.stock_code}</span>
                     </td>
-                    <td className="p-3 border-b">{entry.source}</td>
+                    <td className="p-3 border-b">{entry.agent_id}</td>
                     <td className="p-3 border-b">
                       <span className="bg-blue-50 text-blue-700 border border-blue-200 px-2 py-1 rounded text-xs">
-                        {entry.currency}
+                        {entry.buy_currency_code}
                       </span>
                     </td>
-                    <td className="p-3 text-right border-b">{formatNumber(entry.buyAmount)}</td>
-                    <td className="p-3 text-right border-b">{entry.buyRate.toFixed(8)}</td>
-                    <td className="p-3 border-b">{entry.date}</td>
+                    <td className="p-3 text-right border-b">{formatNumber(entry.buy_amount, 2)}</td>
+                    <td className="p-3 text-right border-b">{formatNumber(entry.buy_rate, 8)}</td>
+                    <td className="p-3 text-right border-b">{formatDateShort(entry.purchased_date)}</td>
+                    <td className="p-3 text-right border-b">{formatDateFull(entry.created_at)}</td>
                     <td className="p-3 text-right border-b">
                       <span
                         className={
-                          entry.remainingBalance === 0
+                          Number(entry.balance) === 0
                             ? 'text-red-600'
                             : 'text-green-600'
                         }
                       >
-                        {formatNumber(entry.remainingBalance)}
+                        {formatNumber(entry.balance, 2)}
                       </span>
                     </td>
                     <td className="p-3 text-center border-b">
                       <span
                         className={
-                          entry.status === 'Open'
+                          entry.status === 1
                             ? 'bg-green-100 text-green-700 border border-green-200 px-2 py-1 rounded text-xs'
-                            : entry.status === 'Pending'
+                            : entry.status === 0
                             ? 'bg-yellow-100 text-yellow-700 border border-yellow-200 px-2 py-1 rounded text-xs'
                             : 'bg-gray-100 text-gray-700 border border-gray-200 px-2 py-1 rounded text-xs'
                         }
                       >
-                        {entry.status}
+                        {STATUS_LABEL[entry.status as StatusCode]}
                       </span>
+                    </td>
+
+                    <td className="p-3 text-right border-b">
+                        <PermissionView permission="edit" permissions={stockPermissions}>
+
+                          {entry.status === 0 && (
+                            <Button
+                              variant="ghost"
+                              size="sm"      
+                              onClick={() => openStatusDialog(entry)}                        
+                              className="text-[#1E88E5] hover:text-[#1976D2] hover:bg-blue-50"
+                            >
+                              <LockKeyholeOpen className="h-4 w-4" />
+                            </Button>
+                          )} 
+
+                        </PermissionView>
                     </td>
                   </tr>
                 ))
@@ -632,11 +1078,154 @@ export function CurrencyStock() {
         </div>
       </Card>
 
-      {/* Summary Footer */}
+      {/* Footer */}
       <div className="mt-4 flex justify-between items-center text-sm text-muted-foreground">
-        <p>Showing {filteredEntries.length} of {stockEntries.length} entries</p>
-        <p>Last updated: {new Date().toLocaleString()}</p>
+        {/* Left Pagination */}
+        {(() => {
+          const from = totalRecords === 0 ? 0 : startIndex + 1;
+          const to = totalRecords === 0 ? 0 : Math.min(startIndex + stockEntries.length, totalRecords);
+          return <p>Showing {from} to {to} of {totalRecords} entries</p>;
+        })()}
+
+        {/* Center pagination */}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => handlePageChange(currentPage - 1)}
+            disabled={currentPage === 1}
+            className="h-9 w-9 rounded-md bg-muted hover:bg-muted/80 disabled:opacity-50 flex items-center justify-center"
+            type="button"
+          >
+            ‹
+          </button>
+
+          {getVisiblePages().map((p, idx) => (
+            <button
+              key={idx}
+              onClick={() => typeof p === 'number' && handlePageChange(p)}
+              disabled={p === '...'}
+              type="button"
+              className={[
+                'h-9 w-9 rounded-md flex items-center justify-center',
+                p === currentPage ? 'bg-blue-600 text-white' : 'bg-muted hover:bg-muted/80',
+                p === '...' ? 'cursor-default opacity-70' : '',
+              ].join(' ')}
+            >
+              {p}
+            </button>
+          ))}
+
+          <button
+            onClick={() => handlePageChange(currentPage + 1)}
+            disabled={currentPage === totalPages}
+            className="h-9 w-9 rounded-md bg-muted hover:bg-muted/80 disabled:opacity-50 flex items-center justify-center"
+            type="button"
+          >
+            ›
+          </button>
+        </div>
+
+        {/* Right Pagination */}
+        <div className="flex items-center gap-2">
+          <span>Items per page:</span>
+          <select
+            value={itemsPerPage}
+            onChange={handleItemsPerPageChange}
+            className="h-9 rounded-md border border-border bg-background px-3"
+          >
+            <option value={50}>50</option>
+            <option value={100}>100</option>
+            <option value={200}>200</option>
+          </select>
+        </div>
       </div>
+
+      {/* ===== DIALOG: Update Stock Status ===== */}
+      <AlertDialog open={openDialog} onOpenChange={setOpenDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Update Stock Status</AlertDialogTitle>
+            <AlertDialogDescription>
+              {selectedStock ? (
+                <>
+                  You are about to update the status for lot{" "}
+                  <span className="font-mono font-semibold">{selectedStock.stock_code}</span>.
+                </>
+              ) : (
+                "Select a stock entry first."
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          {/* Selection */}
+          <div className="mt-4 space-y-2">
+            <Label>Set Status</Label>
+
+            <Select
+              value={String(dialogStatus)}
+              onValueChange={(val) => setDialogStatus(Number(val) as StatusCode)}
+              disabled={!selectedStock}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select status" />
+              </SelectTrigger>
+
+              <SelectContent>
+                <SelectItem value="0">Pending</SelectItem>
+                <SelectItem value="1">Open</SelectItem>
+                {/* <SelectItem value="2">Closed</SelectItem> */}
+              </SelectContent>
+            </Select>
+
+            {/* Optional helper text */}
+            {selectedStock && dialogStatus === 2 && (
+              <p className="text-xs text-muted-foreground">
+                Closing will lock this lot from being used for future transactions.
+              </p>
+            )}
+          </div>
+
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              onClick={() => {
+                setOpenDialog(false);
+                setSelectedStock(null);
+              }}
+            >
+              Cancel
+            </AlertDialogCancel>
+
+            <AlertDialogAction
+              className="bg-blue-600 hover:bg-blue-700"
+              onClick={confirmUpdateStockStatus}
+              disabled={
+                !selectedStock ||
+                dialogStatus === (selectedStock.status as StatusCode)
+              }
+            >
+              Confirm
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={openAlert} onOpenChange={setOpenAlert}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Error</AlertDialogTitle>
+            <AlertDialogDescription>
+              {alertMessage}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <AlertDialogFooter>
+            <Button onClick={() => setOpenAlert(false)}>
+              OK
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
     </div>
+
   );
 }

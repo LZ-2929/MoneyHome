@@ -243,3 +243,81 @@ input[data-slot="input"].text-right {
   padding-right: 0 !important; /* Removes extra padding */
   text-align: right !important; /* Ensures the text aligns to the right */
 }
+
+
+
+/* CONTROL (FOR REACT-SELECT) */
+/* CONTROL */
+.select__control {
+  min-height: 32px !important;
+  height: 32px !important;
+  border-radius: 6px !important;
+  border: 1px solid #d1d5db !important;
+  box-shadow: none !important;
+  font-size: 12px !important;
+
+  display: flex !important;
+  align-items: center !important;  
+}
+
+.select__value-container {
+  height: 32px !important;
+  padding: 0 8px !important;
+
+  display: flex !important;
+  align-items: center !important;   
+}
+
+/* placeholder + selected value */
+.select__placeholder,
+.select__single-value {
+  line-height: 32px !important;    
+  margin: 0 !important;
+  font-size: 12px;;
+}
+
+/* input text typing position */
+.select__input-container {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 12px !important;
+}
+
+.select__input {
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 32px !important;    
+}
+
+/* indicator (arrow + clear button) alignment */
+.select__indicators {
+  height: 32px !important;
+}
+
+.select__indicator {
+  padding: 0 6px !important;       
+}
+
+
+/* DROPDOWN MENU */
+.select__menu {
+  font-size: 12px !important;
+  z-index: 50 !important;
+}
+
+/* OPTIONS */
+.select__option {
+  font-size: 12px !important;
+  padding: 6px 10px !important;
+}
+
+/* OPTION HOVER */
+.select__option--is-focused {
+  background-color: #eff6ff !important;
+}
+
+/* OPTION SELECTED */
+.select__option--is-selected {
+  background-color: #2563eb !important;
+  color: white !important;
+}
