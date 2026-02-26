@@ -5,10 +5,50 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Stocks;
 use App\Models\Category;
+use App\Models\SystemSetting;
 use Illuminate\Support\Facades\DB;
 
 class StockController extends Controller
 {
+    /** 
+     * SUMMARY ALL STOCK TO BASE
+     * **/
+    public function summaryOpenStock(Request $request)
+    {
+        $baseCurrencyCode = SystemSetting::where('category', 'BASE_CURRENCY')
+            ->value('value') ?? 'SGD';
+
+        $agent   = $request->query('agent');
+        $buyCurr = $request->query('currency');
+
+        $query = Stocks::query()
+            ->join('categories as cat', 'stocks.buy_curr', '=', 'cat.id')
+            ->where('stocks.status', 1)
+            ->where('cat.category', 'CURRENCY');
+
+        $query->when($agent && $agent !== 'all', function ($q) use ($agent) {
+            $q->where('stocks.agent_id', (int) $agent);
+        });
+
+        $query->when($buyCurr && $buyCurr !== 'all', function ($q) use ($buyCurr) {
+            $q->where('stocks.buy_curr', (int) $buyCurr);
+        });
+
+        $total = $query
+        ->selectRaw('
+            SUM(
+                stocks.balance /
+                COALESCE(CAST(cat.description AS DECIMAL(20,10)),0)
+            ) as total
+        ')
+        ->value('total');
+                    
+        return response()->json([
+            'base_currency' => $baseCurrencyCode,
+            'total_stock' => (float) ($total ?? 0),
+        ], 200);                    
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -25,10 +65,12 @@ class StockController extends Controller
 
         $query = Stocks::query()
             ->leftJoin('categories as curr', 'curr.id', '=', 'stocks.buy_curr')
+            ->leftJoin('categories as sell_curr', 'sell_curr.id', '=', 'stocks.sell_curr')
             // ->leftJoin('agents as a', 'a.id', '=', 'stocks.agent_id')
             ->select(
                 'stocks.*',
-                'curr.code as buy_currency_code'
+                'curr.code as buy_currency_code',
+                'sell_curr.code as sell_currency_code'
             );
 
         // ===== FILTERS =====
@@ -181,13 +223,17 @@ class StockController extends Controller
      */
     public function destroy(Stocks $stock)
     {
-        if ($stock->balance != $stock->buy_amount) {
-            return response()->json(['message' => 'Cannot delete used stock'], 400);
+        if ((float)$stock->buy_amount !== (float)$stock->balance) {
+            return response()->json([
+                'message' => 'Used stock cannot be deleted.'
+            ], 400);
         }
 
         $stock->delete();
 
-        return response()->json(['message' => 'Deleted successfully']);
+        return response()->json([
+            'message' => 'Stock deleted successfully.'
+        ], 200);
     }
 
     private function generateStockCode($currencyId, $agentId, $date, $rate){

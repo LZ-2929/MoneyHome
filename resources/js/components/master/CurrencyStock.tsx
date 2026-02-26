@@ -12,6 +12,8 @@ import {
 
 import { 
   LockKeyholeOpen,
+  LockKeyhole,
+  Trash2,
   Plus, 
   Download, 
   Search, 
@@ -84,6 +86,7 @@ type StockEntry = {
   stock_code: string;
   agent_id: number;
   sell_curr: number;
+  sell_amount: string;
   buy_curr: number;
   buy_amount: string;
   buy_rate: string;
@@ -91,6 +94,7 @@ type StockEntry = {
   status: number;
   created_at: string;
   buy_currency_code?: string;
+  sell_currency_code?: string;
 };
 
 
@@ -192,12 +196,18 @@ export function CurrencyStock() {
   const [filterAgent, setFilterAgent] = useState<string>('all');
   const [filterCurrencies, setFilterCurrencies] = useState<FilterCurrencyOption[]>([]);
 
+  const [totalStockValue, setTotalStockValue] = useState(0);
+  const [baseCurrency, setBaseCurrency] = useState<string>('SGD');
+
   const [openDialog, setOpenDialog] = useState(false);
   const [selectedStock, setSelectedStock] = useState<StockEntry | null>(null);
   const [dialogStatus, setDialogStatus] = useState<StatusCode>(1);
 
   const [openAlert, setOpenAlert] = useState(false);
   const [alertMessage, setAlertMessage] = useState('');  
+
+  const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
+  const [deleteStock, setDeleteStock] = useState<StockEntry | null>(null);  
 
   const currencyOptions = currencies.map((c) => ({
     value: c.id,
@@ -227,6 +237,7 @@ export function CurrencyStock() {
   useEffect(() => {
     if (activeView !== 'listing') return;
     fetchStock();
+    fetchStockSummary();
   }, [
     activeView,
     currentPage,
@@ -243,6 +254,25 @@ export function CurrencyStock() {
     currencies.forEach((c) => m.set(c.id, c.name));
     return m;
   }, [currencies]);  
+
+
+  const fetchStockSummary = async () => {
+    try {
+      const res = await apiService.get('/stocks/summary-open', {
+        params: {
+          agent: filterAgent,
+          currency: filterCurrency === 'all' ? '' : filterCurrency,
+        },
+      });
+
+      setBaseCurrency(res.data.base_currency);
+      setTotalStockValue(res.data.total_stock);
+
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
 
   const fetchCurrencyListing = async () => {
     try {
@@ -340,13 +370,13 @@ export function CurrencyStock() {
   };
 
 
-  const totalStockValue = stockEntries
-    .filter(e => e.status === 1)
-    .reduce((sum, entry) => sum + (entry.balance * entry.buy_rate), 0);
+  // const totalStockValue = stockEntries
+  //   .filter(e => e.status === 1)
+  //   .reduce((sum, entry) => sum + (entry.balance * entry.buy_rate), 0);
   
-  const openLotsCount = stockEntries.filter(e => e.status === 1).length;
-  const pendingLotsCount = stockEntries.filter(e => e.status === 0).length;
-  const totalCurrencies = new Set(stockEntries.map(e => e.buy_curr)).size;
+  // const openLotsCount = stockEntries.filter(e => e.status === 1).length;
+  // const pendingLotsCount = stockEntries.filter(e => e.status === 0).length;
+  // const totalCurrencies = new Set(stockEntries.map(e => e.buy_curr)).size;
 
   const handleInputChange = <K extends keyof FormData>(field: K, value: FormData[K] | string) => {
     setFormData(prev => ({
@@ -482,8 +512,8 @@ export function CurrencyStock() {
       }
       // /toast.success(message);
 
-      setOpenDialog(false);
       setSelectedStock(null);
+      fetchStockSummary();
 
       // refresh table
       fetchStock();
@@ -499,6 +529,42 @@ export function CurrencyStock() {
             
     } finally {
       // setIsLoading(false);
+    }
+  };
+
+  //check if never used, can set back to PENDING
+  const isUnusedStock = (entry: StockEntry) => Number(entry.buy_amount) === Number(entry.balance);
+
+  const openDeleteConfirm = (entry: StockEntry) => {
+    setDeleteStock(entry);
+    setOpenDeleteDialog(true);
+  };
+    
+  const confirmDeleteStock = async () => {
+    if (!deleteStock) return;
+
+    try {
+      const res = await apiService.delete(`/stocks/${deleteStock.id}`);
+      const message = res?.data?.message ?? 'Deleted successfully';
+
+      // Success toast only (as you want)
+      toast.success(message);
+
+      setOpenDeleteDialog(false);
+      setDeleteStock(null);
+
+      // refresh
+      fetchStock();
+      fetchStockSummary();
+
+    } catch (err: any) {
+      // Error goes to AlertBox
+      handleApiResponse(err, {
+        onError: (message) => {
+          setAlertMessage(message);
+          setOpenAlert(true);
+        },
+      });
     }
   };
 
@@ -883,8 +949,8 @@ export function CurrencyStock() {
               <DollarSign className="w-5 h-5 text-white" />
             </div>
             <div>
-              <p className="text-sm text-muted-foreground mb-1">Total Stock Value</p>
-              <p className="text-xl font-semibold text-foreground">SGD {formatNumber(totalStockValue)}</p>
+              <p className="text-sm text-muted-foreground mb-1">Total Stock Value (Estimation)</p>
+              <p className="text-xl font-semibold text-foreground">{baseCurrency} {formatNumber(totalStockValue, 2)}</p>
             </div>
           </div>
         </Card>
@@ -994,7 +1060,9 @@ export function CurrencyStock() {
                 <th className="p-3 border-b">S.No.</th>
                 <th className="p-3 border-b text-left">Lot ID</th>
                 <th className="p-3 border-b text-left">Source</th>
-                <th className="p-3 border-b text-left">Currency</th>
+                <th className="p-3 border-b text-left">Sell Currency</th>
+                <th className="p-3 border-b text-right">Sell Amount</th>
+                <th className="p-3 border-b text-left">Buy Currency</th>
                 <th className="p-3 border-b text-right">Buy Amount</th>
                 <th className="p-3 border-b text-right">Buy Rate</th>
                 <th className="p-3 border-b text-right">Purchased Date</th>
@@ -1020,6 +1088,12 @@ export function CurrencyStock() {
                       <span className="font-mono text-xs">{entry.stock_code}</span>
                     </td>
                     <td className="p-3 border-b">{entry.agent_id}</td>
+                    <td className="p-3 border-b">
+                      <span className="bg-green-50 text-green-700 border border-blue-200 px-2 py-1 rounded text-xs">
+                        {entry.sell_currency_code}
+                      </span>
+                    </td>
+                    <td className="p-3 text-right border-b">{formatNumber(entry.sell_amount, 2)}</td>
                     <td className="p-3 border-b">
                       <span className="bg-blue-50 text-blue-700 border border-blue-200 px-2 py-1 rounded text-xs">
                         {entry.buy_currency_code}
@@ -1055,17 +1129,43 @@ export function CurrencyStock() {
                     </td>
 
                     <td className="p-3 text-right border-b">
+                        <PermissionView permission="delete" permissions={stockPermissions}>
+                          {entry.status === 0 && (
+                              <Button
+                                variant="ghost"
+                                size="sm"      
+                                onClick={() => openDeleteConfirm(entry)}                        
+                                className="text-red-600 hover:text-red-700"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>          
+                          )}              
+                        </PermissionView>
+
                         <PermissionView permission="edit" permissions={stockPermissions}>
 
-                          {entry.status === 0 && (
+                          {entry.status === 0 ? (
+
+                              <Button
+                                variant="ghost"
+                                size="sm"      
+                                onClick={() => openStatusDialog(entry)}                        
+                                className="text-[#1E88E5] hover:text-[#1976D2] hover:bg-blue-50"
+                              >
+                                <LockKeyholeOpen className="h-4 w-4" />
+                              </Button>
+
+                          ) : (
+
                             <Button
                               variant="ghost"
-                              size="sm"      
-                              onClick={() => openStatusDialog(entry)}                        
+                              size="sm"
+                              onClick={() => openStatusDialog(entry)}
                               className="text-[#1E88E5] hover:text-[#1976D2] hover:bg-blue-50"
                             >
-                              <LockKeyholeOpen className="h-4 w-4" />
+                              <LockKeyhole className="h-4 w-4" />
                             </Button>
+                                                      
                           )} 
 
                         </PermissionView>
@@ -1221,6 +1321,45 @@ export function CurrencyStock() {
             <Button onClick={() => setOpenAlert(false)}>
               OK
             </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={openDeleteDialog} onOpenChange={setOpenDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Stock Entry</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteStock ? (
+                <>
+                  Are you sure you want to delete lot{" "}
+                  <span className="font-mono font-semibold">{deleteStock.stock_code}</span>?
+                  <br />
+                  This action cannot be undone.
+                </>
+              ) : (
+                "Select a stock entry first."
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              onClick={() => {
+                setOpenDeleteDialog(false);
+                setDeleteStock(null);
+              }}
+            >
+              Cancel
+            </AlertDialogCancel>
+
+            <AlertDialogAction
+              onClick={confirmDeleteStock}
+              className="bg-red-600 hover:bg-red-700 text-white"
+              disabled={!deleteStock}
+            >
+              Delete
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
