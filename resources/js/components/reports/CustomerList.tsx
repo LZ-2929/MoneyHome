@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Search, Download, FileDown, Filter, Users, Building2, Printer, X, ScanLine, Upload, FileUp, CalendarIcon, Edit } from 'lucide-react';
+import { Search, Download,FileText, FileDown, Filter, Users, Building2, Printer, X, ScanLine, Upload, FileUp, CalendarIcon, Edit, Camera } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
@@ -30,6 +30,9 @@ import { useForm, Controller } from 'react-hook-form';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
 import { format } from "date-fns";
+
+import { CustomerDetailsView } from './CustomerDetailsView';
+import { CorporateCustomerDetailsView } from './CorporateCustomerDetailsView';
 
 
 export function CustomerList() {
@@ -123,7 +126,18 @@ export function CustomerList() {
   const [scannedData, setScannedData] = useState<any>(null);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [pendingData, setPendingData] = useState<any>(null);
-  
+
+  // Document Upload States
+  const [showUploadDocModal, setShowUploadDocModal] = useState(false);
+  const [documents, setDocuments] = useState<{ [key: string]: any }>({
+    nricFront: null,
+    nricBack: null,
+    customerPhoto: null as File | null,
+    momDocument: null as File | null,
+    addressProof: null as File | null,
+    additionalDocs: [] as File[],
+  });
+
   // Cash Customer States
   const [cashLocation, setCashLocation] = useState('');
   const [cashNameFilter, setCashNameFilter] = useState('');
@@ -146,26 +160,82 @@ export function CustomerList() {
   const debouncedCashLocationSearch = useDebounce(cashLocation, 500);
   const debouncedCashNameSearch = useDebounce(cashNameFilter, 500);
   const debouncedCashPhoneSearch = useDebounce(cashPhoneFilter, 500);
-
   const debouncedCorpLocationSearch = useDebounce(corpLocation, 500);
   const debouncedCorpPhoneSearch = useDebounce(corpPhoneFilter, 500);
   
   useEffect(() => {
-    if(activeTab == 'cash') {
-      (async() => {
-        const params = { pageSize: cashEntriesPerPage, page: cashCurrentPage, locationQuery: debouncedCashLocationSearch, nameQuery: debouncedCashNameSearch, phoneQuery: debouncedCashPhoneSearch, ...(statusFilter !== 'all' && { active: statusFilter == 'active' ? true : false }) }
-        const cashCustomer = await executeCashCustomer(params); 
+    if (activeTab === 'cash') {
+      (async () => {
+        const params = {
+          pageSize: cashEntriesPerPage,
+          page: cashCurrentPage,
+          locationQuery: debouncedCashLocationSearch,
+          nameQuery: debouncedCashNameSearch,
+          phoneQuery: debouncedCashPhoneSearch,
+          ...(statusFilter !== 'all' && { active: statusFilter === 'active' }),
+        };
+        const cashCustomer = await executeCashCustomer(params);
         setCashCustomer(cashCustomer.data ?? []);
       })();
-    }
-    else if(activeTab == 'corporate'){
-      (async() => {
-        const params = { pageSize: corpEntriesPerPage, page: corpCurrentPage, locationQuery: debouncedCorpLocationSearch, phoneQuery: debouncedCorpPhoneSearch, ...(corpStatus !== 'all' && { active: corpStatus == 'active' ? true : false }) }
+    } else if (activeTab === 'corporate') {
+      (async () => {
+        const params = {
+          pageSize: corpEntriesPerPage,
+          page: corpCurrentPage,
+          locationQuery: debouncedCorpLocationSearch,
+          phoneQuery: debouncedCorpPhoneSearch,
+          ...(corpStatus !== 'all' && { active: corpStatus === 'active' }),
+        };
         const corporateCustomer = await executeCorporateCustomer(params);
         setCorporateCustomer(corporateCustomer.data ?? []);
       })();
     }
-  },[debouncedCashLocationSearch, debouncedCashNameSearch, debouncedCashPhoneSearch, statusFilter, cashEntriesPerPage, cashCurrentPage, corpEntriesPerPage, corpCurrentPage, debouncedCorpLocationSearch, debouncedCorpPhoneSearch, corpStatus, activeTab]);
+  }, [debouncedCashLocationSearch, debouncedCashNameSearch, debouncedCashPhoneSearch, statusFilter, cashEntriesPerPage, cashCurrentPage, corpEntriesPerPage, corpCurrentPage, debouncedCorpLocationSearch, debouncedCorpPhoneSearch, corpStatus, activeTab]);
+
+  // Handle edit click
+  const handleEditCustomer = (customer: CashCustomer | CorporateCustomer, type: 'cash' | 'corporate') => {
+    setCustomerModalTab(type);
+    setPendingData(customer);
+    setShowCustomerDialog(true);
+  };
+
+  const [uploadedDocs, setUploadedDocs] = useState<Record<string, File[]>>({});
+  // Handle Document Upload
+  const handleDocumentUpload = (type: keyof typeof documents, file: File) => {
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('File size must be less than 5MB');
+      return;
+    }
+
+    if (type === 'additionalDocs') {
+      setDocuments(prev => ({
+        ...prev,
+        additionalDocs: [...(prev.additionalDocs as File[]), file]
+      }));
+    } else {
+      setDocuments(prev => ({
+        ...prev,
+        [type]: file
+      }));
+    }
+    toast.success(`${file.name} uploaded successfully`);
+  };
+
+  // Remove Document
+  const handleRemoveDocument = (type: keyof typeof documents, index?: number) => {
+    if (type === 'additionalDocs' && index !== undefined) {
+      setDocuments(prev => ({
+        ...prev,
+        additionalDocs: prev.additionalDocs.filter((_, i) => i !== index)
+      }));
+    } else {
+      setDocuments(prev => ({
+        ...prev,
+        [type]: null
+      }));
+    }
+    toast.success('Document removed');
+  };
 
   const handleCashPrint = () => {
     const printWindow = window.open('', '', 'height=600,width=800');
@@ -335,8 +405,13 @@ export function CustomerList() {
           </p>
         </div>
         <Button 
-          onClick={() => { corporateReset(corporateFormDefaultValue); cashReset(cashFormDefaultValue); setShowCustomerDialog(true)}} 
-          className="bg-green-600 hover:bg-green-700"
+          onClick={() => {
+            setPendingData(null);          // new customer
+            setShowCustomerDialog(true);   // open dialog
+            setCustomerModalTab('cash');   // default tab is cash, user can switch
+            setEditState(false);             // form is in create mode
+          }}
+          className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white shadow-lg hover:shadow-xl transition-all duration-200"
           title="Add New Customer"
         >
           <Users className="w-4 h-4 mr-2" />
@@ -427,6 +502,7 @@ export function CustomerList() {
                     <Button
                       type="button"
                       variant="outline"
+                      className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                       onClick={() => {
                         setCashLocation('');
                         setCashNameFilter('');
@@ -443,7 +519,7 @@ export function CustomerList() {
                       type="button"
                       variant="outline"
                       onClick={handleCashPrint}
-                      className="gap-2"
+                      className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                     >
                       <Printer className="h-4 w-4" />
                       Print
@@ -452,19 +528,10 @@ export function CustomerList() {
                       type="button"
                       variant="outline"
                       onClick={() => handleExport('pdf')}
-                      className="gap-2"
+                      className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                     >
                       <FileDown className="h-4 w-4" />
-                      PDF
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => handleExport('csv')}
-                      className="gap-2"
-                    >
-                      <Download className="h-4 w-4" />
-                      CSV
+                      Export PDF
                     </Button>
                   </div>
                 </div>
@@ -500,7 +567,7 @@ export function CustomerList() {
               {/* Table */}
               <div className="overflow-x-auto">
                 <Table>
-                  <TableHeader>
+                  <TableHeader className="sticky top-0 bg-table-header z-10">
                     <TableRow>
                       <TableHead className="w-16">S.No.</TableHead>
                       <TableHead>Branch</TableHead>
@@ -550,7 +617,10 @@ export function CustomerList() {
                               <Button
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => { setCustomerModalTab('cash'); setShowCustomerDialog(true); setEditState(true); setCustomer(customer, 'cash'); }}
+                                    onClick={() => {
+                                      handleEditCustomer(customer, 'cash');
+                                      setEditState(true);
+                                    }}
                                     className="h-8 w-8 p-0"
                                   >
                                 <Edit className="h-4 w-4" />
@@ -678,6 +748,7 @@ export function CustomerList() {
                         setCorpPhoneFilter('');
                         setCorpStatus('all');
                       }}
+                      className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                     >
                       Clear
                     </Button>
@@ -687,19 +758,10 @@ export function CustomerList() {
                       type="button"
                       variant="outline"
                       onClick={() => handleExport('pdf')}
-                      className="gap-2"
+                      className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                     >
                       <FileDown className="h-4 w-4" />
-                      PDF
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => handleExport('csv')}
-                      className="gap-2"
-                    >
-                      <Download className="h-4 w-4" />
-                      CSV
+                      Export PDF
                     </Button>
                   </div>
                 </div>
@@ -735,7 +797,7 @@ export function CustomerList() {
               {/* Table */}
               <div className="overflow-x-auto">
                 <Table>
-                  <TableHeader>
+                  <TableHeader className="sticky top-0 bg-table-header z-10">
                     <TableRow>
                       <TableHead className="w-16">S.No.</TableHead>
                       <TableHead>Branch</TableHead>
@@ -797,7 +859,10 @@ export function CustomerList() {
                               <Button
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => { setCustomerModalTab('corporate'); setShowCustomerDialog(true); setEditState(true); setCustomer(customer, 'corporate'); }}
+                                    onClick={() => {
+                                      handleEditCustomer(customer, 'corporate');
+                                      setEditState(true);
+                                    }}
                                     className="h-8 w-8 p-0"
                                   >
                                 <Edit className="h-4 w-4" />
@@ -862,375 +927,404 @@ export function CustomerList() {
         </TabsContent>
       </Tabs>
 
-      {/* Customer Master Modal */}
+      {/* Customer Dialog */}
       {showCustomerDialog && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-background rounded-lg shadow-xl max-w-7xl w-full max-h-[90vh] overflow-y-auto flex flex-col">
+            {/* Header */}
+            <div className="flex items-center justify-between p-6 border-b">
+              <h2 className="text-2xl font-semibold">
+                {pendingData ? "Edit Customer Details" : "Add Customer Details"}
+              </h2>
+              <Button variant="ghost" size="icon" onClick={() => setShowCustomerDialog(false)}>
+                <X className="w-5 h-5" />
+              </Button>
+            </div>
+
+            {!editState ? (
+              <div className="p-6">
+                {/* Tabs to choose Cash or Corporate */}
+                <Tabs value={customerModalTab} onValueChange={(value) => setCustomerModalTab(value as 'cash' | 'corporate')}>
+                  <div className="px-6 mt-6">
+                    <TabsList className="grid w-full max-w-xs grid-cols-2 mt-4">
+                      <TabsTrigger value="cash" className="gap-2" disabled={editState}>
+                        <Users className="h-4 w-4" />
+                        Cash
+                      </TabsTrigger>
+                      <TabsTrigger value="corporate" className="gap-2" disabled={editState}>
+                        <Building2 className="h-4 w-4" />
+                        Corporate
+                      </TabsTrigger>
+                    </TabsList>
+                  </div>
+
+                  <TabsContent value="cash">
+                    <CustomerDetailsView
+                      customer={pendingData || cashFormDefaultValue}
+                      onClose={() => setShowCustomerDialog(false)}
+                      onScan={() => setShowScanDialog(true)}
+                      onUploadDialog={() => setShowUploadDocModal(true)}
+                      onUpload={(file) => {
+                        if (!pendingData?.id) return;
+                        setUploadedDocs(prev => ({
+                          ...prev,
+                          [pendingData.id]: [...(prev[pendingData.id] || []), file],
+                        }));
+                      }}
+                      uploadedFiles={pendingData?.id ? uploadedDocs[pendingData.id] || [] : []}
+                    />
+                  </TabsContent>
+
+                  <TabsContent value="corporate">
+                    <CorporateCustomerDetailsView
+                      customer={pendingData || corporateFormDefaultValue}
+                      onClose={() => setShowCustomerDialog(false)}
+                      onScan={() => setShowScanDialog(true)}
+                      onUploadDialog={() => setShowUploadDocModal(true)}
+                      onUpload={(file) => {
+                        if (!pendingData?.id) return;
+                        setUploadedDocs(prev => ({
+                          ...prev,
+                          [pendingData.id]: [...(prev[pendingData.id] || []), file],
+                        }));
+                      }}
+                      onKYCForm={() => setShowUploadDialog(true)}
+                      uploadedFiles={pendingData?.id ? uploadedDocs[pendingData.id] || [] : []}
+                    />
+                  </TabsContent>
+                </Tabs>
+              </div>
+            ) : (
+              <div className="p-6">
+                {customerModalTab === 'cash' ? (
+                  <CustomerDetailsView
+                    customer={pendingData || cashFormDefaultValue}
+                    onClose={() => setShowCustomerDialog(false)}
+                    onScan={() => setShowScanDialog(true)}
+                    onUploadDialog={() => setShowUploadDocModal(true)}
+                    onUpload={(file) => {
+                      if (!pendingData?.id) return;
+                      setUploadedDocs(prev => ({
+                        ...prev,
+                        [pendingData.id]: [...(prev[pendingData.id] || []), file],
+                      }));
+                    }}
+                    uploadedFiles={pendingData?.id ? uploadedDocs[pendingData.id] || [] : []}
+                  />
+                ) : (
+                  <CorporateCustomerDetailsView
+                    customer={pendingData || corporateFormDefaultValue}
+                    onClose={() => setShowCustomerDialog(false)}
+                    onScan={() => setShowScanDialog(true)}
+                    onUploadDialog={() => setShowUploadDocModal(true)}
+                    onUpload={(file) => {
+                      if (!pendingData?.id) return;
+                      setUploadedDocs(prev => ({
+                        ...prev,
+                        [pendingData.id]: [...(prev[pendingData.id] || []), file],
+                      }));
+                    }}
+                    onKYCForm={() => setShowUploadDialog(true)}
+                    uploadedFiles={pendingData?.id ? uploadedDocs[pendingData.id] || [] : []}
+                  />
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Upload Documents Modal */}
+      {showUploadDocModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          {/* Backdrop */}
-          <div 
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-            onClick={() => {setShowCustomerDialog(false); setEditState(false);}}
-          />
-          
-          {/* Modal Container - 90% width and height, centered */}
-          <div className="relative z-50 w-[90%] h-[90%] bg-white rounded-lg shadow-2xl overflow-hidden flex flex-col">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between px-8 py-6 border-b bg-white">
-              <h2 className="text-2xl">Customer Master</h2>
-              <div className="flex items-center gap-3">
-                <Button 
-                  onClick={() => setShowScanDialog(true)} 
-                  className="bg-blue-600 hover:bg-blue-700"
-                >
-                  <ScanLine className="w-4 h-4 mr-2" />
-                  Scan
-                </Button>
-                <Button 
-                  onClick={() => setShowUploadDialog(true)} 
-                  className="bg-blue-600 hover:bg-blue-700"
-                >
-                  <Upload className="w-4 h-4 mr-2" />
-                  Upload KYC form
-                </Button>
-                <Button 
-                  onClick={() => console.log('Upload Documents')} 
-                  className="bg-green-600 hover:bg-green-700"
-                >
-                  <FileUp className="w-4 h-4 mr-2" />
-                  Upload Documents
-                </Button>
-                <button
-                  onClick={() => setShowCustomerDialog(false)}
-                  className="ml-2 p-2 rounded-full hover:bg-gray-100 transition-colors"
-                  aria-label="Close"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+          <div className="absolute inset-0 bg-black/60" onClick={() => setShowUploadDocModal(false)} />
+          <Card className="relative z-10 w-full max-w-3xl max-h-[85vh] overflow-y-auto p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-xl font-semibold">Upload Documents</h3>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setShowUploadDocModal(false)}
+              >
+                <X className="w-5 h-5" />
+              </Button>
+            </div>
+
+            <div className="space-y-6">
+              {/* NRIC Front */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">
+                  NRIC Front <span className="text-red-500">*</span>
+                </Label>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleDocumentUpload('nricFront', file);
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-3">
+                      <Upload className="w-5 h-5 text-gray-400" />
+                      <div>
+                        {documents.nricFront ? (
+                          <p className="text-sm font-medium text-green-600">{documents.nricFront.name}</p>
+                        ) : (
+                          <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
+                        )}
+                        <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB)</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {documents.nricFront && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleRemoveDocument('nricFront')}
+                    className="mt-2 text-red-600 hover:text-red-700"
+                  >
+                    <X className="w-4 h-4 mr-1" />
+                    Remove
+                  </Button>
+                )}
+              </div>
+
+              {/* NRIC Back */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">
+                  NRIC Back <span className="text-red-500">*</span>
+                </Label>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleDocumentUpload('nricBack', file);
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-3">
+                      <Upload className="w-5 h-5 text-gray-400" />
+                      <div>
+                        {documents.nricBack ? (
+                          <p className="text-sm font-medium text-green-600">{documents.nricBack.name}</p>
+                        ) : (
+                          <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
+                        )}
+                        <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB)</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {documents.nricBack && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleRemoveDocument('nricBack')}
+                    className="mt-2 text-red-600 hover:text-red-700"
+                  >
+                    <X className="w-4 h-4 mr-1" />
+                    Remove
+                  </Button>
+                )}
+              </div>
+
+              {/* Customer Photo */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">
+                  Customer Photo <span className="text-red-500">*</span>
+                </Label>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept=".jpg,.jpeg,.png"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleDocumentUpload('customerPhoto', file);
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-3">
+                      <Camera className="w-5 h-5 text-gray-400" />
+                      <div>
+                        {documents.customerPhoto ? (
+                          <p className="text-sm font-medium text-green-600">{documents.customerPhoto.name}</p>
+                        ) : (
+                          <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
+                        )}
+                        <p className="text-xs text-gray-400">PNG, JPG (max. 5MB)</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {documents.customerPhoto && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleRemoveDocument('customerPhoto')}
+                    className="mt-2 text-red-600 hover:text-red-700"
+                  >
+                    <X className="w-4 h-4 mr-1" />
+                    Remove
+                  </Button>
+                )}
+              </div>
+
+              {/* MOM Document */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">
+                  MOM Document
+                </Label>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleDocumentUpload('momDocument', file);
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-3">
+                      <FileText className="w-5 h-5 text-gray-400" />
+                      <div>
+                        {documents.momDocument ? (
+                          <p className="text-sm font-medium text-green-600">{documents.momDocument.name}</p>
+                        ) : (
+                          <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
+                        )}
+                        <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB)</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {documents.momDocument && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleRemoveDocument('momDocument')}
+                    className="mt-2 text-red-600 hover:text-red-700"
+                  >
+                    <X className="w-4 h-4 mr-1" />
+                    Remove
+                  </Button>
+                )}
+              </div>
+
+              {/* Address Proof Document */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">
+                  Address Proof Document
+                </Label>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleDocumentUpload('addressProof', file);
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-3">
+                      <FileText className="w-5 h-5 text-gray-400" />
+                      <div>
+                        {documents.addressProof ? (
+                          <p className="text-sm font-medium text-green-600">{documents.addressProof.name}</p>
+                        ) : (
+                          <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
+                        )}
+                        <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB)</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {documents.addressProof && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleRemoveDocument('addressProof')}
+                    className="mt-2 text-red-600 hover:text-red-700"
+                  >
+                    <X className="w-4 h-4 mr-1" />
+                    Remove
+                  </Button>
+                )}
+              </div>
+
+              {/* Additional Documents */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">
+                  Additional Documents
+                </Label>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    multiple
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files || []);
+                      files.forEach(file => handleDocumentUpload('additionalDocs', file));
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-3">
+                      <FileText className="w-5 h-5 text-gray-400" />
+                      <div>
+                        <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
+                        <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB per file)</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {documents.additionalDocs.length > 0 && (
+                  <div className="mt-3 space-y-2">
+                    {documents.additionalDocs.map((file, index) => (
+                      <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                        <p className="text-sm font-medium text-green-600">{file.name}</p>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleRemoveDocument('additionalDocs', index)}
+                          className="text-red-600 hover:text-red-700 h-auto p-1"
+                        >
+                          <X className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
-            
-            {/* Modal Content with Tabs */}
-            <div className="flex-1 overflow-y-auto px-8 py-6">
-              <Tabs value={customerModalTab} onValueChange={(value) => setCustomerModalTab(value as 'cash' | 'corporate')}>
-                <TabsList className="grid w-full max-w-xs grid-cols-2 mb-6">
-                  <TabsTrigger value="cash" disabled={editState} >Cash</TabsTrigger>
-                  <TabsTrigger value="corporate" disabled={editState}>Corporate</TabsTrigger>
-                </TabsList>
-                
-                <TabsContent value="cash">
-                  <form className="space-y-6" onSubmit={handleCashSubmit(handleCashCustomerFormSubmit)}>
-                    {/* Row 1: Cust Code & Country */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="custCode">Cust Code</Label>
-                        <Input id="custCode" defaultValue="CASH" className="bg-gray-50" disabled {...cashRegister("customer_code")}/>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="country">Country*</Label>
-                        <Controller control={cashControl} name="country" render={({ field }) => (
-                          <Select value={field.value} onValueChange={field.onChange}>
-                            <SelectTrigger id="country">
-                              <SelectValue placeholder="Select Country" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="singapore">SINGAPORE</SelectItem>
-                              <SelectItem value="malaysia">MALAYSIA</SelectItem>
-                              <SelectItem value="indonesia">INDONESIA</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        )} />
-                      </div>
-                    </div>
 
-                    {/* Row 2: NRIC No & Postal Code */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="nricNo" className="text-blue-600">NRIC No*</Label>
-                        <Input id="nricNo" placeholder="S1234567D" {...cashRegister("ic")}/>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="postalCode">Postal Code*</Label>
-                        <Input id="postalCode" placeholder="Enter Postal Code" {...cashRegister("postal_code")}/>
-                      </div>
-                    </div>
-
-                    {/* Row 3: Name & Address */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="name">Name*</Label>
-                        <Input id="name" placeholder="Cash Name" {...cashRegister("name")}/>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="address">Address*</Label>
-                        <Input id="address" placeholder="ENTER ADDRESS" className="uppercase" {...cashRegister("address")}/>
-                      </div>
-                    </div>
-
-                    {/* Row 4: Date of Birth & Address 2 */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="dob">Date of Birth*</Label>
-                        <Controller
-                          name="dob"
-                          control={cashControl}
-                          rules={{ required: true }}
-                          render={({ field }) => (
-                                    <Popover>
-                                      <PopoverTrigger asChild>
-                                        <Button
-                                          type="button"
-                                          variant="outline"
-                                          className="w-full h-9 justify-start text-left font-normal"
-                                        >
-                                          <CalendarIcon className="mr-2 h-4 w-4" />
-                                           {field.value ? format(field.value, 'yyyy-MM-dd') : <span>Pick a date</span>}
-                                        </Button>
-                                      </PopoverTrigger>
-                                      <PopoverContent className="z-50 w-auto p-0" align="start">
-                                        <Calendar
-                                          mode="single"
-                                          selected={field.value ? new Date(field.value) : undefined}
-                                          onSelect={(date) => {
-                                            if (date) {
-                                              field.onChange(format(date, 'yyyy-MM-dd'));
-                                            }
-                                          }}
-                                        />
-                                      </PopoverContent>
-                                    </Popover>
-                          )} />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="address2">Address 2</Label>
-                        <Input id="address2" placeholder="ENTER ADDRESS" className="uppercase" {...cashRegister("address_2")}/>
-                      </div>
-                    </div>
-
-                    {/* Row 5: Nationality & Unit */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="nationality">Nationality*</Label>
-                        <Controller control={cashControl} name="nationality" render={({ field }) => (
-                          <Select value={field.value} onValueChange={field.onChange}>
-                            <SelectTrigger id="nationality">
-                              <SelectValue placeholder="Select Nationality" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="singapore">Singaporean</SelectItem>
-                              <SelectItem value="malaysian">Malaysian</SelectItem>
-                              <SelectItem value="indian">Indian</SelectItem>
-                              <SelectItem value="chinese">Chinese</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        )} />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="unit">Unit*</Label>
-                        <div className="flex gap-2">
-                          <Input id="unit" placeholder="Enter Unit" className="flex-1" {...cashRegister("unit")}/>
-                          <Button type="button" variant="outline">Not Applicable</Button>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Row 6: Identifier Type & Telephone No */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="identifierType">Identifier Type*</Label>
-                        <Controller control={cashControl} name="id_type" render={({ field }) => (
-                          <Select value={field.value} onValueChange={field.onChange}>
-                          <SelectTrigger id="identifierType">
-                            <SelectValue placeholder="Select Identifier Type" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="nric">NRIC</SelectItem>
-                            <SelectItem value="passport">Passport</SelectItem>
-                            <SelectItem value="fin">FIN</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        )} />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="telephone">Telephone No.*</Label>
-                        <Input id="telephone" placeholder="Enter Mobile Number" {...cashRegister("telephone_no")}/>
-                      </div>
-                    </div>
-
-                    {/* Row 7: Date of Expiry & Mobile No */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="expiryDate">Date of Expiry*</Label>
-                        <Controller
-                          name="doe"
-                          control={cashControl}
-                          rules={{ required: true }}
-                          render={({ field }) => (
-                                    <Popover>
-                                      <PopoverTrigger asChild>
-                                        <Button
-                                          type="button"
-                                          variant="outline"
-                                          className="w-full h-9 justify-start text-left font-normal"
-                                        >
-                                          <CalendarIcon className="mr-2 h-4 w-4" />
-                                           {field.value ? format(field.value, 'yyyy-MM-dd') : <span>Pick a date</span>}
-                                        </Button>
-                                      </PopoverTrigger>
-                                      <PopoverContent className="z-50 w-auto p-0" align="start">
-                                        <Calendar
-                                          mode="single"
-                                          selected={field.value ? new Date(field.value) : undefined}
-                                          onSelect={(date) => {
-                                            if (date) {
-                                              field.onChange(format(date, 'yyyy-MM-dd'));
-                                            }
-                                          }}
-                                        />
-                                      </PopoverContent>
-                                    </Popover>
-                          )} />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="mobileNo">Mobile No</Label>
-                        <Input id="mobileNo" placeholder="Enter Mobile Number" {...cashRegister("mobile_no")}/>
-                      </div>
-                    </div>
-
-                    {/* Action Buttons */}
-                    <div className="flex justify-end gap-3 pt-4">
-                      <Button 
-                        type="button" 
-                        variant="outline"
-                        onClick={() => setShowCustomerDialog(false)}
-                      >
-                        Cancel
-                      </Button>
-                      <Button 
-                        type="submit" 
-                        className="bg-green-600 hover:bg-green-700"
-                      >
-                        Save Customer
-                      </Button>
-                    </div>
-                  </form>
-                </TabsContent>
-
-                <TabsContent value="corporate">
-                  <form className="space-y-6" onSubmit={handleCorporateSubmit(handleCorperateCustomerFormSubmit)}>
-                    {/* Row 1: Cust Code & Country */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="corpCustCode">Cust Code</Label>
-                        <Input id="corpCustCode" className="bg-gray-50" {...corporateRegister("customer_code")}/>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="corpCountry">Country*</Label>
-                        <Controller control={corporateControl} name="country" render={({ field }) => (
-                          <Select value={field.value} onValueChange={field.onChange}>
-                            <SelectTrigger id="corpCountry">
-                              <SelectValue placeholder="Select Country" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="singapore">SINGAPORE</SelectItem>
-                              <SelectItem value="malaysia">MALAYSIA</SelectItem>
-                              <SelectItem value="indonesia">INDONESIA</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        )} />
-                      </div>
-                    </div>
-
-                    {/* Row 2: Company Name & Postal Code */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="companyName">Company Name*</Label>
-                        <Input id="companyName" placeholder="Enter Company Name" {...corporateRegister("name")}/>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="corpPostalCode">Postal Code*</Label>
-                        <Input id="corpPostalCode" placeholder="Enter Postal Code" {...corporateRegister("postal_code")}/>
-                      </div>
-                    </div>
-
-                    {/* Row 3: Registration No & Address */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="regNo">Company Registration No*</Label>
-                        <Input id="regNo" placeholder="Enter Registration No" {...corporateRegister("register_no")}/>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="corpAddress">Address*</Label>
-                        <Input id="corpAddress" placeholder="ENTER ADDRESS" className="uppercase" {...corporateRegister("address")}/>
-                      </div>
-                    </div>
-
-                    {/* Row 4: License No & Address 2 */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="licenseNo">Money Changer License No</Label>
-                        <Input id="licenseNo" placeholder="Enter License No" {...corporateRegister("mc_license_no")}/>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="corpAddress2">Address 2</Label>
-                        <Input id="corpAddress2" placeholder="ENTER ADDRESS" className="uppercase" {...corporateRegister("address_2")}/>
-                      </div>
-                    </div>
-
-                    {/* Row 5: Contact Person & Unit */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="contactPerson">Contact Person*</Label>
-                        <Input id="contactPerson" placeholder="Enter Contact Person Name" {...corporateRegister("contact_person")}/>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="corpUnit">Unit*</Label>
-                        <div className="flex gap-2">
-                          <Input id="corpUnit" placeholder="Enter Unit" className="flex-1" {...corporateRegister("unit")}/>
-                          <Button type="button" variant="outline">Not Applicable</Button>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Row 6: Email & Telephone */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="corpEmail">Email*</Label>
-                        <Input id="corpEmail" type="email" placeholder="Enter Email Address" {...corporateRegister("email")}/>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="corpTelephone">Telephone No.*</Label>
-                        <Input id="corpTelephone" placeholder="Enter Telephone Number" {...corporateRegister("telephone_no")}/>
-                      </div>
-                    </div>
-
-                    {/* Row 7: Mobile No */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="corpMobile">Mobile No</Label>
-                        <Input id="corpMobile" placeholder="Enter Mobile Number" {...corporateRegister("mobile_no")}/>
-                      </div>
-                    </div>
-
-                    {/* Action Buttons */}
-                    <div className="flex justify-end gap-3 pt-4">
-                      <Button 
-                        type="button" 
-                        variant="outline"
-                        onClick={() => setShowCustomerDialog(false)}
-                      >
-                        Cancel
-                      </Button>
-                      <Button 
-                        type="submit" 
-                        className="bg-green-600 hover:bg-green-700"
-                      >
-                        Save Customer
-                      </Button>
-                    </div>
-                  </form>
-                </TabsContent>
-              </Tabs>
+            <div className="flex justify-end gap-3 mt-6 pt-4 border-t">
+              <Button
+                variant="outline"
+                onClick={() => setShowUploadDocModal(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => {
+                  toast.success('All documents uploaded successfully');
+                  setShowUploadDocModal(false);
+                }}
+                className="bg-green-600 hover:bg-green-700"
+              >
+                Confirm Upload
+              </Button>
             </div>
-          </div>
+          </Card>
         </div>
       )}
     </div>
