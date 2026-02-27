@@ -11,40 +11,52 @@ class Stocks extends Model
 
     protected $table = 'stocks';
 
-	protected $fillable = [
-		'stock_code',
-		'agent_id',
-		'sell_curr',
-		'sell_amount',
-		'sell_rate',
-		'buy_curr',
-		'buy_amount',
-		'buy_rate',
-        'display_rate',
-		'balance',
-		'status',
-		'created_by',
-		'updated_by',
-	];
+		protected $fillable = [
+			'purchased_date',
+			'stock_code',
+			'agent_id',
+			'sell_curr',
+			'sell_amount',
+			'sell_rate',
+			'buy_curr',
+			'buy_amount',
+			'buy_rate',
+			'display_rate',
+			'balance',
+			'status',
+			'created_by',
+			'updated_by',
+		];
 
-	protected $casts = [
-		'agent_id' => 'integer',
-		'sell_curr' => 'integer',
+		protected $casts = [
+			'purchased_date' => 'date',
+			'agent_id' => 'integer',
+			'sell_curr' => 'integer',
 
-        'status' => 'integer',
+					'status' => 'integer',
 
-        'created_by' => 'integer',
-		'updated_by' => 'integer',
+					'created_by' => 'integer',
+			'updated_by' => 'integer',
 
-		// decimals: keep as string to avoid float rounding issues
-		'sell_amount' => 'decimal:8',
-		'sell_rate' => 'decimal:10',
+			// decimals: keep as string to avoid float rounding issues
+			'sell_amount' => 'decimal:8',
+			'sell_rate' => 'decimal:10',
 
-		'buy_curr' => 'integer',
-        'buy_amount' => 'decimal:8',
-		'buy_rate' => 'decimal:10',
+			'buy_curr' => 'integer',
+					'buy_amount' => 'decimal:8',
+			'buy_rate' => 'decimal:10',
 
-        'balance' => 'decimal:8',
-	];
+					'balance' => 'decimal:8',
+		];
+
+		public function buyCurrency()
+		{
+			return $this->belongsTo(Category::class, 'buy_curr');
+		}
+
+		public function sellCurrency()
+		{
+			return $this->belongsTo(Category::class, 'sell_curr');
+		}
 
 }

@@ -59,7 +59,7 @@ import { apiService } from '@/services/api';
 import stockService from '@/services/stockService';
 
 import { formatDateFull, formatDateShort } from '../../utils/dateUtils';
-import { formatNumber } from '../../utils/numberUtils';
+import { formatNumber, formatMoney, stripMoneyFormat } from '../../utils/numberUtils';
 import { handleApiResponse } from '../../utils/apiResponse';
 
 
@@ -353,9 +353,12 @@ export function CurrencyStock() {
         },
       });
 
-      const data = res.data?.stock?.data ?? [];
-      const total = res.data?.stock?.total ?? 0;
-      const lastPage = res.data?.stock?.last_page ?? 1;
+      // const data = res.data?.stock?.data ?? [];
+      // const total = res.data?.stock?.total ?? 0;
+      // const lastPage = res.data?.stock?.last_page ?? 1;
+      const data = res.data?.data ?? [];
+      const total = res.data?.meta?.total ?? 0;
+      const lastPage = res.data?.meta?.last_page ?? 1;
 
       setStockEntries(data);
       setTotalRecords(total);
@@ -568,6 +571,29 @@ export function CurrencyStock() {
     }
   };
 
+
+  const handleExport = async (type: 'pdf' | 'csv') => {
+
+    try {
+      const response = await stockService.export();
+
+      const url = window.URL.createObjectURL(
+        new Blob([response.data])
+      );
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", "stocks.xlsx");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+
   // Entry Form View
   if (activeView === 'entry') {
     return (
@@ -769,10 +795,12 @@ export function CurrencyStock() {
                   <td>
                     <Input 
                       id="buyAmount"
-                      type="number"
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
                       placeholder="e.g., 100000000"
-                      value={formData.buyAmount}
-                      onChange={(e) => handleInputChange('buyAmount', e.target.value)}
+                      value={formatMoney(formData.buyAmount)}
+                      onChange={(e) => handleInputChange('buyAmount', stripMoneyFormat(e.target.value))}
                       className="mt-2"
                       min="0"
                       step="0.01"
@@ -800,11 +828,13 @@ export function CurrencyStock() {
                   <td>
                     <Input 
                       id="buyRate"
-                      type="number"
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
                       placeholder="e.g., 0.00007692"
-                      value={formData.buyRate}
-                      onChange={(e) => handleInputChange('buyRate', e.target.value)}
-                      className="mt-2"
+                      value={formatMoney(formData.buyRate)}
+                      onChange={(e) => handleInputChange('buyRate', stripMoneyFormat(e.target.value))}
+                      className="mt-2 "
                       min="0"
                       step="0.00000001"
                     />                  
@@ -920,9 +950,10 @@ export function CurrencyStock() {
           <div>
           <Button
             variant="secondary"
+            onClick={() => handleExport('csv')}
             className="mr-2 shadow-lg hover:shadow-md transition-all duration-200">
-            <Download className="w-4 h-4 mr-2" />
-            Export Excel
+            <Download className="w-4 h-4 mr-0" />
+            Excel
           </Button>
 
           <PermissionView permission="create" permissions={stockPermissions}>

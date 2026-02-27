@@ -9,7 +9,7 @@ const stockService = {
 	create: (data) => crudClient.create(STOCKS_API, data),
 	update: (id, data) => crudClient.update(STOCKS_API, id, data),
 	delete: (id) => crudClient.remove(STOCKS_API, id),
-
+	export: () => apiClient.get(`${STOCKS_API}/export`, {responseType: "blob"}),
 	//openStock: (id) => apiClient.post(`${STOCKS_API}/${id}/open`),
 };
 

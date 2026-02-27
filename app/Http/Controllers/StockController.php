@@ -3,10 +3,21 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+
+use App\Http\Requests\StockListRequest;
+use App\Http\Requests\StockCreateRequest;
+use App\Http\Requests\StockEditRequest;
+use App\Http\Resources\StockResource;
+
+use App\Exports\StockExport;
+
 use App\Models\Stocks;
 use App\Models\Category;
 use App\Models\SystemSetting;
+
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
+
 
 class StockController extends Controller
 {
@@ -52,26 +63,24 @@ class StockController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request)
+    public function index(StockListRequest $request)
     {   
-        $itemsPerPage = $request->query('itemsPerPage', 50);
-        $currentPage  = $request->query('currentPage', 1);
+        $itemsPerPage = $request->validated()['itemsPerPage'] ?? 50;
+        $currentPage  = $request->validated()['currentPage'] ?? 1;
 
-        $search = trim((string) $request->query('search', ''));
-        $status = $request->query('status');
-        $agent  = $request->query('agent');
-        // $buyCurr = $request->query('buy_currency_id');
-        $buyCurr = $request->query('currency');
+        $search  = trim((string) ($request->validated()['search'] ?? ''));
+        $status  = $request->validated()['status'] ?? null;
+        $agent   = $request->validated()['agent'] ?? null;
+        $buyCurr = $request->validated()['currency'] ?? null;
 
         $query = Stocks::query()
             ->leftJoin('categories as curr', 'curr.id', '=', 'stocks.buy_curr')
             ->leftJoin('categories as sell_curr', 'sell_curr.id', '=', 'stocks.sell_curr')
-            // ->leftJoin('agents as a', 'a.id', '=', 'stocks.agent_id')
             ->select(
                 'stocks.*',
                 'curr.code as buy_currency_code',
                 'sell_curr.code as sell_currency_code'
-            );
+        );
 
         // ===== FILTERS =====
         if ($status !== null && $status !== 'all') {
@@ -112,54 +121,42 @@ class StockController extends Controller
         // ===== PAGINATION =====
         $stocks = $query->paginate($itemsPerPage, ['*'], 'page', $currentPage);
                 
-        return response()->json([
-            'stock' => $stocks
-        ]);
+        return StockResource::collection($stocks);
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
-    {
-        $request->validate([
-            'agent_id' => 'required|integer',
-            'sell_currency_id' => 'required|integer',
-            'sell_amount' => 'required|numeric|min:0',
-            'sell_rate' => 'required|numeric|min:0',
-            'buy_currency_id' => 'required|integer',
-            'buy_amount' => 'required|numeric|min:0',
-            'buy_rate' => 'required|numeric|min:0',
-            'date' => 'required|date',
-            'status' => 'required|numeric',
-        ]);
+    public function store(StockCreateRequest $request)
+    {   
+        $data = $request->validated();
 
         $stockCode = $this->generateStockCode(
-            $request->buy_currency_id,
-            $request->agent_id,
-            $request->date,
-            $request->buy_rate
+            $data['buy_currency_id'],
+            $data['agent_id'],
+            $data['date'],
+            $data['buy_rate']
         );
 
-        $display_rate = (float) $request->buy_rate;
+        $display_rate = (float) $data['buy_rate'];
         if ($display_rate < 1){
             $display_rate = 1 / $display_rate;
             $display_rate = (int) round($display_rate * 10000);
         }
         
         $stock = Stocks::create([
-            'purchased_date' -> $date,
+            'purchased_date' => $data['date'], 
             'stock_code' => $stockCode,
-            'agent_id' => $request->agent_id,
-            'sell_curr' => $request->sell_currency_id,
-            'sell_amount' => $request->sell_amount,
-            'sell_rate' => $request->sell_rate,
-            'buy_curr' => $request->buy_currency_id,
-            'buy_amount' => $request->buy_amount,
-            'buy_rate' => $request->buy_rate,
+            'agent_id' => $data['agent_id'],
+            'sell_curr' => $data['sell_currency_id'],
+            'sell_amount' => $data['sell_amount'],
+            'sell_rate' => $data['sell_rate'],
+            'buy_curr' => $data['buy_currency_id'],
+            'buy_amount' => $data['buy_amount'],
+            'buy_rate' => $data['buy_rate'],
             'display_rate' => $display_rate,
-            'balance' => $request->buy_amount,
-            'status' => $request->status,
+            'balance' => $data['buy_amount'],
+            'status' => $data['status'],
             'created_by' => auth()->id(),
         ]);
 
@@ -179,9 +176,11 @@ class StockController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Stocks $stock)
+    public function update(StockEditRequest $request, Stocks $stock)
     {
-        return DB::transaction(function () use ($request, $stock) {
+        $data = $request->validated();
+
+        return DB::transaction(function () use ($data, $stock) {
 
             // LOCK the row
             $stock = Stocks::where('id', $stock->id)
@@ -190,30 +189,22 @@ class StockController extends Controller
 
             // Closed stock cannot change
             if ($stock->status == 2) {
-                return response()->json([
-                    'message' => 'CLOSED stock cannot be edited anymore.'
-                ], 400);
+                return response()->json(['message' => 'CLOSED stock cannot be edited anymore.'], 400);
             }
 
             // Prevent update if utilized
             if ((float)$stock->buy_amount !== (float)$stock->balance) {
-                return response()->json([
-                    'message' => 'Stock already utilized/used up.'
-                ], 400);
+                return response()->json(['message' => 'Stock already utilized/used up.'], 400);
             }
 
-            $request->validate([
-                'status' => 'required|integer|in:0,1,2',
-            ]);
-
             $stock->update([
-                'status' => $request->status,
+                'status' => (int) $data['status'],
                 'updated_by' => auth()->id(),
             ]);
 
             return response()->json([
-                'message' => 'Stock status updated successfully.',
-                'data' => $stock
+            'message' => 'Stock status updated successfully.',
+            'data' => new StockResource($stock)
             ], 200);
         });      
     }
@@ -229,6 +220,9 @@ class StockController extends Controller
             ], 400);
         }
 
+        $stock->update([
+        'updated_by' => auth()->id(),
+        ]);
         $stock->delete();
 
         return response()->json([
@@ -263,6 +257,14 @@ class StockController extends Controller
         $rateFormatted = $rate;
 
         return "{$currencyCode}-{$agentCode}-{$dateFormatted}-{$sequence}@{$rateFormatted}";
+    }
+
+    public function exportExcel()
+    {
+        return Excel::download(
+            new StockExport,
+            'Stocks.xlsx'
+        );
     }
 
 }

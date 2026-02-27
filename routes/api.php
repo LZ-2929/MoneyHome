@@ -53,6 +53,7 @@ Route::middleware('auth:api')->group(function () {
 
 	Route::apiResource('corporateCustomer', CorporateCustomerController::class);
 
+	Route::get('/stocks/export', [StockController::class, 'exportExcel']);
 	Route::get('/stocks/summary-open', [StockController::class, 'summaryOpenStock']);
 	Route::apiResource('stocks', StockController::class);
 });
