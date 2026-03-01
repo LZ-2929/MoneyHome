@@ -13,25 +13,37 @@ export const stripMoneyFormat = (value: string): string => {
   return value.replace(/,/g, '').trim();
 };
 
-export const formatMoney = (value: string): string => {
-  if (!value) return '';
 
-  // Remove commas
-  const cleaned = value.replace(/,/g, '');
+export const formatMoney = (
+  value: string | number,
+  decimals?: number
+): string => {
+
+  if (value === null || value === undefined || value === '') {
+    return '';
+  }
+
+  // always convert to string
+  let cleaned = String(value).replace(/,/g, '');
 
   // Allow only digits + dot
   if (!/^\d*\.?\d*$/.test(cleaned)) {
-    return cleaned.slice(0, -1);
+    cleaned = cleaned.slice(0, -1);
   }
 
-  const [intPart, decimalPart] = cleaned.split('.');
+  let [intPart = '', decimalPart] = cleaned.split('.');
 
-  // Format integer part only
+  // apply decimal limit only if provided
+  if (decimalPart !== undefined && decimals !== undefined) {
+    decimalPart = decimalPart.slice(0, decimals);
+  }
+
+  // Format integer part
   const formattedInt = intPart
     ? intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
     : '';
 
-  // Preserve typing state:
+  // preserve typing state
   if (cleaned.endsWith('.')) {
     return formattedInt + '.';
   }

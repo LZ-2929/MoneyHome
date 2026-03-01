@@ -57,7 +57,7 @@ import { getPermissionByModule } from '@/lib/utils'
 import { PermissionView } from '@/components/PermissionView'
 
 import { formatDateFull, formatDateShort } from '../../utils/dateUtils';
-import { formatNumber } from '../../utils/numberUtils';
+import { formatNumber, formatMoney, stripMoneyFormat } from '../../utils/numberUtils';
 
 type CurrencyOption = {
   id: number;
@@ -68,6 +68,7 @@ type CurrencyProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
+
 
 interface CurrencyRate {
   id: number,
@@ -414,24 +415,33 @@ export function DailyCurrencyRate() {
   }, [currencyData]);
 
 
-  const handleRateChange = (id: number, field: 'rate_xe' | 'rate_calc' | 'markup_value' | 'markup_type', value: string | boolean) => {
+  const handleRateChange = (
+    id: number,
+    field: 'rate_xe' | 'rate_calc' | 'markup_value' | 'markup_type',
+    value: number | boolean
+  ) => {
     setCurrencyData(prev =>
       prev.map(item => {
-        if (item.id === id) {
-          let updatedItem = { ...item, [field]: value };
+        if (item.id !== id) return item;
 
-          // Recalculate rate_calc and rate if markup_value or markup_type changes
-          if (field === 'markup_value' || field === 'markup_type') {
-            updatedItem = {
-              ...updatedItem,
-              rate_calc: calculateRate(Number(updatedItem.rate_xe), Number(updatedItem.markup_value), updatedItem.markup_type, false),
-              rate: calculateRate(Number(updatedItem.rate_xe), Number(updatedItem.markup_value), updatedItem.markup_type, true)
-            };
-          }
+        const updatedItem: any = { ...item, [field]: value };
 
-          return updatedItem;
+        if (field === 'markup_value' || field === 'markup_type') {
+          updatedItem.rate_calc = calculateRate(
+            Number(updatedItem.rate_xe),
+            Number(updatedItem.markup_value),
+            Boolean(updatedItem.markup_type),
+            false
+          );
+          updatedItem.rate = calculateRate(
+            Number(updatedItem.rate_xe),
+            Number(updatedItem.markup_value),
+            Boolean(updatedItem.markup_type),
+            true
+          );
         }
-        return item;
+
+        return updatedItem;
       })
     );
   };
@@ -784,9 +794,9 @@ export function DailyCurrencyRate() {
                       {/* XE RATE */}
                       <td className="px-6 py-4">
                         <Input
-                          type="number"
-                          step="0.0001"
-                          value={currency.rate_xe}                          
+                          type="text"
+                          inputMode="decimal"
+                          value={formatMoney(currency.rate_xe)}                          
                           className="max-w-[150px] h-9 border-gray-300 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 text-right" 
                           readOnly
                         />
@@ -803,20 +813,20 @@ export function DailyCurrencyRate() {
                       {/* Markup Value */}
                       <td className="px-6 py-4">
                         <Input
-                          type="number"
-                          step="0.0001"
-                          value={currency.markup_value}
-                          className="max-w-[150px] h-9 border-gray-300 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 text-right"
-                          onChange={(e) => handleRateChange(currency.id, 'markup_value', e.target.value)}                       
+                          type="text"
+                          inputMode="decimal"
+                          value={formatMoney(currency.markup_value)}
+                          className="max-w-[150px] h-9 border-gray-300 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 text-right pr-8 px-3 py-1"
+                          onChange={(e) => handleRateChange(currency.id, 'markup_value', stripMoneyFormat(e.target.value))}                       
                         />
                       </td>
 
                       {/* Calculated Rate */}
                       <td className="px-6 py-4">
                         <Input
-                          type="number"
-                          step="0.0001"
-                          value={currency.rate_calc === Infinity ? 0 : currency.rate_calc}
+                          type="text"
+                          inputMode="decimal"
+                          value={formatMoney(currency.rate_calc === Infinity ? 0 : currency.rate_calc)}
                           readOnly
                           className="max-w-[150px] h-9 border-gray-300 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 text-right"
                         />
@@ -849,19 +859,19 @@ export function DailyCurrencyRate() {
                       {/* Display Rate */}
                       <td className="px-6 py-4">
                         <Input
-                          type="number"
-                          step="0.0001"
-                          value={currency.rate}
+                          type="text"
+                          inputMode="decimal"
+                          value={formatMoney(currency.rate)}
                           className="max-w-[150px] h-9 border-gray-300 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 text-right"
                           onChange={(e) => {
-                            const updatedValue = parseFloat(e.target.value);
-                            if (!isNaN(updatedValue)) {
-                              setCurrencyData((prevData) =>
-                                prevData.map((item) =>
-                                  item.id === currency.id ? { ...item, rate: updatedValue } : item
-                                )
-                              );
-                            }
+                            const raw  = stripMoneyFormat(e.target.value);                             
+                            const updatedValue = raw === '' ? '' : Number(raw);
+
+                            setCurrencyData((prevData) =>
+                              prevData.map((item) =>
+                                item.id === currency.id ? { ...item, rate: updatedValue } : item
+                              )
+                            );
                           }}                       
                         />
                       </td>

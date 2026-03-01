@@ -240,11 +240,59 @@
 }
 
 input[data-slot="input"].text-right {
-  padding-right: 0 !important; /* Removes extra padding */
+  /*padding-right: 0 !important;  Removes extra padding */
   text-align: right !important; /* Ensures the text aligns to the right */
 }
 
+/* Editable inputs → white */
+input[data-slot="input"]:not([readonly]):not(:disabled) {
+  background-color: white !important;
+  border:1px solid #ccc;
+  height: 32px !important;
+  min-height: 32px !important;
+}
 
+/* Readonly inputs → muted gray */
+input[data-slot="input"][readonly] {
+  background-color: #f1f1f1 !important;
+  border:1px solid #ccc;
+  height: 32px !important;
+  min-height: 32px !important;
+}
+
+/* Disabled inputs → lighter gray */
+input[data-slot="input"]:disabled {
+  background-color: hsl(var(--muted) / 0.5) !important;
+  border:1px solid #ccc;
+  height: 32px !important;
+  min-height: 32px !important;
+}
+
+/* Make Select (dropdown) triggers white like inputs */
+button[data-slot="select-trigger"]:not(:disabled) {
+  background-color: white !important;
+  border:1px solid #ccc;
+  height: 32px !important;
+  min-height: 32px !important;
+}
+
+button[data-slot="select-trigger"]:disabled {
+  background-color: #f1f1f1 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+}
+
+button[role="combobox"] {
+  height: 32px !important;
+  min-height: 32px !important;
+}
+
+button[data-slot="popover-trigger"] {
+  height: 32px !important;
+  min-height: 32px !important;
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+}
 
 /* CONTROL (FOR REACT-SELECT) */
 /* CONTROL */
