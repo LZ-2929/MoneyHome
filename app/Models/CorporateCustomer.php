@@ -7,26 +7,52 @@ use Illuminate\Database\Eloquent\Model;
 class CorporateCustomer extends Model
 {
     protected $fillable = [
-        'location_id',
         'customer_code',
         'name',
-        'active',
         'register_no',
+        'type',
+        'incorporateDate',
         'mc_license_no',
-        'contact_person',
-        'email',
-        'mobile_no',
+        'issuingAuthority',
+        'validFrom',
+        'validTill',
         'country',
-        'postal_code',
         'address',
         'address_2',
+        'postal_code',
         'unit',
-        'telephone_no',
+        'phone1',
+        'phone2',
+        'mobile_no',
+        'fax',
+        'email',
+        'remarks',
+        'repName',
+        'repIc',
+        'repNationality',
+        'repDob',
+        'repIdentifierType',
+        'repDoe',
+        'repPosition',
+        'repCountry',
+        'repAddress1',
+        'repAddress2',
+        'repPostalCode',
+        'repUnitNo',
+        'repPhoneNumber',
+        'repFax',
+        'repEmail',
+        'location_id',
     ];
 
     protected $casts = [
         'active' => 'boolean',
     ];
+
+    public function documents()
+    {
+        return $this->hasMany(Document::class, 'customer_id');
+    }
 
     public function location()
     {

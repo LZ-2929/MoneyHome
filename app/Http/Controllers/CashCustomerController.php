@@ -32,6 +32,18 @@ class CashCustomerController extends Controller
     {
         $data = $request->validated();
         $user = auth()->user();
+        $data = $request->validated();
+        // Convert dd-mm-yyyy → Y-m-d
+        if (!empty($data['dob'])) {
+            $data['dob'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['dob'])->format('Y-m-d');
+        }
+        if (!empty($data['doe'])) {
+            $data['doe'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['doe'])->format('Y-m-d');
+        }
+        $ccustomer = CashCustomer::create($data);
+        return (new CashCustomerResource($ccustomer))->response()->setStatusCode(201);
+
+        {/*}
         if(!isset($user->location_id)) {
             return response()->json(['message' => 'Invalid branch'], 400);
         }
@@ -39,6 +51,7 @@ class CashCustomerController extends Controller
         $data['location_id'] = $user->location_id;
         $ccustomer = CashCustomer::create($data);
         return (new CashCustomerResource($ccustomer))->response()->setStatusCode(201);
+        */}
     }
 
     public function update(CashCustomerEditRequest $request, CashCustomer $cashCustomer)
@@ -54,4 +67,22 @@ class CashCustomerController extends Controller
     //     $user->delete();
     //     return response()->json(null, 204);
     // }
+
+    public function documents()
+    {
+        return $this->hasMany(Document::class, 'customer_id');
+    }
+
+    public function deleteDocument($id, $type)
+    {
+        $customer = CashCustomer::findOrFail($id);
+        $document = $customer->documents()->where('type', $type)->first();
+
+        if (!$document) {
+            return response()->json(['message' => 'Document not found'], 404);
+        }
+
+        $document->delete();
+        return response()->json(['message' => 'Document deleted successfully']);
+    }
 }

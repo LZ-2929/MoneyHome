@@ -47,4 +47,12 @@ Route::middleware('auth:api')->group(function () {
 
 	Route::apiResource('cashCustomer', CashCustomerController::class);
 	Route::apiResource('corporateCustomer', CorporateCustomerController::class);
+
+	// Cash customer documents
+	Route::get('/cash-customers/{id}/documents', [CashCustomerController::class, 'getDocuments']);
+	Route::delete('/cash-customers/{id}/documents/{type}', [CashCustomerController::class, 'deleteDocument']);
+
+	// Corporate customer documents
+	Route::get('/corporate-customers/{id}/documents', [CorporateCustomerController::class, 'getDocuments']);
+	Route::delete('/corporate-customers/{id}/documents/{type}', [CorporateCustomerController::class, 'deleteDocument']);
 });

@@ -36,107 +36,230 @@ import { CorporateCustomerDetailsView } from './CorporateCustomerDetailsView';
 
 
 export function CustomerList() {
-   interface CashCustomer {
+
+  interface CashCustomer {
     id: string;
     customer_code: string;
     ic: string;
     name: string;
-    active: boolean;
     dob: string;
     nationality: string;
     id_type: string;
+    doe: string;
     country: string;
-    postal_code: string;
     address: string;
     address_2: string;
+    postal_code: string;
     unit: string;
     telephone_no: string;
     mobile_no: string;
+    MASType: string;
+    pendingRemarks: string;
+    employmentType: string;
+    sourceOfIncome: string;
+    occupation: string;
+    monthlyIncome: string;
+    companyName: string;
+    creditLimit: string;
+    employmentAddress: string;
+    active: boolean;
     location: string;
   }
 
   interface CorporateCustomer {
     id: string;
+
+    // General
     customer_code: string;
+    agent: boolean;
+    bank: boolean;
+    tradingType: string;
+    masCustomerType: string;
+
+    // Company
     name: string;
-    active: boolean;
     register_no: string;
+    type: string;
+    incorporateDate: string;
     mc_license_no: string;
-    contact_person: string;
-    email: string;
+    issuingAuthority: string;
+    validFrom: string;
+    validTill: string;
     country: string;
-    postal_code: string;
     address: string;
     address_2: string;
+    postal_code: string;
     unit: string;
-    telephone_no: string;
+    notApplicableUnit: boolean;
+    phone1: string;
+    phone2: string;
     mobile_no: string;
-    location: string;
+    fax: string;
+    email: string;
+    remarks: string;
+
+    // Company Representative
+    repName: string;
+    repIc: string;
+    repNationality: string;
+    repDob: string;
+    repIdentifierType: string;
+    repDoe: string;
+    repPosition: string;
+    repCountry: string;
+    repAddress1: string;
+    repAddress2: string;
+    repPostalCode: string;
+    repUnitNo: string;
+    repNotApplicable: boolean;
+    repPhoneNumber: string;
+    repFax: string;
+    repEmail: string;
+
+    // File uploads
+    acraCopyFile: File | null;
+    companyMemorandumFile: File | null;
+    licenseCopyFile: File | null;
   }
 
-  const cashFormDefaultValue = {
-          id: '',
-          customer_code: 'CASH',
-          ic: '',
-          name: '',
-          dob: '',
-          doe: '',
-          nationality: '',
-          id_type: '',
-          country: '',
-          postal_code: '',
-          address: '',
-          address_2: '',
-          unit: '',
-          telephone_no: '',
-          mobile_no: '',
+  interface PaginationMeta {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+  }
+
+  const cashFormDefaultValue: CashCustomer = {
+    id: '',
+    customer_code: 'CASH',
+    ic: '',
+    name: '',
+    dob: '',
+    nationality: '',
+    id_type: '',
+    doe: '',
+    country: '',
+    address: '',
+    address_2: '',
+    postal_code: '',
+    unit: '',
+    telephone_no: '',
+    mobile_no: '',
+    MASType: 'Local Individual',
+    pendingRemarks: '',
+    employmentType: '',
+    sourceOfIncome: '',
+    occupation: '',
+    monthlyIncome: '0.00',
+    companyName: '',
+    creditLimit: '0.00',
+    employmentAddress: '',
+    active: true,
+    location: '',
   };
 
-  const corporateFormDefaultValue = {
-          id: '',
-          customer_code: 'CORP',
-          name: '',
-          register_no: '',
-          mc_license_no: '',
-          contact_person: '',
-          email: '',
-          mobile_no: '',
-          country: '',
-          postal_code: '',
-          address: '',
-          address_2: '',
-          unit: '',
-          telephone_no: '',
+  const corporateFormDefaultValue: CorporateCustomer = {
+    id: '',
+    customer_code: 'CORP',
+    agent: false,
+    bank: false,
+    tradingType: '',
+    masCustomerType: '',
+
+    name: '',
+    register_no: '',
+    type: 'Private Limited',
+    incorporateDate: '',
+    mc_license_no: '',
+    issuingAuthority: '',
+    validFrom: '',
+    validTill: '',
+    country: 'SINGAPORE',
+    address: '',
+    address_2: '',
+    postal_code: '',
+    unit: '',
+    notApplicableUnit: false,
+    phone1: '',
+    phone2: '',
+    mobile_no: '',
+    fax: '',
+    email: '',
+    remarks: '',
+
+    repName: '',
+    repIc: '',
+    repNationality: '',
+    repDob: '',
+    repIdentifierType: '',
+    repDoe: '',
+    repPosition: '',
+    repCountry: '',
+    repAddress1: '',
+    repAddress2: '',
+    repPostalCode: '',
+    repUnitNo: '',
+    repNotApplicable: false,
+    repPhoneNumber: '',
+    repFax: '',
+    repEmail: '',
+
+    acraCopyFile: null,
+    companyMemorandumFile: null,
+    licenseCopyFile: null,
   };
 
-  const { loading: cashCustomerLoading, execute: executeCashCustomer, error: errcashCustomer, meta: cashCustomerMeta} = useFetch(cashCustomerService.getAll);
-  const { loading: corporateCustomerLoading, execute: executeCorporateCustomer, error: errCorporateCustomer, meta: corporateCustomerMeta} = useFetch(corporateCustomerService.getAll);
-  const { control: cashControl, register: cashRegister, handleSubmit: handleCashSubmit, reset: cashReset, formState: { isSubmitting: cashSubmitting, errors: cashError } } = useForm({ defaultValues: cashFormDefaultValue});
-  const { control: corporateControl, register: corporateRegister, handleSubmit: handleCorporateSubmit, reset: corporateReset, formState: { isSubmitting: corporateSubmitting, errors: corporateError } } = useForm({ defaultValues: corporateFormDefaultValue});
-
+  // State for customers
+  const [cashCustomers, setCashCustomer] = useState<CashCustomer[]>([]);
+  const [corporateCustomers, setCorporateCustomer] = useState<CorporateCustomer[]>([]);
   const [activeTab, setActiveTab] = useState<'cash' | 'corporate'>('cash');
+
+  // Modal state
   const [showCustomerDialog, setShowCustomerDialog] = useState(false);
   const [customerModalTab, setCustomerModalTab] = useState<'cash' | 'corporate'>('cash');
-  const [editState, setEditState] = useState(false);  
-
-  const [showScanDialog, setShowScanDialog] = useState(false);
-  const [showUploadDialog, setShowUploadDialog] = useState(false);
-  const [scanningActive, setScanningActive] = useState(false);
-  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
-  const [scannedData, setScannedData] = useState<any>(null);
-  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [editState, setEditState] = useState(false);
   const [pendingData, setPendingData] = useState<any>(null);
 
-  // Document Upload States
+  // Upload state
+  const [uploadedDocs, setUploadedDocs] = useState<Record<string, File[]>>({});
   const [showUploadDocModal, setShowUploadDocModal] = useState(false);
-  const [documents, setDocuments] = useState<{ [key: string]: any }>({
-    nricFront: null,
-    nricBack: null,
+  const [documents, setDocuments] = useState({
+    nricFront: null as File | null,
+    nricBack: null as File | null,
     customerPhoto: null as File | null,
     momDocument: null as File | null,
     addressProof: null as File | null,
     additionalDocs: [] as File[],
   });
+
+  // Fetch hooks
+  const { loading: cashCustomerLoading, execute: executeCashCustomer, error: errcashCustomer, meta: cashCustomerMeta} = useFetch(cashCustomerService.getAll);
+  const { loading: corporateCustomerLoading, execute: executeCorporateCustomer, error: errCorporateCustomer, meta: corporateCustomerMeta} = useFetch(corporateCustomerService.getAll);
+
+  // Refresh helpers
+  const refreshCashCustomers = async () => {
+    const res = await executeCashCustomer({ pageSize: 10, page: 1 });
+    setCashCustomer(res.data ?? []);
+  };
+
+  const refreshCorporateCustomers = async () => {
+    const res = await executeCorporateCustomer({ pageSize: 10, page: 1 });
+    setCorporateCustomer(res.data ?? []);
+  };
+
+  // Handle edit click
+  const handleEditCustomer = (customer: CashCustomer | CorporateCustomer, type: 'cash' | 'corporate') => {
+    setCustomerModalTab(type);
+    setPendingData(customer);
+    setShowCustomerDialog(true);
+    setEditState(true);
+
+    // Ensure uploadedDocs entry exists
+    setUploadedDocs(prev => ({
+      ...prev,
+      [customer.id]: prev[customer.id] || []
+    }));
+  };
 
   // Cash Customer States
   const [cashLocation, setCashLocation] = useState('');
@@ -153,16 +276,13 @@ export function CustomerList() {
   const [corpEntriesPerPage, setCorpEntriesPerPage] = useState('10');
   const [corpCurrentPage, setCorpCurrentPage] = useState(1);
 
-  const [cashCustomers, setCashCustomer] = useState<CashCustomer[] | []>([]);
-  const [corporateCustomers, setCorporateCustomer] = useState<CorporateCustomer[] | []>([]);
-
-    // Filter cash customers
+  // Filter cash customers
   const debouncedCashLocationSearch = useDebounce(cashLocation, 500);
   const debouncedCashNameSearch = useDebounce(cashNameFilter, 500);
   const debouncedCashPhoneSearch = useDebounce(cashPhoneFilter, 500);
   const debouncedCorpLocationSearch = useDebounce(corpLocation, 500);
   const debouncedCorpPhoneSearch = useDebounce(corpPhoneFilter, 500);
-  
+
   useEffect(() => {
     if (activeTab === 'cash') {
       (async () => {
@@ -192,168 +312,6 @@ export function CustomerList() {
     }
   }, [debouncedCashLocationSearch, debouncedCashNameSearch, debouncedCashPhoneSearch, statusFilter, cashEntriesPerPage, cashCurrentPage, corpEntriesPerPage, corpCurrentPage, debouncedCorpLocationSearch, debouncedCorpPhoneSearch, corpStatus, activeTab]);
 
-  // Handle edit click
-  const handleEditCustomer = (customer: CashCustomer | CorporateCustomer, type: 'cash' | 'corporate') => {
-    setCustomerModalTab(type);
-    setPendingData(customer);
-    setShowCustomerDialog(true);
-  };
-
-  const [uploadedDocs, setUploadedDocs] = useState<Record<string, File[]>>({});
-  // Handle Document Upload
-  const handleDocumentUpload = (type: keyof typeof documents, file: File) => {
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('File size must be less than 5MB');
-      return;
-    }
-
-    if (type === 'additionalDocs') {
-      setDocuments(prev => ({
-        ...prev,
-        additionalDocs: [...(prev.additionalDocs as File[]), file]
-      }));
-    } else {
-      setDocuments(prev => ({
-        ...prev,
-        [type]: file
-      }));
-    }
-    toast.success(`${file.name} uploaded successfully`);
-  };
-
-  // Remove Document
-  const handleRemoveDocument = (type: keyof typeof documents, index?: number) => {
-    if (type === 'additionalDocs' && index !== undefined) {
-      setDocuments(prev => ({
-        ...prev,
-        additionalDocs: prev.additionalDocs.filter((_, i) => i !== index)
-      }));
-    } else {
-      setDocuments(prev => ({
-        ...prev,
-        [type]: null
-      }));
-    }
-    toast.success('Document removed');
-  };
-
-  const handleCashPrint = () => {
-    const printWindow = window.open('', '', 'height=600,width=800');
-    if (printWindow) {
-      const statusText = statusFilter === 'all' ? 'All' : statusFilter === 'active' ? 'Active' : 'Inactive';
-      printWindow.document.write('<html><head><title>Cash Customer Report - ' + statusText + '</title>');
-      printWindow.document.write('<style>');
-      printWindow.document.write('body { font-family: Arial, sans-serif; margin: 20px; }');
-      printWindow.document.write('h1 { color: #333; margin-bottom: 10px; }');
-      printWindow.document.write('.info { color: #666; margin-bottom: 20px; font-size: 14px; }');
-      printWindow.document.write('table { width: 100%; border-collapse: collapse; margin-top: 20px; }');
-      printWindow.document.write('th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }');
-      printWindow.document.write('th { background-color: #f2f2f2; font-weight: bold; }');
-      printWindow.document.write('.status-active { color: #16a34a; font-weight: bold; }');
-      printWindow.document.write('.status-inactive { color: #64748b; }');
-      printWindow.document.write('@media print { button { display: none; } }');
-      printWindow.document.write('</style></head><body>');
-      printWindow.document.write('<h1>Cash Customer Report</h1>');
-      printWindow.document.write('<div class="info">');
-      printWindow.document.write('<p>Status: ' + statusText + ' Customers</p>');
-      printWindow.document.write('<p>Total Records: ' + cashCustomers.length + '</p>');
-      printWindow.document.write('<p>Generated: ' + new Date().toLocaleString() + '</p>');
-      printWindow.document.write('</div>');
-      printWindow.document.write('<table>');
-      printWindow.document.write('<thead><tr>');
-      printWindow.document.write('<th>S.No.</th>');
-      printWindow.document.write('<th>Cust Code</th>');
-      printWindow.document.write('<th>Name</th>');
-      printWindow.document.write('<th>Phone</th>');
-      printWindow.document.write('<th>DOB</th>');
-      printWindow.document.write('<th>NRIC No</th>');
-      printWindow.document.write('<th>Status</th>');
-      printWindow.document.write('</tr></thead><tbody>');
-      
-      cashCustomers.forEach((customer, index) => {
-        const statusClass = customer.status === 'active' ? 'status-active' : 'status-inactive';
-        printWindow.document.write('<tr>');
-        printWindow.document.write('<td>' + (index + 1) + '</td>');
-        printWindow.document.write('<td>' + customer.custCode + '</td>');
-        printWindow.document.write('<td>' + customer.name + '</td>');
-        printWindow.document.write('<td>' + customer.phone + '</td>');
-        printWindow.document.write('<td>' + customer.dob + '</td>');
-        printWindow.document.write('<td>' + customer.nricNo + '</td>');
-        printWindow.document.write('<td class="' + statusClass + '">' + (customer.status === 'active' ? 'Active' : 'Inactive') + '</td>');
-        printWindow.document.write('</tr>');
-      });
-      
-      printWindow.document.write('</tbody></table>');
-      printWindow.document.write('</body></html>');
-      printWindow.close();
-      printWindow.focus();
-      setTimeout(() => {
-        printWindow.print();
-      }, 250);
-    }
-  };
-
-  const handleExport = (type: 'pdf' | 'csv') => {
-    console.log(`Exporting ${activeTab} customers to ${type.toUpperCase()}...`);
-    alert(`Export ${type.toUpperCase()} functionality would be implemented here`);
-  };
-
-  const handleCashCustomerFormSubmit = async (vals: any) => {
-    try{
-      if(editState)
-        await cashCustomerService.update(vals.id, vals);
-      else
-        await cashCustomerService.create(vals);
-
-      toast.success(`Cash Customer created successfully`);
-    }
-    catch(e) {
-        const message = e?.response?.data?.message || e?.message || 'Failed to create cash user';
-        toast.error(message);
-    }
-    finally {
-      const params = { pageSize: cashEntriesPerPage, page: cashCurrentPage }
-      const cashCustomer = await executeCashCustomer(params); 
-      setCashCustomer(cashCustomer.data ?? []);
-
-      setShowCustomerDialog(false);
-      setEditState(false);
-      cashReset(cashFormDefaultValue);
-      corporateReset(corporateFormDefaultValue);
-    }
-  }
-
-  const handleCorperateCustomerFormSubmit = async (vals: any) => {
-    try{
-      if(editState)
-          await corporateCustomerService.update(vals.id, vals);
-      else
-          await corporateCustomerService.create(vals);
-
-      toast.success(`Corporate Customer created successfully`);
-    }
-    catch(e) {
-        const message = e?.response?.data?.message || e?.message || 'Failed to create corporate user';
-        toast.error(message);
-    }
-    finally {
-      const params = { pageSize: corpEntriesPerPage, page: corpCurrentPage }
-      const corporateCustomer = await executeCorporateCustomer(params);
-      setCorporateCustomer(corporateCustomer.data ?? []);
-      setShowCustomerDialog(false);
-      setEditState(false);
-      cashReset(cashFormDefaultValue);
-      corporateReset(corporateFormDefaultValue);
-    }
-  }
-
-  const setCustomer = (customer: any, type: 'cash' | 'corporate') => {
-    if(type == 'cash') 
-      cashReset(customer);
-    else
-      corporateReset(customer);
-  }
-
   // Pagination for cash customers
   const cashTotalPages = cashCustomerMeta?.last_page ?? 0;
   const cashStartIndex = (cashCustomerMeta?.current_page - 1) * parseInt(cashEntriesPerPage);
@@ -365,6 +323,44 @@ export function CustomerList() {
   const corpStartIndex = (corporateCustomerMeta?.current_page - 1) * parseInt(corpEntriesPerPage);
   const corpEndIndex = (corpStartIndex + corporateCustomerMeta?.per_page) > corporateCustomerMeta?.total ? corporateCustomerMeta?.total : (corpStartIndex + corporateCustomerMeta?.per_page);
   const corpTotalCount = corporateCustomerMeta?.total;
+
+  const handleCashPrint = () => {
+    toast.success('Print functionality would be implemented here');
+  };
+
+  const handleExport = (format: string) => {
+    toast.success(`Export as ${format.toUpperCase()} would be implemented here`);
+  };
+
+  const handleDocumentUpload = (documentType: string, file: File) => {
+    if (documentType === 'additionalDocs') {
+      setDocuments(prev => ({
+        ...prev,
+        additionalDocs: [...prev.additionalDocs, file],
+      }));
+    } else {
+      setDocuments(prev => ({
+        ...prev,
+        [documentType]: file,
+      }));
+    }
+    toast.success(`${documentType} uploaded successfully`);
+  };
+
+  const handleRemoveDocument = (documentType: string, index?: number) => {
+    if (documentType === 'additionalDocs' && index !== undefined) {
+      setDocuments(prev => ({
+        ...prev,
+        additionalDocs: prev.additionalDocs.filter((_, i) => i !== index),
+      }));
+    } else {
+      setDocuments(prev => ({
+        ...prev,
+        [documentType]: null,
+      }));
+    }
+    toast.success('Document removed');
+  };
 
   const renderPagination = (currentPage: number, totalPages: number, setCurrentPage: (page: number) => void) => {
     const pages = [];
@@ -803,9 +799,10 @@ export function CustomerList() {
                       <TableHead>Branch</TableHead>
                       <TableHead>Cust Code</TableHead>
                       <TableHead>Customer Name</TableHead>
-                      <TableHead>Mobile No</TableHead>
-                      <TableHead>Telephone No</TableHead>
-                      <TableHead>Email</TableHead>
+                      <TableHead>Phone Number</TableHead>
+                      <TableHead>Representative Person</TableHead>
+                      <TableHead>Rep Phone Number</TableHead>
+                      <TableHead>Rep Email</TableHead>
                       <TableHead>Company Reg No</TableHead>
                       <TableHead>Money Changer License</TableHead>
                       <TableHead>Status</TableHead>
@@ -833,13 +830,16 @@ export function CustomerList() {
                             {customer.name}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
-                            {customer.mobile_no || '-'}
+                            {customer.phone1 || '-'}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
-                            {customer.telephone_no || '-'}
+                            {customer.repName || '-'}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
-                            {customer.email || '-'}
+                            {customer.repPhoneNumber || '-'}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {customer.repEmail || '-'}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
                             {customer.register_no || '-'}
@@ -941,67 +941,53 @@ export function CustomerList() {
               </Button>
             </div>
 
-            {!editState ? (
-              <div className="p-6">
-                {/* Tabs to choose Cash or Corporate */}
+              {!editState ? (
                 <Tabs value={customerModalTab} onValueChange={(value) => setCustomerModalTab(value as 'cash' | 'corporate')}>
                   <div className="px-6 mt-6">
                     <TabsList className="grid w-full max-w-xs grid-cols-2 mt-4">
                       <TabsTrigger value="cash" className="gap-2" disabled={editState}>
-                        <Users className="h-4 w-4" />
-                        Cash
+                        <Users className="h-4 w-4" /> Cash
                       </TabsTrigger>
                       <TabsTrigger value="corporate" className="gap-2" disabled={editState}>
-                        <Building2 className="h-4 w-4" />
-                        Corporate
+                        <Building2 className="h-4 w-4" /> Corporate
                       </TabsTrigger>
                     </TabsList>
                   </div>
 
                   <TabsContent value="cash">
                     <CustomerDetailsView
-                      customer={pendingData || cashFormDefaultValue}
+                      customer={cashFormDefaultValue}
                       onClose={() => setShowCustomerDialog(false)}
-                      onScan={() => setShowScanDialog(true)}
                       onUploadDialog={() => setShowUploadDocModal(true)}
-                      onUpload={(file) => {
-                        if (!pendingData?.id) return;
-                        setUploadedDocs(prev => ({
-                          ...prev,
-                          [pendingData.id]: [...(prev[pendingData.id] || []), file],
-                        }));
-                      }}
-                      uploadedFiles={pendingData?.id ? uploadedDocs[pendingData.id] || [] : []}
+                      uploadedFiles={[]}
+                      onUpload={() => {}}
+                      onSave={refreshCashCustomers}
+                      onDelete={refreshCashCustomers}
                     />
                   </TabsContent>
 
                   <TabsContent value="corporate">
                     <CorporateCustomerDetailsView
-                      customer={pendingData || corporateFormDefaultValue}
+                      customer={corporateFormDefaultValue}
                       onClose={() => setShowCustomerDialog(false)}
-                      onScan={() => setShowScanDialog(true)}
                       onUploadDialog={() => setShowUploadDocModal(true)}
-                      onUpload={(file) => {
-                        if (!pendingData?.id) return;
-                        setUploadedDocs(prev => ({
-                          ...prev,
-                          [pendingData.id]: [...(prev[pendingData.id] || []), file],
-                        }));
-                      }}
-                      onKYCForm={() => setShowUploadDialog(true)}
-                      uploadedFiles={pendingData?.id ? uploadedDocs[pendingData.id] || [] : []}
+                      uploadedFiles={[]}
+                      onUpload={() => {}}
+                      onSave={refreshCorporateCustomers}
+                      onDelete={refreshCorporateCustomers}
+                      onKYCForm={() => {}}
+                      onSaveBeneficiary={() => {}}
+                      onDeleteBeneficiary={() => {}}
                     />
                   </TabsContent>
                 </Tabs>
-              </div>
-            ) : (
-              <div className="p-6">
-                {customerModalTab === 'cash' ? (
+              ) : (
+                customerModalTab === 'cash' ? (
                   <CustomerDetailsView
                     customer={pendingData || cashFormDefaultValue}
                     onClose={() => setShowCustomerDialog(false)}
-                    onScan={() => setShowScanDialog(true)}
                     onUploadDialog={() => setShowUploadDocModal(true)}
+                    uploadedFiles={pendingData?.id ? uploadedDocs[pendingData.id] || [] : []}
                     onUpload={(file) => {
                       if (!pendingData?.id) return;
                       setUploadedDocs(prev => ({
@@ -1009,14 +995,15 @@ export function CustomerList() {
                         [pendingData.id]: [...(prev[pendingData.id] || []), file],
                       }));
                     }}
-                    uploadedFiles={pendingData?.id ? uploadedDocs[pendingData.id] || [] : []}
+                    onSave={refreshCashCustomers}
+                    onDelete={refreshCashCustomers}
                   />
                 ) : (
                   <CorporateCustomerDetailsView
                     customer={pendingData || corporateFormDefaultValue}
                     onClose={() => setShowCustomerDialog(false)}
-                    onScan={() => setShowScanDialog(true)}
                     onUploadDialog={() => setShowUploadDocModal(true)}
+                    uploadedFiles={pendingData?.id ? uploadedDocs[pendingData.id] || [] : []}
                     onUpload={(file) => {
                       if (!pendingData?.id) return;
                       setUploadedDocs(prev => ({
@@ -1024,12 +1011,14 @@ export function CustomerList() {
                         [pendingData.id]: [...(prev[pendingData.id] || []), file],
                       }));
                     }}
-                    onKYCForm={() => setShowUploadDialog(true)}
-                    uploadedFiles={pendingData?.id ? uploadedDocs[pendingData.id] || [] : []}
+                    onSave={refreshCorporateCustomers}
+                    onDelete={refreshCorporateCustomers}
+                    onKYCForm={() => {}}
+                    onSaveBeneficiary={() => {}}
+                    onDeleteBeneficiary={() => {}}
                   />
-                )}
-              </div>
-            )}
+                )
+              )}
           </div>
         </div>
       )}
@@ -1309,7 +1298,7 @@ export function CustomerList() {
 
             <div className="flex justify-end gap-3 mt-6 pt-4 border-t">
               <Button
-                variant="outline"
+                variant="outline" className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                 onClick={() => setShowUploadDocModal(false)}
               >
                 Cancel
@@ -1319,7 +1308,7 @@ export function CustomerList() {
                   toast.success('All documents uploaded successfully');
                   setShowUploadDocModal(false);
                 }}
-                className="bg-green-600 hover:bg-green-700"
+                className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
               >
                 Confirm Upload
               </Button>

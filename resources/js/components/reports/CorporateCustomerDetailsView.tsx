@@ -16,9 +16,11 @@ import {
   SelectValue,
 } from '../ui/select';
 import { toast } from 'sonner';
+import corporateCustomerService from '@/services/corporateCustomerService';
 
 interface Beneficiary {
-  id: number;
+  id: number|null; 
+  customer_id: string; // link to parent customer
   name: string;
   relationship: string;
   phone: string;
@@ -39,78 +41,84 @@ interface Beneficiary {
 interface CorporateCustomerDetailsViewProps {
   customer: any;
   onClose: () => void;
-  onScan: () => void;
   onUpload: (file: File) => void;
   onKYCForm: () => void;
   uploadedFiles: File[];
   onUploadDialog: () => void;
+  onSave: (data: any) => void;
+  onDelete: (id: string) => void;
+  onSaveBeneficiary: (bene: Beneficiary) => void;
+  onDeleteBeneficiary: (id: number) => void;
+
 }
 
 
-export function CorporateCustomerDetailsView({ customer, onClose, onScan, onUpload, onKYCForm, uploadedFiles, onUploadDialog }: CorporateCustomerDetailsViewProps) {
+export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKYCForm, uploadedFiles, onUploadDialog, onSave, onDelete }: CorporateCustomerDetailsViewProps) {
 
   const [activeTab, setActiveTab] = useState('information');
   const [isAddingBene, setIsAddingBene] = useState(false);
   const [editingBeneId, setEditingBeneId] = useState<number | null>(null);
 
   const [formData, setFormData] = useState({
+    id: customer.id || '',
+    location: customer.location || '',
+
     // General
-    code: customer.custCode || '',
-    agent: false,
+    customer_code: customer.customer_code || 'CORP',
+    agent: customer.agent ?? false,
+    bank: customer.bank ?? false,
     tradingType: customer.tradingType || '',
     masCustomerType: customer.masCustomerType || '',
-    
+
     // Company
-    customerName: customer.custName || customer.name || '',
-    regnNo: customer.companyRegNo || '201207832C',
-    type: 'Private Limited',
-    place: '',
-    incorporateDate: '29-02-2012',
-    license: '',
-    turnOver: '0',
-    validFrom: '',
-    validTill: '',
-    issuingAuthority: '',
-    country: 'SINGAPORE',
-    postalCode: customer.postalCode || '588179',
-    address1: '170 UPPER BUKIT TIMAH ROAD',
-    address2: 'BUKIT TIMAH SHOPPING CENTRE',
-    unitNo: '#02-55',
-    notApplicableUnit: false,
-    phone1: '64693393',
-    phone2: '81824891',
-    fax: '',
-    mobile: '',
-    email: customer.email || 'ERICLIM.MMS@GMAIL.COM',
-    remarks: '',
-    
+    name: customer.name || '',
+    register_no: customer.register_no || '',
+    type: customer.type || 'Private Limited',
+    incorporateDate: customer.incorporateDate || '',
+    mc_license_no: customer.mc_license_no || '',
+    issuingAuthority: customer.issuingAuthority || '',
+    validFrom: customer.validFrom || '',
+    validTill: customer.validTill || '',
+    country: customer.country || 'SINGAPORE',
+    address: customer.address || '',
+    address_2: customer.address_2 || '',
+    postal_code: customer.postal_code || '',
+    unit: customer.unit || '',
+    notApplicableUnit: customer.notApplicableUnit ?? false,
+    phone1: customer.phone1 || '',
+    phone2: customer.phone2 || '',
+    mobile_no: customer.mobile_no || '',
+    fax: customer.fax || '',
+    email: customer.email || '',
+    remarks: customer.remarks || '',
+
     // Company Representative
-    contact: 'LIM BOO SOON',
-    identifierType: 'SINGAPORE CITIZEN',
-    ic: customer.ic || 'S1389869C',
-    password: '',
-    nationality: 'SINGAPOREAN',
-    repCountry: 'SINGAPORE',
-    repPostalCode: '761337',
-    repAddress1: '337A YISHUN AVENUE 6',
-    repAddress2: 'YISHUN BOARDWALK',
-    repUnitNo: '#10-607',
-    repNotApplicable: false,
-    phoneNumber: '81824891',
-    repFax: '',
-    repEmail: '',
-    dob: customer.dob || '04-11-1959',
-    position: 'DIRECTOR',
-    doe: '',
-    allowOnline: 'yes',
-    
+    repName: customer.repName || '',
+    repIc: customer.repIc || '',
+    repNationality: customer.repNationality || '',
+    repDob: customer.repDob || '',
+    repIdentifierType: customer.repIdentifierType || '',
+    repDoe: customer.repDoe || '',
+    repPosition: customer.repPosition || '',
+    repCountry: customer.repCountry || '',
+    repAddress1: customer.repAddress1 || '',
+    repAddress2: customer.repAddress2 || '',
+    repPostalCode: customer.repPostalCode || '',
+    repUnitNo: customer.repUnitNo || '',
+    repNotApplicable: customer.repNotApplicable ?? false,
+    repPhoneNumber: customer.repPhoneNumber || '',
+    repFax: customer.repFax || '',
+    repEmail: customer.repEmail || '',
+
     // File uploads
     acraCopyFile: null,
     companyMemorandumFile: null,
     licenseCopyFile: null,
   });
 
-  const [beneFormData, setBeneFormData] = useState({
+  const [beneFormData, setBeneFormData] = useState<Beneficiary>({
+    id: null,
+    customer_id: formData.id,  // link to parent customer
     name: '',
     relationship: '',
     phone: '',
@@ -128,27 +136,7 @@ export function CorporateCustomerDetailsView({ customer, onClose, onScan, onUplo
     screeningType: '',
   });
 
-  // Mock beneficiaries data
-  const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([
-    {
-      id: 1,
-      name: 'JOHN DOE',
-      relationship: 'Brother',
-      phone: '+60123456789',
-      bankName: 'Maybank',
-      accountNumber: '1234567890',
-      country: 'Malaysia',
-      address: 'Kuala Lumpur, Malaysia',
-      telephone: '',
-      sourceOfFund: '',
-      swiftCode: '',
-      bank: '',
-      branch: '',
-      accountNo: '',
-      postalCode: '',
-      screeningType: '',
-    },
-  ]);
+  const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
 
   const handleInputChange = (field: string, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -166,13 +154,25 @@ export function CorporateCustomerDetailsView({ customer, onClose, onScan, onUplo
     }
   };
 
-  const handleSave = () => {
-    toast.success('Customer details saved successfully');
+  const handleSave = async () => {
+    try {
+      if (formData.id) {
+        await corporateCustomerService.update(formData.id, formData);
+      } else {
+        await corporateCustomerService.create(formData);
+      }
+      toast.success("Corporate customer saved successfully");
+      onSave(formData); // notify parent to refresh list
+    } catch (e) {
+      toast.error("Failed to save corporate customer");
+    }
   };
 
-  const handleDelete = () => {
-    if (window.confirm('Are you sure you want to delete this customer?')) {
-      toast.success('Customer deleted successfully');
+  const handleDelete = async () => {
+    if (window.confirm("Delete this corporate customer?")) {
+      await corporateCustomerService.delete(formData.id);
+      toast.success("Corporate customer deleted");
+      onDelete(formData.id);
       onClose();
     }
   };
@@ -185,6 +185,8 @@ export function CorporateCustomerDetailsView({ customer, onClose, onScan, onUplo
     setIsAddingBene(true);
     setEditingBeneId(null);
     setBeneFormData({
+      id: null,
+      customer_id: formData.id,  // link to parent customer
       name: '',
       relationship: '',
       phone: '',
@@ -207,6 +209,8 @@ export function CorporateCustomerDetailsView({ customer, onClose, onScan, onUplo
     setIsAddingBene(true);
     setEditingBeneId(bene.id);
     setBeneFormData({
+      id: bene.id,
+      customer_id: bene.customer_id,
       name: bene.name,
       relationship: bene.relationship,
       phone: bene.phone,
@@ -247,17 +251,26 @@ export function CorporateCustomerDetailsView({ customer, onClose, onScan, onUplo
       toast.success('Beneficiary updated successfully');
     } else {
       // Add new beneficiary
+      const newId =
+        beneficiaries.length > 0
+          ? Math.max(...beneficiaries.map(b => b.id ?? 0)) + 1
+          : 1;
+
       const newBene: Beneficiary = {
-        id: Math.max(...beneficiaries.map(b => b.id), 0) + 1,
         ...beneFormData,
+        id: newId,                        // overwrite any id from the form
+        customer_id: formData.id,         // link to parent customer
       };
+
       setBeneficiaries(prev => [...prev, newBene]);
-      toast.success('Beneficiary added successfully');
+      toast.success("Beneficiary added successfully");
     }
 
     setIsAddingBene(false);
     setEditingBeneId(null);
     setBeneFormData({
+      id: null,
+      customer_id: formData.id,  // link to parent customer
       name: '',
       relationship: '',
       phone: '',
@@ -287,6 +300,8 @@ export function CorporateCustomerDetailsView({ customer, onClose, onScan, onUplo
     setIsAddingBene(false);
     setEditingBeneId(null);
     setBeneFormData({
+      id: null,
+      customer_id: formData.id,
       name: '',
       relationship: '',
       phone: '',
@@ -319,7 +334,7 @@ export function CorporateCustomerDetailsView({ customer, onClose, onScan, onUplo
             </h3>
             {/* Right side: Action buttons */}
             <div className="flex items-center gap-3">
-              {/* Scan Button */}
+              {/* Scan Button
               <Button
                 variant="default"
                 className="bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-2"
@@ -327,7 +342,7 @@ export function CorporateCustomerDetailsView({ customer, onClose, onScan, onUplo
               >
                 <ScanLine className="w-4 h-4" />
                 Scan
-              </Button>
+              </Button>*/}
 
               {/* Upload KYC Form (Corporate only) */}
               {onKYCForm && (
@@ -360,18 +375,18 @@ export function CorporateCustomerDetailsView({ customer, onClose, onScan, onUplo
           </div>
             <div className="grid grid-cols-12 gap-6 items-start">
               <div className="col-span-2">
-                <Label htmlFor="code" className="text-sm">
+                <Label htmlFor="customer_code" className="text-sm">
                   Code <span className="text-red-500">*</span>
                 </Label>
                 <Input
-                  id="code"
-                  value={formData.code}
-                  onChange={(e) => handleInputChange('code', e.target.value.toUpperCase())}
+                  id="customer_code"
+                  value={formData.customer_code}
+                  onChange={(e) => handleInputChange('customer_code', e.target.value.toUpperCase())}
                   className="mt-1.5 uppercase"
                 />
               </div>
 
-              <div className="col-span-2 flex items-center pt-7 mt-6">
+              <div className="col-span-2 flex flex-col pt-7 space-y-4">
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="agent"
@@ -380,6 +395,16 @@ export function CorporateCustomerDetailsView({ customer, onClose, onScan, onUplo
                   />
                   <Label htmlFor="agent" className="cursor-pointer text-sm">
                     Agent
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="bank"
+                    checked={formData.bank}
+                    onCheckedChange={(checked) => handleInputChange('bank', checked)}
+                  />
+                  <Label htmlFor="bank" className="cursor-pointer text-sm">
+                    Bank
                   </Label>
                 </div>
               </div>
@@ -432,24 +457,24 @@ export function CorporateCustomerDetailsView({ customer, onClose, onScan, onUplo
               <h3 className="text-lg font-medium mb-6 border-b pb-3">Company</h3>
               <div className="space-y-4">
                 <div>
-                  <Label htmlFor="customerName" className="text-sm">
-                    Customer Name <span className="text-red-500">*</span>
+                  <Label htmlFor="name" className="text-sm">
+                    Company Name <span className="text-red-500">*</span>
                   </Label>
                   <Input
-                    id="customerName"
-                    value={formData.customerName}
-                    onChange={(e) => handleInputChange('customerName', e.target.value.toUpperCase())}
+                    id="name"
+                    value={formData.name}
+                    onChange={(e) => handleInputChange('name', e.target.value.toUpperCase())}
                     className="mt-1.5 uppercase"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="regnNo" className="text-sm">Regn No</Label>
+                    <Label htmlFor="register_no" className="text-sm">Registration No</Label>
                     <Input
-                      id="regnNo"
-                      value={formData.regnNo}
-                      onChange={(e) => handleInputChange('regnNo', e.target.value)}
+                      id="register_no"
+                      value={formData.register_no}
+                      onChange={(e) => handleInputChange('register_no', e.target.value)}
                       className="mt-1.5"
                     />
                   </div>
@@ -478,11 +503,11 @@ export function CorporateCustomerDetailsView({ customer, onClose, onScan, onUplo
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="license" className="text-sm">License</Label>
+                    <Label htmlFor="mc_license_no" className="text-sm">License</Label>
                     <Input
-                      id="license"
-                      value={formData.license}
-                      onChange={(e) => handleInputChange('license', e.target.value.toUpperCase())}
+                      id="mc_license_no"
+                      value={formData.mc_license_no}
+                      onChange={(e) => handleInputChange('mc_license_no', e.target.value.toUpperCase())}
                       placeholder="ENTER MC/TRADING LICENSE"
                       className="mt-1.5 uppercase"
                     />
@@ -538,40 +563,40 @@ export function CorporateCustomerDetailsView({ customer, onClose, onScan, onUplo
                   <Label htmlFor="address1" className="text-sm">Address</Label>
                   <Input
                     id="address1"
-                    value={formData.address1}
-                    onChange={(e) => handleInputChange('address1', e.target.value.toUpperCase())}
+                    value={formData.address}
+                    onChange={(e) => handleInputChange('address', e.target.value.toUpperCase())}
                     className="mt-1.5 uppercase"
                   />
                 </div>
 
                 <div>
                   <Input
-                    value={formData.address2}
-                    onChange={(e) => handleInputChange('address2', e.target.value.toUpperCase())}
+                    value={formData.address_2}
+                    onChange={(e) => handleInputChange('address_2', e.target.value.toUpperCase())}
                     className="uppercase"
                   />
                 </div>
 
                 <div className="grid grid-cols-3 gap-4 items-center">
                   <div>
-                  <Label htmlFor="postalCode" className="text-sm">
+                  <Label htmlFor="postal_code" className="text-sm">
                     Postal Code <span className="text-red-500">*</span>
                   </Label>
                   <Input
-                    id="postalCode"
-                    value={formData.postalCode}
-                    onChange={(e) => handleInputChange('postalCode', e.target.value)}
+                    id="postal_code"
+                    value={formData.postal_code}
+                    onChange={(e) => handleInputChange('postal_code', e.target.value)}
                     className="mt-1.5"
                   />
                   </div>
                   <div className="col-span-1">
-                    <Label htmlFor="unitNo" className="text-sm">
+                    <Label htmlFor="unit" className="text-sm">
                       UnitNo <span className="text-red-500">*</span>
                     </Label>
                     <Input
-                      id="unitNo"
-                      value={formData.unitNo}
-                      onChange={(e) => handleInputChange('unitNo', e.target.value)}
+                      id="unit"
+                      value={formData.unit}
+                      onChange={(e) => handleInputChange('unit', e.target.value)}
                       className="mt-1.5"
                     />
                   </div>
@@ -651,47 +676,70 @@ export function CorporateCustomerDetailsView({ customer, onClose, onScan, onUplo
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="contact" className="text-sm">
-                      Contact <span className="text-red-500">*</span>
+                    <Label htmlFor="repName" className="text-sm">
+                      Representative Name <span className="text-red-500">*</span>
                     </Label>
                     <Input
-                      id="contact"
-                      value={formData.contact}
-                      onChange={(e) => handleInputChange('contact', e.target.value.toUpperCase())}
+                      id="repName"
+                      value={formData.repName}
+                      onChange={(e) => handleInputChange('repName', e.target.value.toUpperCase())}
                       className="mt-1.5 uppercase"
                     />
                   </div>
                   <div>
-                    <Label htmlFor="identifierType" className="text-sm">
-                      IdentifierType <span className="text-red-500">*</span>
+                    <Label htmlFor="repIc" className="text-sm">
+                      NRIC <span className="text-red-500">*</span>
                     </Label>
                     <Input
-                      id="identifierType"
-                      value={formData.identifierType}
-                      onChange={(e) => handleInputChange('identifierType', e.target.value.toUpperCase())}
+                      id="repIc"
+                      value={formData.repIc}
+                      onChange={(e) => handleInputChange('repIc', e.target.value.toUpperCase())}
                       className="mt-1.5 uppercase"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="repNationality" className="text-sm">
+                    Nationality <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="repNationality"
+                    value={formData.repNationality}
+                    onChange={(e) => handleInputChange('repNationality', e.target.value.toUpperCase())}
+                    className="mt-1.5 uppercase"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="repDob" className="text-sm">DOB</Label>
+                  <Input
+                    id="repDob"
+                    value={formData.repDob}
+                    onChange={(e) => handleInputChange('repDob', e.target.value)}
+                    className="mt-1.5"
+                  />
+                </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="ic" className="text-sm">
-                      NRIC <span className="text-red-500">*</span>
+                    <Label htmlFor="repIdentifierType" className="text-sm">
+                      IdentifierType <span className="text-red-500">*</span>
                     </Label>
                     <Input
-                      id="ic"
-                      value={formData.ic}
-                      onChange={(e) => handleInputChange('ic', e.target.value.toUpperCase())}
+                      id="repIdentifierType"
+                      value={formData.repIdentifierType}
+                      onChange={(e) => handleInputChange('repIdentifierType', e.target.value.toUpperCase())}
                       className="mt-1.5 uppercase"
                     />
                   </div>
                   <div>
-                  <Label htmlFor="doe" className="text-sm">DOE</Label>
+                  <Label htmlFor="repDoe" className="text-sm">DOE</Label>
                   <Input
-                    id="doe"
-                    value={formData.doe}
-                    onChange={(e) => handleInputChange('doe', e.target.value)}
+                    id="repDoe"
+                    value={formData.repDoe}
+                    onChange={(e) => handleInputChange('repDoe', e.target.value)}
                     placeholder="dd-mm-yyyy"
                     className="mt-1.5"
                   />
@@ -700,36 +748,13 @@ export function CorporateCustomerDetailsView({ customer, onClose, onScan, onUplo
 
                 <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="nationality" className="text-sm">
-                    Nationality <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="nationality"
-                    value={formData.nationality}
-                    onChange={(e) => handleInputChange('nationality', e.target.value.toUpperCase())}
-                    className="mt-1.5 uppercase"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="dob" className="text-sm">DOB</Label>
-                  <Input
-                    id="dob"
-                    value={formData.dob}
-                    onChange={(e) => handleInputChange('dob', e.target.value)}
-                    className="mt-1.5"
-                  />
-                </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="position" className="text-sm">
+                  <Label htmlFor="repPosition" className="text-sm">
                     Position <span className="text-red-500">*</span>
                   </Label>
                   <Input
-                    id="position"
-                    value={formData.position}
-                    onChange={(e) => handleInputChange('position', e.target.value.toUpperCase())}
+                    id="repPosition"
+                    value={formData.repPosition}
+                    onChange={(e) => handleInputChange('repPosition', e.target.value.toUpperCase())}
                     className="mt-1.5 uppercase"
                   />
                 </div>
@@ -797,13 +822,13 @@ export function CorporateCustomerDetailsView({ customer, onClose, onScan, onUplo
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="phoneNumber" className="text-sm">
+                    <Label htmlFor="repPhoneNumber" className="text-sm">
                       Phone Number <span className="text-red-500">*</span>
                     </Label>
                     <Input
-                      id="phoneNumber"
-                      value={formData.phoneNumber}
-                      onChange={(e) => handleInputChange('phoneNumber', e.target.value)}
+                      id="repPhoneNumber"
+                      value={formData.repPhoneNumber}
+                      onChange={(e) => handleInputChange('repPhoneNumber', e.target.value)}
                       className="mt-1.5"
                     />
                   </div>
