@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { use, useEffect, useState } from 'react';
 import { Search, Download,FileText, FileDown, Filter, Users, Building2, Printer, X, ScanLine, Upload, FileUp, CalendarIcon, Edit, Camera } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -272,7 +272,12 @@ export function CustomerList() {
   // Corporate Customer States
   const [corpLocation, setCorpLocation] = useState('');
   const [corpPhoneFilter, setCorpPhoneFilter] = useState('');
+  const [registrationFilter, setRegistrationFilter] = useState('');
+  const [licenseFilter, setLicenseFilter] = useState('');
   const [corpStatus, setCorpStatus] = useState<'all' | 'active' | 'inactive'>('all');
+  const [corpCustomerTypeFilter, setCorpCustomerTypeFilter] = useState<'all' | 'agent' | 'bank'>('all');
+  const [tradingTypeFilter, setTradingTypeFilter] = useState<'all' | 'Local' | 'Overseas'>('all');
+  const [masCustomerTypeFilter, setMasCustomerTypeFilter] = useState('all');
   const [corpEntriesPerPage, setCorpEntriesPerPage] = useState('10');
   const [corpCurrentPage, setCorpCurrentPage] = useState(1);
 
@@ -323,10 +328,6 @@ export function CustomerList() {
   const corpStartIndex = (corporateCustomerMeta?.current_page - 1) * parseInt(corpEntriesPerPage);
   const corpEndIndex = (corpStartIndex + corporateCustomerMeta?.per_page) > corporateCustomerMeta?.total ? corporateCustomerMeta?.total : (corpStartIndex + corporateCustomerMeta?.per_page);
   const corpTotalCount = corporateCustomerMeta?.total;
-
-  const handleCashPrint = () => {
-    toast.success('Print functionality would be implemented here');
-  };
 
   const handleExport = (format: string) => {
     toast.success(`Export as ${format.toUpperCase()} would be implemented here`);
@@ -511,15 +512,6 @@ export function CustomerList() {
                     </Button>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleCashPrint}
-                      className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
-                    >
-                      <Printer className="h-4 w-4" />
-                      Print
-                    </Button>
                     <Button
                       type="button"
                       variant="outline"
@@ -717,6 +709,28 @@ export function CustomerList() {
                     />
                   </div>
 
+                  {/* Regisation No. Filter */}
+                  <div className="space-y-2">
+                    <Label htmlFor="registrationFilter">Regisation Number</Label>
+                    <Input
+                      id="registrationFilter"
+                      placeholder="Enter Registration  number"
+                      value={registrationFilter}
+                      onChange={(e) => setRegistrationFilter(e.target.value)}
+                    />
+                  </div>
+
+                  {/* MC License Filter */}
+                  <div className="space-y-2">
+                    <Label htmlFor="licenseFilter">MC License Number</Label>
+                    <Input
+                      id="licenseFilter"
+                      placeholder="Enter License number"
+                      value={licenseFilter}
+                      onChange={(e) => setLicenseFilter(e.target.value)}
+                    />
+                  </div>
+
                   {/* Status Filter */}
                   <div className="space-y-2">
                     <Label htmlFor="status">Status</Label>
@@ -728,6 +742,58 @@ export function CustomerList() {
                         <SelectItem value="all">All Customers</SelectItem>
                         <SelectItem value="active">Active Only</SelectItem>
                         <SelectItem value="inactive">Inactive Only</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Agent/Bank Filter */}
+                  <div className="space-y-2">
+                    <Label htmlFor="customer-type">Type of Customer</Label>
+                    <Select value={corpCustomerTypeFilter} onValueChange={(value: 'all' | 'agent' | 'bank') => setCorpCustomerTypeFilter(value)}>
+                      <SelectTrigger id="customer-type">
+                        <SelectValue placeholder="All Customers" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Customers</SelectItem>
+                        <SelectItem value="agent">Agent</SelectItem>
+                        <SelectItem value="bank">Bank</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Trading Filter */}
+                  <div className="space-y-2">
+                    <Label htmlFor="tradying-type">Trading Type</Label>
+                    <Select value={tradingTypeFilter} onValueChange={(value: 'all' | 'Local' | 'Overseas') => setTradingTypeFilter(value)}>
+                      <SelectTrigger id="trading-type">
+                        <SelectValue placeholder="All Customers" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Customers</SelectItem>
+                        <SelectItem value="Local">Local</SelectItem>
+                        <SelectItem value="Overseas">Overseas</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* MAS Customer Filter */}
+                  <div className="space-y-2">
+                    <Label htmlFor="mas-customer-type">MAS Customer Type</Label>
+                    <Select value={masCustomerTypeFilter} onValueChange={(value:any) => setMasCustomerTypeFilter(value)}>
+                      <SelectTrigger id="mas-customer-type">
+                        <SelectValue placeholder="All Customers" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Customers</SelectItem>
+                        <SelectItem value="Local Corporate">Local Corporate</SelectItem>
+                        <SelectItem value="Local Money Changer">Local Money Changer</SelectItem>
+                        <SelectItem value="Overseas Corporate">Overseas Corporate</SelectItem>
+                        <SelectItem value="Overseas Money Changer">Overseas Money Changer</SelectItem>
+                        <SelectItem value="Local Agent">Local Agent</SelectItem>
+                        <SelectItem value="Overseas Agent">Overseas Agent</SelectItem>
+                        <SelectItem value="Remittance Company-SG">Remittance Company-SG</SelectItem>
+                        <SelectItem value="Remittance Company-Overseas">Remittance Company-Overseas</SelectItem>
+                        <SelectItem value="Bank">Bank</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
