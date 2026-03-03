@@ -87,7 +87,6 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
     notApplicableUnit: customer.notApplicableUnit ?? false,
     phone1: customer.phone1 || '',
     phone2: customer.phone2 || '',
-    mobile_no: customer.mobile_no || '',
     fax: customer.fax || '',
     email: customer.email || '',
     remarks: customer.remarks || '',
@@ -114,6 +113,8 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
     acraCopyFile: null,
     companyMemorandumFile: null,
     licenseCopyFile: null,
+
+    active: customer.active ?? true,
   });
 
   const [beneFormData, setBeneFormData] = useState<Beneficiary>({

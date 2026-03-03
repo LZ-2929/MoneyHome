@@ -120,6 +120,7 @@ export function CustomerList() {
     acraCopyFile: File | null;
     companyMemorandumFile: File | null;
     licenseCopyFile: File | null;
+    active: boolean;
   }
 
   interface PaginationMeta {

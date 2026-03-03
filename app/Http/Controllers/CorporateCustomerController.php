@@ -30,11 +30,32 @@ class CorporateCustomerController extends Controller
 
     public function store(CorporateCustomerCreateRequest $request)
     {
-        $data = $request->validated();
         $user = auth()->user();
-        if(!isset($user->location_id)) {
-            return response()->json(['message' => 'Invalid branch'], 400);
+
+        if (empty($user->location_id)) {
+            return response()->json(['message' => 'Branch not found'], 400);
         }
+        
+        $request->merge(['location_id' => $user->location_id]);
+
+        $data = $request->validated();
+
+        if (!empty($data['validFrom'])) {
+            $data['validFrom'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['validFrom'])->format('Y-m-d');
+        }
+        if (!empty($data['validTill'])) {
+            $data['validTill'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['validTill'])->format('Y-m-d');
+        }
+        if (!empty($data['repDob'])) {
+            $data['repDob'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['repDob'])->format('Y-m-d');
+        }
+        if (!empty($data['repDoe'])) {
+            $data['repDoe'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['repDoe'])->format('Y-m-d');
+        }
+        if (!empty($data['incorporateDate'])) {
+            $data['incorporateDate'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['incorporateDate'])->format('Y-m-d');
+        }
+
 
         $data['location_id'] = $user->location_id;
         $ccustomer = CorporateCustomer::create($data);

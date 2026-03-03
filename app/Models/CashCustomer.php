@@ -36,6 +36,8 @@ class CashCustomer extends Model
 
     protected $casts = [
         'active' => 'boolean',
+        'dob' => 'date',
+        'doe' => 'date',
     ];
 
     public function location()

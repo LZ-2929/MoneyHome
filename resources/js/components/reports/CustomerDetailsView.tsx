@@ -76,7 +76,6 @@ export function CustomerDetailsView({ customer, onClose, uploadedFiles, onUpload
     creditLimit: customer.creditLimit || '0.00',
     employmentAddress: customer.employmentAddress || '',
     active: customer.active ?? true,
-    location: customer.location || 'SG001',
   });
 
   const [beneFormData, setBeneFormData] = useState<Beneficiary>({
@@ -111,6 +110,7 @@ export function CustomerDetailsView({ customer, onClose, uploadedFiles, onUpload
       }
       toast.success("Cash customer saved successfully");
       onSave(formData); // notify parent to refresh list
+      onClose();
     } catch (e) {
       toast.error("Failed to save cash customer");
     }

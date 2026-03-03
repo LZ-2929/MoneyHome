@@ -47,6 +47,11 @@ class CorporateCustomer extends Model
 
     protected $casts = [
         'active' => 'boolean',
+        'incorporateDate' => 'date',
+        'validFrom' => 'date',
+        'validTill' => 'date',
+        'repDob' => 'date',
+        'repDoe' => 'date',
     ];
 
     public function documents()

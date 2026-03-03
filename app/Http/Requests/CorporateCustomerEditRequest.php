@@ -51,7 +51,6 @@ class CorporateCustomerEditRequest extends FormRequest
             'notApplicableUnit' => 'boolean',
             'phone1' => 'nullable|string|max:50',
             'phone2' => 'nullable|string|max:50',
-            'mobile_no' => 'nullable|string|max:50',
             'fax' => 'nullable|string|max:50',
             'email' => 'required|email|max:255',
             'remarks' => 'nullable|string|max:500',
@@ -79,7 +78,7 @@ class CorporateCustomerEditRequest extends FormRequest
             'companyMemorandumFile' => 'nullable|file|mimes:pdf,jpg,png|max:5120',
             'licenseCopyFile' => 'nullable|file|mimes:pdf,jpg,png|max:5120',
 
-            'location_id' => 'required|integer|exists:locations,id',
+            'location_id' => 'nullable|integer|exists:locations,id',
             'active' => 'boolean',
         ];
     }

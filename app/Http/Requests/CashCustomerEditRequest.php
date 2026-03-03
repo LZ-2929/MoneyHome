@@ -51,7 +51,7 @@ class CashCustomerEditRequest extends FormRequest
             'employmentAddress' => 'nullable|string|max:255',
 
             'active' => 'boolean',
-            'location_id' => 'nullable|integer',
+            'location_id' => 'nullable|integer|exists:locations,id',
         ];
     }
 }

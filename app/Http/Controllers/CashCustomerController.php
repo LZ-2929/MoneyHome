@@ -30,28 +30,25 @@ class CashCustomerController extends Controller
 
     public function store(CashCustomerCreateRequest $request)
     {
-        $data = $request->validated();
         $user = auth()->user();
+
+        if (empty($user->location_id)) {
+            return response()->json(['message' => 'Branch not found'], 400);
+        }
+        
+        $request->merge(['location_id' => $user->location_id]);
+
         $data = $request->validated();
-        // Convert dd-mm-yyyy → Y-m-d
+
         if (!empty($data['dob'])) {
             $data['dob'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['dob'])->format('Y-m-d');
         }
         if (!empty($data['doe'])) {
             $data['doe'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['doe'])->format('Y-m-d');
         }
+
         $ccustomer = CashCustomer::create($data);
         return (new CashCustomerResource($ccustomer))->response()->setStatusCode(201);
-
-        {/*}
-        if(!isset($user->location_id)) {
-            return response()->json(['message' => 'Invalid branch'], 400);
-        }
-
-        $data['location_id'] = $user->location_id;
-        $ccustomer = CashCustomer::create($data);
-        return (new CashCustomerResource($ccustomer))->response()->setStatusCode(201);
-        */}
     }
 
     public function update(CashCustomerEditRequest $request, CashCustomer $cashCustomer)
