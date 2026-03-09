@@ -87,6 +87,7 @@ interface CurrencyRate {
 
 
 export function DailyCurrencyRate() {
+
   const [branches, setBranches] = useState([]);
   const [selectedBranchId, setSelectedBranchId] = useState(''); 
   const [selectedBranchName, setSelectedBranchName] = useState(''); 
@@ -864,15 +865,12 @@ export function DailyCurrencyRate() {
                           value={formatMoney(currency.rate)}
                           className="max-w-[150px] h-9 border-gray-300 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 text-right"
                           onChange={(e) => {
-                            const raw  = stripMoneyFormat(e.target.value);                             
-                            const updatedValue = raw === '' ? '' : Number(raw);
-
-                            setCurrencyData((prevData) =>
-                              prevData.map((item) =>
-                                item.id === currency.id ? { ...item, rate: updatedValue } : item
-                              )
+                            handleRateChange(
+                              currency.id,
+                              'rate',
+                              stripMoneyFormat(e.target.value)
                             );
-                          }}                       
+                          }}
                         />
                       </td>
 
