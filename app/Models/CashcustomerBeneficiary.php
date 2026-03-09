@@ -1,0 +1,20 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class CashCustomerBeneficiary extends Model
+{
+    protected $fillable = [
+        'cash_customer_id','beneType','name','mobile_no','country','address',
+        'postalCode','bankName','swiftCode','bankBranch','bankAccountNumber',
+        'relationship','sourceOfFund','screeningType'
+    ];
+
+    public function customer()
+    {
+        return $this->belongsTo(CashCustomer::class, 'cash_customer_id');
+    }
+}
+

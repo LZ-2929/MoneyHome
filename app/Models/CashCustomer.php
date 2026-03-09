@@ -49,4 +49,10 @@ class CashCustomer extends Model
     {
         return $this->hasMany(Document::class, 'customer_id');
     }
+
+    public function beneficiaries()
+    {
+        return $this->hasMany(CashCustomerBeneficiary::class, 'cash_customer_id');
+    }
+
 }

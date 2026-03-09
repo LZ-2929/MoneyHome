@@ -45,6 +45,7 @@ class CashCustomerResource extends JsonResource
             'created_at' => $this->created_at,
 
             'documents' => DocumentResource::collection($this->whenLoaded('documents')),
+            'beneficiaries' => CashCustomerBeneficiaryResource::collection($this->whenLoaded('beneficiaries')),
         ];
     }
 }

@@ -32,7 +32,7 @@ class CashCustomerEditRequest extends FormRequest
             'dob' => 'required|date',
             'doe' => 'nullable|date',
             'nationality' => 'required|string|max:255',
-            'id_type' => 'required|in:NRIC,PASSPORT,FIN,OTHER',
+            'id_type' => 'required|string|max:255',
             'country' => 'required|string|max:255',
             'postal_code' => 'required|string|max:20',
             'address' => 'required|string|max:255',
@@ -51,7 +51,22 @@ class CashCustomerEditRequest extends FormRequest
             'employmentAddress' => 'nullable|string|max:255',
 
             'active' => 'boolean',
-            'location_id' => 'nullable|integer|exists:locations,id',
+
+            'beneficiaries' => 'nullable|array',
+            'beneficiaries.*.id' => 'nullable|integer|exists:cash_customer_beneficiaries,id',
+            'beneficiaries.*.name' => 'required|string|max:255',
+            'beneficiaries.*.mobile_no' => 'nullable|string|max:50',
+            'beneficiaries.*.country' => 'nullable|string|max:100',
+            'beneficiaries.*.address' => 'nullable|string|max:255',
+            'beneficiaries.*.postalCode' => 'nullable|string|max:20',
+            'beneficiaries.*.bankName' => 'nullable|string|max:255',
+            'beneficiaries.*.bankAccountNumber' => 'nullable|string|max:50',
+            'beneficiaries.*.swiftCode' => 'nullable|string|max:50',
+            'beneficiaries.*.bankBranch' => 'nullable|string|max:255',
+            'beneficiaries.*.relationship' => 'nullable|string|max:100',
+            'beneficiaries.*.sourceOfFund' => 'nullable|string|max:255',
+            'beneficiaries.*.screeningType' => 'nullable|string|max:100',
+
         ];
     }
 }

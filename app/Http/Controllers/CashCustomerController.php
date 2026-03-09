@@ -7,6 +7,8 @@ use App\Http\Requests\CashCustomerCreateRequest;
 use App\Http\Requests\CashCustomerEditRequest;
 use App\Http\Requests\CashCustomerListRequest;
 use App\Http\Resources\CashCustomerResource;
+use App\Http\Resources\CashCustomerBeneficiaryResource;
+use Illuminate\Support\Facades\DB;
 use App\Models\CashCustomer;
 use Illuminate\Http\Request;
 
@@ -35,11 +37,43 @@ class CashCustomerController extends Controller
         if (empty($user->location_id)) {
             return response()->json(['message' => 'Branch not found'], 400);
         }
-        
-        $request->merge(['location_id' => $user->location_id]);
 
+        $request->merge(['location_id' => $user->location_id]);
         $data = $request->validated();
 
+        if (!empty($data['dob'])) {
+            $data['dob'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['dob'])->format('Y-m-d');
+        }else {
+            $data['dob'] = null;
+        }
+
+        if (!empty($data['doe'])) {
+            $data['doe'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['doe'])->format('Y-m-d');
+        } else {
+            $data['doe'] = null;
+        }
+
+        return DB::transaction(function () use ($data, $request) {
+            $customer = CashCustomer::create($data);
+
+            if ($request->has('beneficiaries')) {
+                foreach ($request->beneficiaries as $beneData) {
+                    $customer->beneficiaries()->create($beneData);
+                }
+            }
+
+            $customer->load('beneficiaries');
+            return (new CashCustomerResource($customer))
+                ->response()
+                ->setStatusCode(201);
+        });
+    }
+
+    public function update(CashCustomerEditRequest $request, CashCustomer $cashCustomer)
+    {
+        $data = $request->validated();
+
+        // Convert dates if provided
         if (!empty($data['dob'])) {
             $data['dob'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['dob'])->format('Y-m-d');
         }
@@ -47,15 +81,82 @@ class CashCustomerController extends Controller
             $data['doe'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['doe'])->format('Y-m-d');
         }
 
-        $ccustomer = CashCustomer::create($data);
-        return (new CashCustomerResource($ccustomer))->response()->setStatusCode(201);
+        // Update customer fields
+        $cashCustomer->update($data);
+
+        //Handle beneficiaries only if provided
+        if (!empty($data['beneficiaries'])) {
+            foreach ($data['beneficiaries'] as $beneData) {
+                if (!empty($beneData['id'])) {
+                    // Update existing beneficiary
+                    $beneficiary = $cashCustomer->beneficiaries()->find($beneData['id']);
+                    if ($beneficiary) {
+                        if (!empty($beneData['_delete'])) {
+                            // Delete beneficiary if flagged
+                            $beneficiary->delete();
+                        } else {
+                            $beneficiary->update($beneData);
+                        }
+                    }
+                } else {
+                    // Create new beneficiary
+                    $cashCustomer->beneficiaries()->create($beneData);
+                }
+            }
+        }
+
+        return (new CashCustomerResource($cashCustomer->load('beneficiaries')))
+            ->response()
+            ->setStatusCode(200);
     }
 
-    public function update(CashCustomerEditRequest $request, CashCustomer $cashCustomer)
+    public function saveBeneficiary(Request $request, CashCustomer $cashCustomer)
     {
-        $data = $request->validated();
-        $cashCustomer->update($data);
-        return response()->json(['data' => $cashCustomer]);
+        $data = $request->validate([
+            'id' => 'nullable|integer|exists:cash_customer_beneficiaries,id',
+            'name' => 'required|string|max:255',
+            'mobile_no' => 'required|string|max:50',
+            'country' => 'nullable|string|max:100',
+            'address' => 'nullable|string|max:255',
+            'postalCode' => 'nullable|string|max:20',
+            'bankName' => 'nullable|string|max:255',
+            'bankAccountNumber' => 'nullable|string|max:50',
+            'swiftCode' => 'nullable|string|max:50',
+            'bankBranch' => 'nullable|string|max:255',
+            'relationship' => 'nullable|string|max:100',
+            'sourceOfFund' => 'nullable|string|max:255',
+            'screeningType' => 'nullable|string|max:100',
+        ]);
+
+        if (!empty($data['id'])) {
+            // Update existing beneficiary
+            $beneficiary = $cashCustomer->beneficiaries()->find($data['id']);
+            if ($beneficiary) {
+                $beneficiary->update($data);
+            }
+        } else {
+            // Create new beneficiary
+            $beneficiary = $cashCustomer->beneficiaries()->create($data);
+        }
+
+        $cashCustomer->load('beneficiaries');
+        return new CashCustomerResource($cashCustomer);
+
+    }
+
+    public function deleteBeneficiary(CashCustomer $cashCustomer, $beneId)
+    {
+        $beneficiary = $cashCustomer->beneficiaries()->findOrFail($beneId);
+        $beneficiary->delete();
+
+        $cashCustomer->load('beneficiaries');
+        return new CashCustomerResource($cashCustomer);
+    }
+
+    public function show(CashCustomer $cashCustomer)
+    {
+        $cashCustomer->load('beneficiaries');
+        return new CashCustomerResource($cashCustomer);
     }
 
     // public function destroy(User $user)

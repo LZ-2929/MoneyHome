@@ -12,11 +12,21 @@ const cashCustomerService = {
 
     getDocuments: async (id) => {
     const response = await apiClient.get(`/cash-customers/${id}/documents`);
-    return response.data; // ✅ now you can access nricFront directly
+    return response.data;
     },
     deleteDocument: async (id, type) => {
     const response = await apiClient.delete(`/cash-customers/${id}/documents/${type}`);
     return response.data;
+    },
+
+    saveBeneficiary: async (customerId, data) => {
+        const response = await apiClient.post(`/cash-customers/${customerId}/beneficiaries`, data);
+        return response.data.data; // updated customer object with beneficiaries
+    },
+
+    deleteBeneficiary: async (customerId, beneId) => {
+        const response = await apiClient.delete(`/cash-customers/${customerId}/beneficiaries/${beneId}`);
+        return response.data.data; // updated customer object with beneficiaries
     },
 
 };

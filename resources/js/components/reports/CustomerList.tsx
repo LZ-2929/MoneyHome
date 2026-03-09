@@ -208,6 +208,7 @@ export function CustomerList() {
     acraCopyFile: null,
     companyMemorandumFile: null,
     licenseCopyFile: null,
+    active: true,
   };
 
   // State for customers
@@ -265,6 +266,7 @@ export function CustomerList() {
   // Cash Customer States
   const [cashLocation, setCashLocation] = useState('');
   const [cashNameFilter, setCashNameFilter] = useState('');
+  const [cashNricFilter, setCashNricFilter] = useState('');
   const [cashPhoneFilter, setCashPhoneFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [cashEntriesPerPage, setCashEntriesPerPage] = useState('10');
@@ -464,6 +466,17 @@ export function CustomerList() {
                       placeholder="Enter customer name"
                       value={cashNameFilter}
                       onChange={(e) => setCashNameFilter(e.target.value)}
+                    />
+                  </div>
+
+                  {/* NRIC/PASSPORT/FIN No */}
+                  <div className="space-y-2">
+                    <Label htmlFor="cash-nric">NRIC/PASSPORT/FIN No</Label>
+                    <Input
+                      id="cash-nric"
+                      placeholder="Enter NRIC/PASSPORT/FIN No"
+                      value={cashNricFilter}
+                      onChange={(e) => setCashNricFilter(e.target.value)}
                     />
                   </div>
 
@@ -710,28 +723,6 @@ export function CustomerList() {
                     />
                   </div>
 
-                  {/* Regisation No. Filter */}
-                  <div className="space-y-2">
-                    <Label htmlFor="registrationFilter">Regisation Number</Label>
-                    <Input
-                      id="registrationFilter"
-                      placeholder="Enter Registration  number"
-                      value={registrationFilter}
-                      onChange={(e) => setRegistrationFilter(e.target.value)}
-                    />
-                  </div>
-
-                  {/* MC License Filter */}
-                  <div className="space-y-2">
-                    <Label htmlFor="licenseFilter">MC License Number</Label>
-                    <Input
-                      id="licenseFilter"
-                      placeholder="Enter License number"
-                      value={licenseFilter}
-                      onChange={(e) => setLicenseFilter(e.target.value)}
-                    />
-                  </div>
-
                   {/* Status Filter */}
                   <div className="space-y-2">
                     <Label htmlFor="status">Status</Label>
@@ -758,43 +749,6 @@ export function CustomerList() {
                         <SelectItem value="all">All Customers</SelectItem>
                         <SelectItem value="agent">Agent</SelectItem>
                         <SelectItem value="bank">Bank</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {/* Trading Filter */}
-                  <div className="space-y-2">
-                    <Label htmlFor="tradying-type">Trading Type</Label>
-                    <Select value={tradingTypeFilter} onValueChange={(value: 'all' | 'Local' | 'Overseas') => setTradingTypeFilter(value)}>
-                      <SelectTrigger id="trading-type">
-                        <SelectValue placeholder="All Customers" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Customers</SelectItem>
-                        <SelectItem value="Local">Local</SelectItem>
-                        <SelectItem value="Overseas">Overseas</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {/* MAS Customer Filter */}
-                  <div className="space-y-2">
-                    <Label htmlFor="mas-customer-type">MAS Customer Type</Label>
-                    <Select value={masCustomerTypeFilter} onValueChange={(value:any) => setMasCustomerTypeFilter(value)}>
-                      <SelectTrigger id="mas-customer-type">
-                        <SelectValue placeholder="All Customers" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Customers</SelectItem>
-                        <SelectItem value="Local Corporate">Local Corporate</SelectItem>
-                        <SelectItem value="Local Money Changer">Local Money Changer</SelectItem>
-                        <SelectItem value="Overseas Corporate">Overseas Corporate</SelectItem>
-                        <SelectItem value="Overseas Money Changer">Overseas Money Changer</SelectItem>
-                        <SelectItem value="Local Agent">Local Agent</SelectItem>
-                        <SelectItem value="Overseas Agent">Overseas Agent</SelectItem>
-                        <SelectItem value="Remittance Company-SG">Remittance Company-SG</SelectItem>
-                        <SelectItem value="Remittance Company-Overseas">Remittance Company-Overseas</SelectItem>
-                        <SelectItem value="Bank">Bank</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -1024,6 +978,7 @@ export function CustomerList() {
                   <TabsContent value="cash">
                     <CustomerDetailsView
                       customer={cashFormDefaultValue}
+                      editState={editState}
                       onClose={() => setShowCustomerDialog(false)}
                       onUploadDialog={() => setShowUploadDocModal(true)}
                       uploadedFiles={[]}
@@ -1036,6 +991,7 @@ export function CustomerList() {
                   <TabsContent value="corporate">
                     <CorporateCustomerDetailsView
                       customer={corporateFormDefaultValue}
+                      editState={editState}
                       onClose={() => setShowCustomerDialog(false)}
                       onUploadDialog={() => setShowUploadDocModal(true)}
                       uploadedFiles={[]}
@@ -1052,6 +1008,7 @@ export function CustomerList() {
                 customerModalTab === 'cash' ? (
                   <CustomerDetailsView
                     customer={pendingData || cashFormDefaultValue}
+                    editState={editState}
                     onClose={() => setShowCustomerDialog(false)}
                     onUploadDialog={() => setShowUploadDocModal(true)}
                     uploadedFiles={pendingData?.id ? uploadedDocs[pendingData.id] || [] : []}
@@ -1068,6 +1025,7 @@ export function CustomerList() {
                 ) : (
                   <CorporateCustomerDetailsView
                     customer={pendingData || corporateFormDefaultValue}
+                    editState={editState}
                     onClose={() => setShowCustomerDialog(false)}
                     onUploadDialog={() => setShowUploadDocModal(true)}
                     uploadedFiles={pendingData?.id ? uploadedDocs[pendingData.id] || [] : []}

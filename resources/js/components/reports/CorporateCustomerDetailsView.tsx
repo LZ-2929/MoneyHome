@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Upload, Plus, Edit2, Trash2, Save, ScanLine, FileDown, House, FileUp } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -20,26 +20,24 @@ import corporateCustomerService from '@/services/corporateCustomerService';
 
 interface Beneficiary {
   id: number|null; 
-  customer_id: string; // link to parent customer
+  corporate_customer_id: string; // link to parent customer
   name: string;
-  relationship: string;
-  phone: string;
-  bankName: string;
-  accountNumber: string;
+  mobile_no: string;
   country: string;
   address: string;
-  telephone: string;
-  sourceOfFund: string;
-  swiftCode: string;
-  bank: string;
-  branch: string;
-  accountNo: string;
   postalCode: string;
+  bankName: string;
+  swiftCode: string;
+  bankBranch: string;
+  bankAccountNumber: string;
+  relationship: string;
+  sourceOfFund: string;
   screeningType: string;
 }
 
 interface CorporateCustomerDetailsViewProps {
   customer: any;
+  editState:boolean;
   onClose: () => void;
   onUpload: (file: File) => void;
   onKYCForm: () => void;
@@ -53,7 +51,7 @@ interface CorporateCustomerDetailsViewProps {
 }
 
 
-export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKYCForm, uploadedFiles, onUploadDialog, onSave, onDelete }: CorporateCustomerDetailsViewProps) {
+export function CorporateCustomerDetailsView({ customer, editState, onClose, onUpload, onKYCForm, uploadedFiles, onUploadDialog, onSave, onDelete }: CorporateCustomerDetailsViewProps) {
 
   const [activeTab, setActiveTab] = useState('information');
   const [isAddingBene, setIsAddingBene] = useState(false);
@@ -61,7 +59,6 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
 
   const [formData, setFormData] = useState({
     id: customer.id || '',
-    location: customer.location || '',
 
     // General
     customer_code: customer.customer_code || 'CORP',
@@ -119,25 +116,31 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
 
   const [beneFormData, setBeneFormData] = useState<Beneficiary>({
     id: null,
-    customer_id: formData.id,  // link to parent customer
+    corporate_customer_id: formData.id,  // link to parent customer
     name: '',
-    relationship: '',
-    phone: '',
-    bankName: '',
-    accountNumber: '',
+    mobile_no: '',
     country: '',
     address: '',
-    telephone: '',
-    sourceOfFund: '',
-    swiftCode: '',
-    bank: '',
-    branch: '',
-    accountNo: '',
     postalCode: '',
+    bankName: '',
+    swiftCode: '',
+    bankBranch: '',
+    bankAccountNumber: '',
+    relationship: '',
+    sourceOfFund: '',
     screeningType: '',
   });
 
   const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
+
+  useEffect(() => {
+    if (customer?.id) {
+      corporateCustomerService.getById(customer.id).then((customerData) => {
+        setFormData(customerData);
+        setBeneficiaries(customerData.beneficiaries || []);
+      });
+    }
+  }, [customer]);
 
   const handleInputChange = (field: string, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -155,22 +158,79 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
     }
   };
 
+  const validateCorporateCustomer = (data: any) => {
+    const errors: string[] = [];
+
+    if (!data.name.trim()) errors.push("Company Name is required");
+    if (!data.country.trim()) errors.push("Country is required");
+    if (!data.postal_code.trim()) errors.push("Postal Code is required");
+    if (!data.address.trim()) errors.push("Address is required");
+    if (!data.notApplicableUnit && !data.unit.trim()) {
+      errors.push("Unit No. is required unless Not Applicable is checked");
+    }
+    if (!data.phone1.trim()) errors.push("Phone1 is required");
+
+    // Representative validation
+    if (!data.repName.trim()) errors.push("Representative Name is required");
+    if (!data.repIc.trim()) errors.push("NRIC No. is required");
+    if (!data.repIdentifierType.trim()) errors.push("Identifier Type is required");
+
+    const exemptTypes = [  "singaporean", "drivingLicense", "malaysianIC", "others"];
+    if (!exemptTypes.includes(data.repIdentifierType) && !data.repDoe.trim()) {
+      errors.push("Date of Expiry is required for this ID type");
+    }
+
+    if (!data.repNationality.trim()) errors.push("Representative Nationality is required");
+    if (!data.repCountry.trim()) errors.push("Representative Country is required");
+    if (!data.repPosition.trim()) errors.push("Representative Position is required");
+    if (!data.repPhoneNumber.trim()) errors.push("Representative Phone Number is required");
+
+    return errors;
+  };
+
+  const validateBeneficiary = (bene: any) => {
+    const errors: string[] = [];
+
+    if (!bene.name.trim()) errors.push("Beneficiary Name is required");
+    if (!bene.country.trim()) errors.push("Beneficiary Country is required");
+    if (!bene.bankName.trim()) errors.push("Bank Name is required");
+    if (!bene.bankBranch.trim()) errors.push("Bank Branch is required");
+    if (!bene.bankAccountNumber.trim()) errors.push("Bank Account Number is required");
+    if (!bene.screeningType.trim()) errors.push("Screening Type is required");
+
+    return errors;
+  };
+
   const handleSave = async () => {
+  const customerErrors = validateCorporateCustomer(formData);
+  if (customerErrors.length > 0) {
+    customerErrors.forEach(err => toast.error(err));
+    return;
+  }
+
+  const beneErrors = beneficiaries.flatMap(validateBeneficiary);
+    if (beneErrors.length > 0) {
+      beneErrors.forEach(err => toast.error(err));
+      return;
+    }
+
     try {
+      const payload = { ...formData, beneficiaries };
       if (formData.id) {
-        await corporateCustomerService.update(formData.id, formData);
+        await corporateCustomerService.update(formData.id, payload);
       } else {
-        await corporateCustomerService.create(formData);
+        await corporateCustomerService.create(payload);
       }
       toast.success("Corporate customer saved successfully");
-      onSave(formData); // notify parent to refresh list
+      onSave(payload);
+      onClose();
     } catch (e) {
       toast.error("Failed to save corporate customer");
     }
   };
 
   const handleDelete = async () => {
-    if (window.confirm("Delete this corporate customer?")) {
+    if (window.confirm("Delete this customer?")) {
       await corporateCustomerService.delete(formData.id);
       toast.success("Corporate customer deleted");
       onDelete(formData.id);
@@ -187,21 +247,18 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
     setEditingBeneId(null);
     setBeneFormData({
       id: null,
-      customer_id: formData.id,  // link to parent customer
+      corporate_customer_id: formData.id,  // link to parent customer
       name: '',
-      relationship: '',
-      phone: '',
-      bankName: '',
-      accountNumber: '',
+      mobile_no: '',
       country: '',
       address: '',
-      telephone: '',
-      sourceOfFund: '',
-      swiftCode: '',
-      bank: '',
-      branch: '',
-      accountNo: '',
       postalCode: '',
+      bankName: '',
+      swiftCode: '',
+      bankBranch: '',
+      bankAccountNumber: '',
+      relationship: '',
+      sourceOfFund: '',
       screeningType: '',
     });
   };
@@ -211,89 +268,56 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
     setEditingBeneId(bene.id);
     setBeneFormData({
       id: bene.id,
-      customer_id: bene.customer_id,
+      corporate_customer_id: bene.corporate_customer_id,
       name: bene.name,
-      relationship: bene.relationship,
-      phone: bene.phone,
-      bankName: bene.bankName,
-      accountNumber: bene.accountNumber,
+      mobile_no: bene.mobile_no,
       country: bene.country,
       address: bene.address,
-      telephone: bene.telephone,
-      sourceOfFund: bene.sourceOfFund,
-      swiftCode: bene.swiftCode,
-      bank: bene.bank,
-      branch: bene.branch,
-      accountNo: bene.accountNo,
       postalCode: bene.postalCode,
+      bankName: bene.bankName,
+      swiftCode: bene.swiftCode,
+      bankBranch: bene.bankBranch,
+      bankAccountNumber: bene.bankAccountNumber,
+      relationship: bene.relationship,
+      sourceOfFund: bene.sourceOfFund,
       screeningType: bene.screeningType,
     });
   };
 
-  const handleSaveBene = () => {
-    if (!beneFormData.name.trim()) {
-      toast.error('Please enter beneficiary name');
-      return;
-    }
-    if (!beneFormData.phone.trim()) {
-      toast.error('Please enter phone number');
-      return;
+  const handleSaveBene = async () => {
+    const beneErrors = validateBeneficiary(beneFormData);
+    if (beneErrors.length > 0) {
+      beneErrors.forEach(err => toast.error(err));
+      return; // stop save if invalid
     }
 
-    if (editingBeneId !== null) {
-      // Update existing beneficiary
-      setBeneficiaries(prev =>
-        prev.map(b =>
-          b.id === editingBeneId
-            ? { ...b, ...beneFormData }
-            : b
-        )
-      );
-      toast.success('Beneficiary updated successfully');
-    } else {
-      // Add new beneficiary
-      const newId =
-        beneficiaries.length > 0
-          ? Math.max(...beneficiaries.map(b => b.id ?? 0)) + 1
-          : 1;
+    try {
+      const customerData = await corporateCustomerService.saveBeneficiary(formData.id, beneFormData);
 
-      const newBene: Beneficiary = {
-        ...beneFormData,
-        id: newId,                        // overwrite any id from the form
-        customer_id: formData.id,         // link to parent customer
-      };
+      setFormData(customerData);
+      setBeneficiaries(customerData.beneficiaries || []);
 
-      setBeneficiaries(prev => [...prev, newBene]);
-      toast.success("Beneficiary added successfully");
+      toast.success(editingBeneId ? "Beneficiary updated successfully" : "Beneficiary added successfully");
+    } catch (e) {
+      toast.error("Failed to save beneficiary");
     }
 
     setIsAddingBene(false);
     setEditingBeneId(null);
-    setBeneFormData({
-      id: null,
-      customer_id: formData.id,  // link to parent customer
-      name: '',
-      relationship: '',
-      phone: '',
-      bankName: '',
-      accountNumber: '',
-      country: '',
-      address: '',
-      telephone: '',
-      sourceOfFund: '',
-      swiftCode: '',
-      bank: '',
-      branch: '',
-      accountNo: '',
-      postalCode: '',
-      screeningType: '',
-    });
   };
 
-  const handleDeleteBene = (id: number) => {
-    if (window.confirm('Are you sure you want to delete this beneficiary?')) {
-      setBeneficiaries(prev => prev.filter(b => b.id !== id));
-      toast.success('Beneficiary deleted successfully');
+  const handleDeleteBene = async (id: number) => {
+    if (window.confirm("Are you sure you want to delete this beneficiary?")) {
+      try {
+        const customerData = await corporateCustomerService.deleteBeneficiary(formData.id, id);
+
+        setFormData(customerData);
+        setBeneficiaries(customerData.beneficiaries || []);
+
+        toast.success("Beneficiary deleted successfully");
+      } catch (e) {
+        toast.error("Failed to delete beneficiary");
+      }
     }
   };
 
@@ -301,22 +325,19 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
     setIsAddingBene(false);
     setEditingBeneId(null);
     setBeneFormData({
-      id: null,
-      customer_id: formData.id,
+      id:null, // optional until saved
+      corporate_customer_id: formData.id, // link to parent customer
       name: '',
-      relationship: '',
-      phone: '',
-      bankName: '',
-      accountNumber: '',
+      mobile_no: '',
       country: '',
       address: '',
-      telephone: '',
-      sourceOfFund: '',
-      swiftCode: '',
-      bank: '',
-      branch: '',
-      accountNo: '',
       postalCode: '',
+      bankName: '',
+      swiftCode: '',
+      bankBranch: '',
+      bankAccountNumber: '',
+      relationship: '',
+      sourceOfFund: '',
       screeningType: '',
     });
   };
@@ -416,12 +437,12 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
                   value={formData.tradingType}
                   onValueChange={(value) => handleInputChange('tradingType', value)}
                 >
-                  <SelectTrigger className="mt-1.5">
-                    <SelectValue placeholder="Select Trading Type" />
+                  <SelectTrigger className="mt-1.5 uppercase">
+                    <SelectValue placeholder="SELECT TRADING TYPE" />
                   </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Local Trading">Local Trading</SelectItem>
-                    <SelectItem value="Oversea Trading">Oversea Trading</SelectItem>
+                  <SelectContent className="uppercase">
+                    <SelectItem value="LOCAL TRADING">LOCAL TRADING</SelectItem>
+                    <SelectItem value="OVERSEA TRADING">OVERSEA TRADING</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -432,19 +453,19 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
                   value={formData.masCustomerType}
                   onValueChange={(value) => handleInputChange('masCustomerType', value)}
                 >
-                  <SelectTrigger className="mt-1.5">
-                    <SelectValue placeholder="-Select-" />
+                  <SelectTrigger className="mt-1.5 uppercase">
+                    <SelectValue placeholder="SELECT MAS CUSTOMER TYPE" />
                   </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Local Corporate">Local Corporate</SelectItem>
-                    <SelectItem value="Local Money Changer">Local Money Changer</SelectItem>
-                    <SelectItem value="Overseas Corporate">Overseas Corporate</SelectItem>
-                    <SelectItem value="Overseas Money Changer">Overseas Money Changer</SelectItem>
-                    <SelectItem value="Local Agent">Local Agent</SelectItem>
-                    <SelectItem value="Overseas Agent">Overseas Agent</SelectItem>
-                    <SelectItem value="Remittance Company-SG">Remittance Company-SG</SelectItem>
-                    <SelectItem value="Remittance Company-Overseas">Remittance Company-Overseas</SelectItem>
-                    <SelectItem value="Bank">Bank</SelectItem>
+                  <SelectContent className="uppercase">
+                    <SelectItem value="LOCAL CORPORATE">LOCAL CORPORATE</SelectItem>
+                    <SelectItem value="LOCAL MONEY CHANGER">LOCAL MONEY CHANGER</SelectItem>
+                    <SelectItem value="OVERSEAS CORPORATE">OVERSEAS CORPORATE</SelectItem>
+                    <SelectItem value="OVERSEAS MONEY CHANGER">OVERSEAS MONEY CHANGER</SelectItem>
+                    <SelectItem value="LOCAL AGENT">LOCAL AGENT</SelectItem>
+                    <SelectItem value="OVERSEAS AGENT">OVERSEAS AGENT</SelectItem>
+                    <SelectItem value="REMITTANCE COMPANY-SG">REMITTANCE COMPANY-SG</SelectItem>
+                    <SelectItem value="REMITTANCE COMPANY-OVERSEAS">REMITTANCE COMPANY-OVERSEAS</SelectItem>
+                    <SelectItem value="BANK">BANK</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -457,138 +478,164 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
             <Card className="p-6 mb-6">
               <h3 className="text-lg font-medium mb-6 border-b pb-3">Company</h3>
               <div className="space-y-4">
-                <div>
-                  <Label htmlFor="name" className="text-sm">
-                    Company Name <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="name"
-                    value={formData.name}
-                    onChange={(e) => handleInputChange('name', e.target.value.toUpperCase())}
-                    className="mt-1.5 uppercase"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-4">
                   <div>
-                    <Label htmlFor="register_no" className="text-sm">Registration No</Label>
+                    <Label htmlFor="name" className="text-sm">
+                      Company Name <span className="text-red-500">*</span>
+                    </Label>
                     <Input
-                      id="register_no"
-                      value={formData.register_no}
-                      onChange={(e) => handleInputChange('register_no', e.target.value)}
-                      className="mt-1.5"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="type" className="text-sm">Type</Label>
-                    <Input
-                      id="type"
-                      value={formData.type}
-                      onChange={(e) => handleInputChange('type', e.target.value)}
-                      className="mt-1.5"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="incorporateDate" className="text-sm">Incorporate Date</Label>
-                    <Input
-                      id="incorporateDate"
-                      value={formData.incorporateDate}
-                      onChange={(e) => handleInputChange('incorporateDate', e.target.value)}
-                      className="mt-1.5"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="mc_license_no" className="text-sm">License</Label>
-                    <Input
-                      id="mc_license_no"
-                      value={formData.mc_license_no}
-                      onChange={(e) => handleInputChange('mc_license_no', e.target.value.toUpperCase())}
-                      placeholder="ENTER MC/TRADING LICENSE"
+                      id="name"
+                      type="text"
+                      inputMode="text"
+                      value={formData.name}
+                      onChange={(e) => handleInputChange('name', e.target.value.toUpperCase())}
                       className="mt-1.5 uppercase"
                     />
                   </div>
-                <div>
-                  <Label htmlFor="issuingAuthority" className="text-sm">Issuing Authority</Label>
-                  <Input
-                    id="issuingAuthority"
-                    value={formData.issuingAuthority}
-                    onChange={(e) => handleInputChange('issuingAuthority', e.target.value.toUpperCase())}
-                    placeholder="ENTER ISSUING AUTHORITY"
-                    className="mt-1.5 uppercase"
-                  />
-                </div>
-                </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="register_no" className="text-sm">Registration No </Label>
+                      <Input
+                        id="register_no"
+                        type="text"
+                        inputMode="text"
+                        value={formData.register_no}
+                        onChange={(e) => handleInputChange('register_no', e.target.value.toUpperCase())}
+                        className="mt-1.5 uppercase"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="type" className="text-sm">Type</Label>
+                      <Input
+                        id="type"
+                        type="text"
+                        inputMode="text"
+                        value={formData.type}
+                        onChange={(e) => handleInputChange('type', e.target.value.toUpperCase())}
+                        className="mt-1.5"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="incorporateDate" className="text-sm">Incorporate Date</Label>
+                      <Input
+                        id="incorporateDate"
+                        type="text"
+                        inputMode="numeric"
+                        value={formData.incorporateDate}
+                        onChange={(e) => handleInputChange('incorporateDate', e.target.value)}
+                        placeholder="dd-mm-yyyy"
+                        className="mt-1.5"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="mc_license_no" className="text-sm">License</Label>
+                      <Input
+                        id="mc_license_no"
+                        type="text"
+                        inputMode="text"
+                        value={formData.mc_license_no}
+                        onChange={(e) => handleInputChange('mc_license_no', e.target.value.toUpperCase())}
+                        placeholder="MC/TRADING LICENSE"
+                        className="mt-1.5 uppercase"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="issuingAuthority" className="text-sm">Issuing Authority</Label>
+                      <Input
+                        id="issuingAuthority"
+                        type="text"
+                        inputMode="text"
+                        value={formData.issuingAuthority}
+                        onChange={(e) => handleInputChange('issuingAuthority', e.target.value.toUpperCase())}
+                        className="mt-1.5 uppercase"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="validFrom" className="text-sm">Valid From</Label>
+                      <Input
+                        id="validFrom"
+                        type="text"
+                        inputMode="numeric"
+                        value={formData.validFrom}
+                        onChange={(e) => handleInputChange('validFrom', e.target.value)}
+                        placeholder="dd-mm-yyyy"
+                        className="mt-1.5"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="validTill" className="text-sm">Valid Till</Label>
+                      <Input
+                        id="validTill"
+                        type="text"
+                        inputMode="numeric"
+                        value={formData.validTill}
+                        onChange={(e) => handleInputChange('validTill', e.target.value)}
+                        placeholder="dd-mm-yyyy"
+                        className="mt-1.5"
+                      />
+                    </div>
+                  </div>
+
                   <div>
-                    <Label htmlFor="validFrom" className="text-sm">Valid From</Label>
+                    <Label htmlFor="country" className="text-sm">
+                      Country <span className="text-red-500">*</span>
+                    </Label>
                     <Input
-                      id="validFrom"
-                      value={formData.validFrom}
-                      onChange={(e) => handleInputChange('validFrom', e.target.value)}
-                      placeholder="Enter Valid From"
-                      className="mt-1.5"
+                      id="country"
+                      type="text"
+                      inputMode="text"
+                      value={formData.country}
+                      onChange={(e) => handleInputChange('country', e.target.value.toUpperCase())}
+                      className="mt-1.5 uppercase"
                     />
                   </div>
+
                   <div>
-                    <Label htmlFor="validTill" className="text-sm">Valid Till</Label>
+                    <Label htmlFor="address1" className="text-sm">Address <span className="text-red-500">*</span></Label>
                     <Input
-                      id="validTill"
-                      value={formData.validTill}
-                      onChange={(e) => handleInputChange('validTill', e.target.value)}
-                      placeholder="Enter Valid Till"
-                      className="mt-1.5"
+                      id="address1"
+                      type="text"
+                      inputMode="text"
+                      value={formData.address}
+                      onChange={(e) => handleInputChange('address', e.target.value.toUpperCase())}
+                      className="mt-1.5 uppercase"
                     />
                   </div>
-                </div>
 
-                <div>
-                  <Label htmlFor="country" className="text-sm">
-                    Country <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="country"
-                    value={formData.country}
-                    onChange={(e) => handleInputChange('country', e.target.value.toUpperCase())}
-                    className="mt-1.5 uppercase"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="address1" className="text-sm">Address</Label>
-                  <Input
-                    id="address1"
-                    value={formData.address}
-                    onChange={(e) => handleInputChange('address', e.target.value.toUpperCase())}
-                    className="mt-1.5 uppercase"
-                  />
-                </div>
-
-                <div>
-                  <Input
-                    value={formData.address_2}
-                    onChange={(e) => handleInputChange('address_2', e.target.value.toUpperCase())}
-                    className="uppercase"
-                  />
+                  <div>
+                    <Input
+                      type="text"
+                      inputMode="text"
+                      value={formData.address_2}
+                      onChange={(e) => handleInputChange('address_2', e.target.value.toUpperCase())}
+                      className="uppercase"
+                    />
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-3 gap-4 items-center">
                   <div>
-                  <Label htmlFor="postal_code" className="text-sm">
-                    Postal Code <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="postal_code"
-                    value={formData.postal_code}
-                    onChange={(e) => handleInputChange('postal_code', e.target.value)}
-                    className="mt-1.5"
-                  />
+                    <Label htmlFor="postal_code" className="text-sm">
+                      Postal Code <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="postal_code"
+                      type="text"
+                      inputMode="decimal"
+                      value={formData.postal_code}
+                      onChange={(e) => handleInputChange('postal_code', e.target.value)}
+                      className="mt-1.5"
+                    />
                   </div>
                   <div className="col-span-1">
                     <Label htmlFor="unit" className="text-sm">
@@ -596,6 +643,8 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
                     </Label>
                     <Input
                       id="unit"
+                      type="text"
+                      inputMode="text"
                       value={formData.unit}
                       onChange={(e) => handleInputChange('unit', e.target.value)}
                       className="mt-1.5"
@@ -620,6 +669,8 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
                     </Label>
                     <Input
                       id="phone1"
+                      type="tel"
+                      inputMode="tel"
                       value={formData.phone1}
                       onChange={(e) => handleInputChange('phone1', e.target.value)}
                       className="mt-1.5"
@@ -629,6 +680,8 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
                     <Label htmlFor="phone2" className="text-sm">Phone2</Label>
                     <Input
                       id="phone2"
+                      type="tel"
+                      inputMode="tel"
                       value={formData.phone2}
                       onChange={(e) => handleInputChange('phone2', e.target.value)}
                       className="mt-1.5"
@@ -638,9 +691,10 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
                     <Label htmlFor="fax" className="text-sm">Fax</Label>
                     <Input
                       id="fax"
+                      type="tel"
+                      inputMode="tel"
                       value={formData.fax}
                       onChange={(e) => handleInputChange('fax', e.target.value)}
-                      placeholder="ENTER FAX"
                       className="mt-1.5"
                     />
                   </div>
@@ -651,6 +705,7 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
                   <Input
                     id="email"
                     type="email"
+                    inputMode="email"
                     value={formData.email}
                     onChange={(e) => handleInputChange('email', e.target.value.toUpperCase())}
                     className="mt-1.5 uppercase"
@@ -682,6 +737,8 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
                     </Label>
                     <Input
                       id="repName"
+                      type="text"
+                      inputMode="text"
                       value={formData.repName}
                       onChange={(e) => handleInputChange('repName', e.target.value.toUpperCase())}
                       className="mt-1.5 uppercase"
@@ -689,10 +746,12 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
                   </div>
                   <div>
                     <Label htmlFor="repIc" className="text-sm">
-                      NRIC <span className="text-red-500">*</span>
+                      NRIC/FIN/PASSPORT No. <span className="text-red-500">*</span>
                     </Label>
                     <Input
                       id="repIc"
+                      type="text"
+                      inputMode="numeric"
                       value={formData.repIc}
                       onChange={(e) => handleInputChange('repIc', e.target.value.toUpperCase())}
                       className="mt-1.5 uppercase"
@@ -701,79 +760,105 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="repNationality" className="text-sm">
-                    Nationality <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="repNationality"
-                    value={formData.repNationality}
-                    onChange={(e) => handleInputChange('repNationality', e.target.value.toUpperCase())}
-                    className="mt-1.5 uppercase"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="repDob" className="text-sm">DOB</Label>
-                  <Input
-                    id="repDob"
-                    value={formData.repDob}
-                    onChange={(e) => handleInputChange('repDob', e.target.value)}
-                    className="mt-1.5"
-                  />
-                </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="repIdentifierType" className="text-sm">
-                      IdentifierType <span className="text-red-500">*</span>
+                    <Label htmlFor="repNationality" className="text-sm">
+                      Nationality <span className="text-red-500">*</span>
                     </Label>
                     <Input
-                      id="repIdentifierType"
-                      value={formData.repIdentifierType}
-                      onChange={(e) => handleInputChange('repIdentifierType', e.target.value.toUpperCase())}
+                      id="repNationality"
+                      type="text"
+                      inputMode="text"
+                      value={formData.repNationality}
+                      onChange={(e) => handleInputChange('repNationality', e.target.value.toUpperCase())}
                       className="mt-1.5 uppercase"
                     />
                   </div>
                   <div>
-                  <Label htmlFor="repDoe" className="text-sm">DOE</Label>
-                  <Input
-                    id="repDoe"
-                    value={formData.repDoe}
-                    onChange={(e) => handleInputChange('repDoe', e.target.value)}
-                    placeholder="dd-mm-yyyy"
-                    className="mt-1.5"
-                  />
-                </div>
+                    <Label htmlFor="repDob" className="text-sm">DOB</Label>
+                    <Input
+                      id="repDob"
+                      type="text"
+                      inputMode="numeric"
+                      value={formData.repDob}
+                      onChange={(e) => handleInputChange('repDob', e.target.value)}
+                      placeholder="dd-mm-yyyy"
+                      className="mt-1.5"
+                    />
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="repPosition" className="text-sm">
-                    Position <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="repPosition"
-                    value={formData.repPosition}
-                    onChange={(e) => handleInputChange('repPosition', e.target.value.toUpperCase())}
-                    className="mt-1.5 uppercase"
-                  />
+                  <div>
+                        <Label htmlFor="repIdentifierType" className="text-sm">
+                          Identifier Type <span className="text-red-500">*</span>
+                        </Label>
+                        <Select
+                          value={formData.repIdentifierType}
+                          onValueChange={(value) => handleInputChange('repIdentifierType', value)}
+                        >
+                          <SelectTrigger className="mt-1.5">
+                            <SelectValue placeholder="Select Identifier Type" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="singaporean">SINGAPOREAN</SelectItem>
+                            <SelectItem value="permanentResidence">PREMANENT RESIDENCE</SelectItem>
+                            <SelectItem value="employmentPass">EMPOLYMENT PASS</SelectItem>
+                            <SelectItem value="sPass">S PASS</SelectItem>
+                            <SelectItem value="workPass">WORK PASS</SelectItem>
+                            <SelectItem value="passport">PASSPORT</SelectItem>
+                            <SelectItem value="drivingLicense">DRIVING LICENSE</SelectItem>
+                            <SelectItem value="malaysianIC">MALAYSIAN IC</SelectItem>
+                            <SelectItem value="others">OTHERS</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                  <div>
+                    <Label htmlFor="repDoe" className="text-sm">DOE</Label>
+                    <Input
+                      id="repDoe"
+                      type="text"
+                      inputMode="numeric"
+                      value={formData.repDoe || ""}
+                      onChange={(e) => handleInputChange('repDoe', e.target.value)}
+                      placeholder="dd-mm-yyyy"
+                      className="mt-1.5"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <Label htmlFor="repCountry" className="text-sm">Country*</Label>
-                  <Input
-                    id="repCountry"
-                    value={formData.repCountry}
-                    onChange={(e) => handleInputChange('repCountry', e.target.value.toUpperCase())}
-                    className="mt-1.5 uppercase"
-                  />
-                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="repPosition" className="text-sm">
+                      Position <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="repPosition"
+                      type="text"
+                      inputMode="text"
+                      value={formData.repPosition}
+                      onChange={(e) => handleInputChange('repPosition', e.target.value.toUpperCase())}
+                      className="mt-1.5 uppercase"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="repCountry" className="text-sm">Country <span className="text-red-500">*</span></Label>
+                    <Input
+                      id="repCountry"
+                      type="text"
+                      inputMode="text"
+                      value={formData.repCountry}
+                      onChange={(e) => handleInputChange('repCountry', e.target.value.toUpperCase())}
+                      className="mt-1.5 uppercase"
+                    />
+                  </div>
                 </div>
 
                 <div>
                   <Label htmlFor="repAddress1" className="text-sm">Address</Label>
                   <Input
                     id="repAddress1"
+                    type="text"
+                    inputMode="text"
                     value={formData.repAddress1}
                     onChange={(e) => handleInputChange('repAddress1', e.target.value.toUpperCase())}
                     className="mt-1.5 uppercase"
@@ -782,6 +867,8 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
 
                 <div>
                   <Input
+                    type="text"
+                    inputMode="text"
                     value={formData.repAddress2}
                     onChange={(e) => handleInputChange('repAddress2', e.target.value.toUpperCase())}
                     className="uppercase"
@@ -793,6 +880,8 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
                     <Label htmlFor="repPostalCode" className="text-sm">Postal Code</Label>
                     <Input
                       id="repPostalCode"
+                      type="text"
+                      inputMode="decimal"
                       value={formData.repPostalCode}
                       onChange={(e) => handleInputChange('repPostalCode', e.target.value)}
                       className="mt-1.5"
@@ -800,10 +889,12 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
                   </div>
                   <div className="col-span-1">
                     <Label htmlFor="repUnitNo" className="text-sm">
-                      UnitNo <span className="text-red-500">*</span>
+                      UnitNo
                     </Label>
                     <Input
                       id="repUnitNo"
+                      type="text"
+                      inputMode="numeric"
                       value={formData.repUnitNo}
                       onChange={(e) => handleInputChange('repUnitNo', e.target.value)}
                       className="mt-1.5"
@@ -828,6 +919,8 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
                     </Label>
                     <Input
                       id="repPhoneNumber"
+                      type="text"
+                      inputMode="numeric"
                       value={formData.repPhoneNumber}
                       onChange={(e) => handleInputChange('repPhoneNumber', e.target.value)}
                       className="mt-1.5"
@@ -837,6 +930,8 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
                     <Label htmlFor="repFax" className="text-sm">Fax</Label>
                     <Input
                       id="repFax"
+                      type="text"
+                      inputMode="numeric"
                       value={formData.repFax}
                       onChange={(e) => handleInputChange('repFax', e.target.value)}
                       placeholder="ENTER FAX"
@@ -849,7 +944,8 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
                   <Label htmlFor="repEmail" className="text-sm">Email</Label>
                   <Input
                     id="repEmail"
-                    type="email"
+                    type="text"
+                    inputMode="email"
                     value={formData.repEmail}
                     onChange={(e) => handleInputChange('repEmail', e.target.value.toUpperCase())}
                     placeholder="ENTER EMAIL"
@@ -930,287 +1026,312 @@ export function CorporateCustomerDetailsView({ customer, onClose, onUpload, onKY
 
         {/* BENEFICIARIES TAB */}
         <div className="space-y-6">
-          {/* Add/Edit Beneficiary Form */}
-          {isAddingBene && (
-            <Card className="p-6 border-2 border-blue-200 bg-blue-50/50">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-medium">
-                  {editingBeneId ? 'Edit Beneficiary' : 'Add New Beneficiary'}
-                </h3>
-                <Button variant="ghost" size="sm" onClick={handleCancelBeneForm}>
-                  <X className="w-4 h-4" />
-                </Button>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="bene-name" className="text-sm">
-                    Beneficiary Name <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="bene-name"
-                    value={beneFormData.name}
-                    onChange={(e) => handleBeneInputChange('name', e.target.value.toUpperCase())}
-                    placeholder="ENTER NAME"
-                    className="mt-1.5 uppercase"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="bene-relationship" className="text-sm">Relationship</Label>
-                  <Select
-                    value={beneFormData.relationship}
-                    onValueChange={(value) => handleBeneInputChange('relationship', value)}
-                  >
-                    <SelectTrigger className="mt-1.5">
-                      <SelectValue placeholder="Select Relationship" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Father">Father</SelectItem>
-                      <SelectItem value="Mother">Mother</SelectItem>
-                      <SelectItem value="Brother">Brother</SelectItem>
-                      <SelectItem value="Sister">Sister</SelectItem>
-                      <SelectItem value="Spouse">Spouse</SelectItem>
-                      <SelectItem value="Child">Child</SelectItem>
-                      <SelectItem value="Friend">Friend</SelectItem>
-                      <SelectItem value="Other">Other</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label htmlFor="bene-phone" className="text-sm">
-                    Phone Number <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="bene-phone"
-                    value={beneFormData.phone}
-                    onChange={(e) => handleBeneInputChange('phone', e.target.value)}
-                    placeholder="+60123456789"
-                    className="mt-1.5"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="bene-country" className="text-sm">Country</Label>
-                  <Select
-                    value={beneFormData.country}
-                    onValueChange={(value) => handleBeneInputChange('country', value)}
-                  >
-                    <SelectTrigger className="mt-1.5">
-                      <SelectValue placeholder="Select Country" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Malaysia">Malaysia</SelectItem>
-                      <SelectItem value="India">India</SelectItem>
-                      <SelectItem value="Indonesia">Indonesia</SelectItem>
-                      <SelectItem value="Philippines">Philippines</SelectItem>
-                      <SelectItem value="China">China</SelectItem>
-                      <SelectItem value="Bangladesh">Bangladesh</SelectItem>
-                      <SelectItem value="Thailand">Thailand</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label htmlFor="bene-bank" className="text-sm">Bank Name</Label>
-                  <Input
-                    id="bene-bank"
-                    value={beneFormData.bankName}
-                    onChange={(e) => handleBeneInputChange('bankName', e.target.value)}
-                    placeholder="Enter bank name"
-                    className="mt-1.5"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="bene-account" className="text-sm">Account Number</Label>
-                  <Input
-                    id="bene-account"
-                    value={beneFormData.accountNumber}
-                    onChange={(e) => handleBeneInputChange('accountNumber', e.target.value)}
-                    placeholder="Enter account number"
-                    className="mt-1.5"
-                  />
-                </div>
-                <div className="md:col-span-2">
-                  <Label htmlFor="bene-address" className="text-sm">Address</Label>
-                  <Input
-                    id="bene-address"
-                    value={beneFormData.address}
-                    onChange={(e) => handleBeneInputChange('address', e.target.value)}
-                    placeholder="Enter address"
-                    className="mt-1.5"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="bene-telephone" className="text-sm">Telephone</Label>
-                  <Input
-                    id="bene-telephone"
-                    value={beneFormData.telephone}
-                    onChange={(e) => handleBeneInputChange('telephone', e.target.value)}
-                    placeholder="Enter telephone"
-                    className="mt-1.5"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="bene-sourceOfFund" className="text-sm">Source of Fund</Label>
-                  <Input
-                    id="bene-sourceOfFund"
-                    value={beneFormData.sourceOfFund}
-                    onChange={(e) => handleBeneInputChange('sourceOfFund', e.target.value)}
-                    placeholder="Enter source of fund"
-                    className="mt-1.5"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="bene-swiftCode" className="text-sm">Swift Code</Label>
-                  <Input
-                    id="bene-swiftCode"
-                    value={beneFormData.swiftCode}
-                    onChange={(e) => handleBeneInputChange('swiftCode', e.target.value)}
-                    placeholder="Enter swift code"
-                    className="mt-1.5"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="bene-bank" className="text-sm">Bank</Label>
-                  <Input
-                    id="bene-bank"
-                    value={beneFormData.bank}
-                    onChange={(e) => handleBeneInputChange('bank', e.target.value)}
-                    placeholder="Enter bank"
-                    className="mt-1.5"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="bene-branch" className="text-sm">Branch</Label>
-                  <Input
-                    id="bene-branch"
-                    value={beneFormData.branch}
-                    onChange={(e) => handleBeneInputChange('branch', e.target.value)}
-                    placeholder="Enter branch"
-                    className="mt-1.5"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="bene-accountNo" className="text-sm">Account No</Label>
-                  <Input
-                    id="bene-accountNo"
-                    value={beneFormData.accountNo}
-                    onChange={(e) => handleBeneInputChange('accountNo', e.target.value)}
-                    placeholder="Enter account no"
-                    className="mt-1.5"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="bene-postalCode" className="text-sm">Postal Code</Label>
-                  <Input
-                    id="bene-postalCode"
-                    value={beneFormData.postalCode}
-                    onChange={(e) => handleBeneInputChange('postalCode', e.target.value)}
-                    placeholder="Enter postal code"
-                    className="mt-1.5"
-                  />
-                </div>
-                <div>
-                <Label htmlFor="bene-screeningType" className="text-sm">
-                  Screening Type <span className="text-red-500">*</span>
-                </Label>
-                <Select
-                  value={beneFormData.screeningType}
-                  onValueChange={(value) => handleBeneInputChange('screeningType', value)}
-                >
-                  <SelectTrigger className="mt-1.5">
-                    <SelectValue placeholder="Select Screening Type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Standard">Individual</SelectItem>
-                    <SelectItem value="Enhanced">Corporate</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              </div>
-              <div className="flex justify-end gap-3 mt-4 pt-4 border-t">
-                <Button variant="outline" onClick={handleCancelBeneForm}
-                  className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow">
-                  Cancel
-                </Button>
-                <Button onClick={handleSaveBene} 
-                  className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200">
-                  <Save className="w-4 h-4 mr-2" />
-                  {editingBeneId ? 'Update' : 'Save'} Beneficiary
-                </Button>
-              </div>
-            </Card>
-          )}
+          {editState && (
+            <>
+              {/* Add/Edit Beneficiary Form */}
+              {isAddingBene && (
+                <Card className="p-6 border-2 border-blue-200 bg-blue-50/50">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-lg font-medium">
+                      {editingBeneId ? 'Edit Beneficiary' : 'Add New Beneficiary'}
+                    </h3>
+                    <Button variant="ghost" size="sm" onClick={handleCancelBeneForm}>
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="bene-name" className="text-sm">
+                          Beneficiary Name <span className="text-red-500">*</span>
+                        </Label>
+                        <Input
+                          id="bene-name"
+                          type="text"
+                          inputMode="text"
+                          value={beneFormData.name}
+                          onChange={(e) => handleBeneInputChange('name', e.target.value.toUpperCase())}
+                          placeholder="ENTER NAME"
+                          className="mt-1.5 uppercase"
+                        />
+                      </div>
 
-          {/* Beneficiary List */}
-          <Card>
-            <div className="p-4 border-b flex items-center justify-between">
-              <h3 className="font-medium">Beneficiary List</h3>
-              <Button
-                onClick={handleAddBene}
-                size="sm"
-                className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
-                disabled={isAddingBene}
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Add Beneficiary
-              </Button>
-            </div>
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader className="sticky top-0 bg-table-header z-10">
-                  <TableRow>
-                    <TableHead className="w-12">S.No</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Relationship</TableHead>
-                    <TableHead>Phone</TableHead>
-                    <TableHead>Bank</TableHead>
-                    <TableHead>Account No</TableHead>
-                    <TableHead>Country</TableHead>
-                    <TableHead className="text-center w-32">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {beneficiaries.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
-                        No beneficiaries added yet
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    beneficiaries.map((bene, index) => (
-                      <TableRow key={bene.id} className="hover:bg-gray-50">
-                        <TableCell className="text-muted-foreground">{index + 1}</TableCell>
-                        <TableCell className="font-medium">{bene.name}</TableCell>
-                        <TableCell>{bene.relationship}</TableCell>
-                        <TableCell>{bene.phone}</TableCell>
-                        <TableCell>{bene.bankName}</TableCell>
-                        <TableCell className="font-mono text-sm">{bene.accountNumber}</TableCell>
-                        <TableCell>{bene.country}</TableCell>
-                        <TableCell>
-                          <div className="flex items-center justify-center gap-2">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              onClick={() => handleEditBene(bene)}
-                            >
-                              <Edit2 className="w-4 h-4 text-blue-600" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              onClick={() => handleDeleteBene(bene.id)}
-                            >
-                              <Trash2 className="w-4 h-4 text-red-600" />
-                            </Button>
-                          </div>
-                        </TableCell>
+                      <div>
+                        <Label htmlFor="bene-mobile_no" className="text-sm">
+                          Mobile Number <span className="text-red-500">*</span>
+                        </Label>
+                        <Input
+                          id="bene-mobile_no"
+                          type="tel"
+                          inputMode="tel"
+                          value={beneFormData.mobile_no}
+                          onChange={(e) => handleBeneInputChange('mobile_no', e.target.value)}
+                          placeholder="ENTER MOBILE NUMBER"
+                          className="mt-1.5 uppercase"
+                        />
+                      </div>
+
+                      <div>
+                        <Label htmlFor="bene-country" className="text-sm">
+                          Country <span className="text-red-500">*</span>
+                        </Label>
+                        <Input
+                          id="bene-country"
+                          type="text"
+                          inputMode="text"
+                          value={beneFormData.country}
+                          onChange={(e) => handleBeneInputChange('country', e.target.value.toUpperCase())}
+                          placeholder="COUNTRY"
+                          className="mt-1.5 uppercase"
+                        />
+                      </div>
+
+                      <div>
+                        <Label htmlFor="bene-relationship" className="text-sm">
+                          Relationship <span className="text-red-500">*</span>
+                        </Label>
+                        <Select
+                          value={beneFormData.relationship.toUpperCase()}
+                          onValueChange={(value) => handleBeneInputChange('relationship', value.toUpperCase())}
+                        >
+                          <SelectTrigger className="mt-1.5 uppercase">
+                            <SelectValue placeholder="SELECT RELATION" />
+                          </SelectTrigger>
+                          <SelectContent className="uppercase">
+                            <SelectItem value="FATHER">FATHER</SelectItem>
+                            <SelectItem value="MOTHER">MOTHER</SelectItem>
+                            <SelectItem value="SPOUSE">SPOUSE</SelectItem>
+                            <SelectItem value="PARENT">PARENT</SelectItem>
+                            <SelectItem value="CHILD">CHILD</SelectItem>
+                            <SelectItem value="SIBLING">SIBLING</SelectItem>
+                            <SelectItem value="BROTHER">BROTHER</SelectItem>
+                            <SelectItem value="SISTER">SISTER</SelectItem>
+                            <SelectItem value="FRIEND">FRIEND</SelectItem>
+                            <SelectItem value="BUSINESS">BUSINESS</SelectItem>
+                            <SelectItem value="OTHER">OTHER</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-4 items-center">
+                        <div className="col-span-2">
+                          <Label htmlFor="bene-address" className="text-sm">Address</Label>
+                          <Input
+                            id="bene-address"
+                            type="text"
+                            inputMode="text"
+                            value={beneFormData.address}
+                            onChange={(e) => handleBeneInputChange('address', e.target.value.toUpperCase())}
+                            placeholder="ENTER ADDRESS"
+                            className="mt-1.5 uppercase"
+                          />
+                        </div>
+                        <div className="col-span-1">
+                          <Label htmlFor="bene-postalCode" className="text-sm">Postal Code</Label>
+                          <Input
+                            id="bene-postalCode"
+                            type="text"
+                            inputMode="decimal"
+                            value={beneFormData.postalCode}
+                            onChange={(e) => handleBeneInputChange('postalCode', e.target.value)}
+                            placeholder="ENTER POSTAL CODE"
+                            className="mt-1.5 uppercase"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="bene-bankName" className="text-sm">
+                            Bank Name <span className="text-red-500">*</span>
+                          </Label>
+                          <Input
+                            id="bene-bankName"
+                            type="text"
+                            inputMode="text"
+                            value={beneFormData.bankName}
+                            onChange={(e) => handleBeneInputChange('bankName', e.target.value.toUpperCase())}
+                            placeholder="ENTER BANK"
+                            className="mt-1.5 uppercase"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="bene-bankAccountNumber" className="text-sm">
+                            Bank Account Number <span className="text-red-500">*</span>
+                          </Label>
+                          <Input
+                            id="bene-bankAccountNumber"
+                            type="text"
+                            inputMode="numeric"
+                            value={beneFormData.bankAccountNumber}
+                            onChange={(e) => handleBeneInputChange('bankAccountNumber', e.target.value)}
+                            placeholder="ACCOUNT NO"
+                            className="mt-1.5 uppercase"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="bene-swiftCode" className="text-sm">Swift Code</Label>
+                        <Input
+                          id="bene-swiftCode"
+                          type="text"
+                          inputMode="text"
+                          value={beneFormData.swiftCode}
+                          onChange={(e) => handleBeneInputChange('swiftCode', e.target.value.toUpperCase())}
+                          placeholder="SWIFT CODE"
+                          className="mt-1.5 uppercase"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="bene-bankBranch" className="text-sm">
+                          Bank Branch <span className="text-red-500">*</span>
+                        </Label>
+                        <Input
+                          id="bene-bankBranch"
+                          type="text"
+                          inputMode="text"
+                          value={beneFormData.bankBranch}
+                          onChange={(e) => handleBeneInputChange('bankBranch', e.target.value.toUpperCase())}
+                          placeholder="BRANCH ADDRESS"
+                          className="mt-1.5 uppercase"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="bene-sourceOfFund" className="text-sm">
+                          Source of Funds <span className="text-red-500">*</span>
+                        </Label>
+                        <Select
+                          value={beneFormData.sourceOfFund.toUpperCase()}
+                          onValueChange={(value) => handleBeneInputChange('sourceOfFund', value.toUpperCase())}
+                        >
+                          <SelectTrigger className="mt-1.5 uppercase">
+                            <SelectValue placeholder="SELECT SOURCE OF FUNDS" />
+                          </SelectTrigger>
+                          <SelectContent className="uppercase">
+                            <SelectItem value="COMPANY FUNDS">COMPANY FUNDS</SelectItem>
+                            <SelectItem value="INVESTMENTS">INVESTMENTS</SelectItem>
+                            <SelectItem value="LOAN">LOAN</SelectItem>
+                            <SelectItem value="PROPERTY">PROPERTY</SelectItem>
+                            <SelectItem value="SAVINGS">SAVINGS</SelectItem>
+                            <SelectItem value="SALARY">SALARY</SelectItem>
+                            <SelectItem value="PERSONAL FUNDS">PERSONAL FUNDS</SelectItem>
+                            <SelectItem value="OTHERS">OTHERS</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label htmlFor="bene-screeningType" className="text-sm">
+                          Screening Type <span className="text-red-500">*</span>
+                        </Label>
+                        <Select
+                          value={beneFormData.screeningType.toUpperCase()}
+                          onValueChange={(value) => handleBeneInputChange('screeningType', value.toUpperCase())}
+                        >
+                          <SelectTrigger className="mt-1.5 uppercase">
+                            <SelectValue placeholder="SELECT SCREENING TYPE" />
+                          </SelectTrigger>
+                          <SelectContent className="uppercase">
+                            <SelectItem value="INDIVIDUAL">INDIVIDUAL</SelectItem>
+                            <SelectItem value="CORPORATE">CORPORATE</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-3 mt-4 pt-4 border-t">
+                    <Button variant="outline" onClick={handleCancelBeneForm}
+                      className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow">
+                      Cancel
+                    </Button>
+                    <Button onClick={handleSaveBene} 
+                      className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200">
+                      <Save className="w-4 h-4 mr-2" />
+                      {editingBeneId ? 'Update' : 'Save'} Beneficiary
+                    </Button>
+                  </div>
+                </Card>
+              )}
+
+              {/* Beneficiary List */}
+              <Card>
+                <div className="p-4 border-b flex items-center justify-between">
+                  <h3 className="font-medium">Beneficiary List</h3>
+                  <Button
+                    onClick={handleAddBene}
+                    size="sm"
+                    className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
+                    disabled={isAddingBene}
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Beneficiary
+                  </Button>
+                </div>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader className="sticky top-0 bg-table-header z-10">
+                      <TableRow>
+                        <TableHead className="w-12">S.No</TableHead>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Relationship</TableHead>
+                        <TableHead>Phone</TableHead>
+                        <TableHead>Bank</TableHead>
+                        <TableHead>Account No</TableHead>
+                        <TableHead>Country</TableHead>
+                        <TableHead className="text-center w-32">Actions</TableHead>
                       </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </Card>
+                    </TableHeader>
+                    <TableBody>
+                      {beneficiaries.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                            No beneficiaries added yet
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        beneficiaries.map((bene, index) => (
+                          <TableRow key={bene.id} className="hover:bg-gray-50">
+                            <TableCell className="text-muted-foreground">{index + 1}</TableCell>
+                            <TableCell className="font-medium">{bene.name}</TableCell>
+                            <TableCell>{bene.relationship}</TableCell>
+                            <TableCell>{bene.mobile_no}</TableCell>
+                            <TableCell>{bene.bankName}</TableCell>
+                            <TableCell className="font-mono text-sm">{bene.bankAccountNumber}</TableCell>
+                            <TableCell>{bene.country}</TableCell>
+                            <TableCell>
+                              <div className="flex items-center justify-center gap-2">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8"
+                                  onClick={() => handleEditBene(bene)}
+                                >
+                                  <Edit2 className="w-4 h-4 text-blue-600" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8"
+                                  onClick={() => handleDeleteBene(bene.id)}
+                                >
+                                  <Trash2 className="w-4 h-4 text-red-600" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+              </Card>
+            </>
+          )}
         </div>
 
         {/* Footer Actions */}

@@ -28,11 +28,11 @@ class CorporateCustomerResource extends JsonResource
             'name' => $this->name,
             'register_no' => $this->register_no,
             'type' => $this->type,
-            'incorporateDate' => optional($this->incorporateDate)->format('Y-m-d'),
+            'incorporateDate' => $this->doe ? $this->doe->format('d-m-Y') : null,
             'mc_license_no' => $this->mc_license_no,
             'issuingAuthority' => $this->issuingAuthority,
-            'validFrom' => optional($this->validFrom)->format('Y-m-d'),
-            'validTill' => optional($this->validTill)->format('Y-m-d'),
+            'validFrom' => $this->doe ? $this->doe->format('d-m-Y') : null,
+            'validTill' => $this->doe ? $this->doe->format('d-m-Y') : null,
             'country' => $this->country,
             'address' => $this->address,
             'address_2' => $this->address_2,
@@ -50,9 +50,9 @@ class CorporateCustomerResource extends JsonResource
             'repName' => $this->repName,
             'repIc' => $this->repIc,
             'repNationality' => $this->repNationality,
-            'repDob' => optional($this->repDob)->format('Y-m-d'),
+            'repDob' => $this->doe ? $this->doe->format('d-m-Y') : null,
             'repIdentifierType' => $this->repIdentifierType,
-            'repDoe' => optional($this->repDoe)->format('Y-m-d'),
+            'repDoe' => $this->doe ? $this->doe->format('d-m-Y') : null,
             'repPosition' => $this->repPosition,
             'repCountry' => $this->repCountry,
             'repAddress1' => $this->repAddress1,
@@ -75,6 +75,7 @@ class CorporateCustomerResource extends JsonResource
 
             // Include documents if loaded
             'documents' => DocumentResource::collection($this->whenLoaded('documents')),
+            'beneficiaries' => CorporateCustomerBeneficiaryResource::collection($this->whenLoaded('beneficiaries')),
         ];
     }
 }

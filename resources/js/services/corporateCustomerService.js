@@ -12,11 +12,21 @@ const corporateCustomerService = {
 
     getDocuments: async (id) => {
     const response = await apiClient.get(`/corporate-customers/${id}/documents`);
-    return response.data; // ✅ now you can access nricFront directly
+    return response.data; // now you can access nricFront directly
     },
     deleteDocument: async (id, type) => {
     const response = await apiClient.delete(`/corporate-customers/${id}/documents/${type}`);
     return response.data;
+    },
+
+    saveBeneficiary: async (customerId, data) => {
+        const response = await apiClient.post(`/corporate-customers/${customerId}/beneficiaries`, data);
+        return response.data.data; // updated customer object with beneficiaries
+    },
+
+    deleteBeneficiary: async (customerId, beneId) => {
+        const response = await apiClient.delete(`/corporate-customers/${customerId}/beneficiaries/${beneId}`);
+        return response.data.data; // updated customer object with beneficiaries
     },
 
 };

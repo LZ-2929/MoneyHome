@@ -63,4 +63,9 @@ class CorporateCustomer extends Model
     {
         return $this->belongsTo(Location::class);
     }
+
+    public function beneficiaries()
+    {
+        return $this->hasMany(CorporateCustomerBeneficiary::class, 'corporate_customer_id');
+    }
 }
