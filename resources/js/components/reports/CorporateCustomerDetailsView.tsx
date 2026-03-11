@@ -268,19 +268,19 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
     setEditingBeneId(bene.id);
     setBeneFormData({
       id: bene.id,
-      corporate_customer_id: bene.corporate_customer_id,
-      name: bene.name,
-      mobile_no: bene.mobile_no,
-      country: bene.country,
-      address: bene.address,
-      postalCode: bene.postalCode,
-      bankName: bene.bankName,
-      swiftCode: bene.swiftCode,
-      bankBranch: bene.bankBranch,
-      bankAccountNumber: bene.bankAccountNumber,
-      relationship: bene.relationship,
-      sourceOfFund: bene.sourceOfFund,
-      screeningType: bene.screeningType,
+      corporate_customer_id: bene.corporate_customer_id ?? formData.id, // fallback to parent
+      name: bene.name ?? "",
+      mobile_no: bene.mobile_no ?? "",
+      country: bene.country ?? "",
+      address: bene.address ?? "",
+      postalCode: bene.postalCode ?? "",
+      bankName: bene.bankName ?? "",
+      swiftCode: bene.swiftCode ?? "",
+      bankBranch: bene.bankBranch ?? "",
+      bankAccountNumber: bene.bankAccountNumber ?? "",
+      relationship: bene.relationship ?? "",
+      sourceOfFund: bene.sourceOfFund ?? "",
+      screeningType: bene.screeningType ?? "",
     });
   };
 
@@ -298,12 +298,12 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
       setBeneficiaries(customerData.beneficiaries || []);
 
       toast.success(editingBeneId ? "Beneficiary updated successfully" : "Beneficiary added successfully");
+
+      setIsAddingBene(false);
+      setEditingBeneId(null);
     } catch (e) {
       toast.error("Failed to save beneficiary");
     }
-
-    setIsAddingBene(false);
-    setEditingBeneId(null);
   };
 
   const handleDeleteBene = async (id: number) => {
@@ -1088,7 +1088,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
 
                       <div>
                         <Label htmlFor="bene-relationship" className="text-sm">
-                          Relationship <span className="text-red-500">*</span>
+                          Relationship
                         </Label>
                         <Select
                           value={beneFormData.relationship.toUpperCase()}
@@ -1204,7 +1204,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <Label htmlFor="bene-sourceOfFund" className="text-sm">
-                          Source of Funds <span className="text-red-500">*</span>
+                          Source of Funds
                         </Label>
                         <Select
                           value={beneFormData.sourceOfFund.toUpperCase()}

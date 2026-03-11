@@ -32,14 +32,14 @@ class CashCustomerController extends Controller
 
     public function store(CashCustomerCreateRequest $request)
     {
+        $data = $request->validated();
         $user = auth()->user();
 
         if (empty($user->location_id)) {
             return response()->json(['message' => 'Branch not found'], 400);
         }
 
-        $request->merge(['location_id' => $user->location_id]);
-        $data = $request->validated();
+        $data['location_id'] = $user->location_id;
 
         if (!empty($data['dob'])) {
             $data['dob'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['dob'])->format('Y-m-d');

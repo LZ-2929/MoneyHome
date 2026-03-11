@@ -32,14 +32,14 @@ class CorporateCustomerController extends Controller
 
     public function store(CorporateCustomerCreateRequest $request)
     {
+        $data = $request->validated();
         $user = auth()->user();
 
         if (empty($user->location_id)) {
             return response()->json(['message' => 'Branch not found'], 400);
         }
 
-        $request->merge(['location_id' => $user->location_id]);
-        $data = $request->validated();
+        $data['location_id'] = $user->location_id;
 
         if (!empty($data['validFrom'])) {
             $data['validFrom'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['validFrom'])->format('Y-m-d');
