@@ -22,8 +22,24 @@ async function create(resource, body) {
     return payload && payload.data ? payload.data : null;
 }
 
+async function createWithMedia(resource, body) {
+    const res = await apiClient.post(resource, body, {
+            headers: { 'Content-Type': null }
+        });
+    const payload = res.data;
+    return payload && payload.data ? payload.data : null;
+}
+
 async function update(resource, id, body) {
     const res = await apiClient.put(`${resource}/${id}`, body);
+    const payload = res.data;
+    return payload && payload.data ? payload.data : null;
+}
+
+async function updateWithMedia(resource, id, body) {
+    const res = await apiClient.put(`${resource}/${id}`, body, {
+            headers: { 'Content-Type': null }
+        });
     const payload = res.data;
     return payload && payload.data ? payload.data : null;
 }
@@ -38,6 +54,8 @@ export default {
     get,
     getById,
     create,
+    createWithMedia,
     update,
+    updateWithMedia,
     remove,
 };
