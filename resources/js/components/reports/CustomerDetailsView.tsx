@@ -165,6 +165,10 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
       const payload = { ...formData, beneficiaries};
       const form = new FormData();
       Object.keys(payload).forEach(key => {
+        if(key == 'active') {
+          form.append(key, payload[key] ? 1 : 0);
+        }
+        else 
           form.append(key, payload[key]);
       });
 

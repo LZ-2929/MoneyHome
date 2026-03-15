@@ -38,6 +38,7 @@ class CashCustomerCreateRequest extends FormRequest
             'unit' => 'nullable|string|max:50',
             'telephone_no' => 'required|string|max:50',
             'mobile_no' => 'nullable|string|max:50',
+            'country' => 'required',
 
             // ✅ Additional fields from CustomerDetailsView
             'MASType' => 'nullable|string|max:255',

@@ -57,9 +57,28 @@ class CashCustomerController extends Controller
         return DB::transaction(function () use ($data, $request) {
             $customer = CashCustomer::create($data);
 
-            if ($request->has('beneficiaries')) {
+            if (isset($request->beneficiaries)) {
                 foreach ($request->beneficiaries as $beneData) {
                     $customer->beneficiaries()->create($beneData);
+                }
+            }
+
+            $singleFiles = ['nricFront', 'nricBack', 'customerPhoto'];
+            $paths = [];
+            // Single files
+            foreach ($singleFiles as $field) {
+                if ($request->hasFile($field)) {
+                    $file = $request->file($field);
+                    $filename = $field.".".$file->getClientOriginalExtension();
+                    $paths[$field] = $file->storeAs("cash_customer/{$customer->id}", $filename,'public');
+                }
+            }
+
+            if ($request->hasFile('additionalDocs')) {
+                foreach ($request->file('additionalDocs') as $index => $file) {
+                    $filename = "additionalDocs_{$index}.".$file->getClientOriginalExtension();
+                    \Log::info($filename);
+                    $paths['additionalDocs'][$index] = $file->storeAs("cash_customer/{$customer->id}", $filename, 'public');
                 }
             }
 
