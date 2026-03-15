@@ -53,7 +53,6 @@ Route::middleware('auth:api')->group(function () {
 
 	Route::apiResource('corporateCustomer', CorporateCustomerController::class);
 
-<<<<<<< HEAD
 	// Cash customer documents
 	Route::get('/cash-customers/{id}/documents', [CashCustomerController::class, 'getDocuments']);
 	Route::delete('/cash-customers/{id}/documents/{type}', [CashCustomerController::class, 'deleteDocument']);
@@ -68,9 +67,7 @@ Route::middleware('auth:api')->group(function () {
 	Route::delete('/cash-customers/{cashCustomer}/beneficiaries/{beneId}', [CashCustomerController::class, 'deleteBeneficiary']);
 	Route::post('/corporate-customers/{corporateCustomer}/beneficiaries', [CorporateCustomerController::class, 'saveBeneficiary']);
 	Route::delete('/corporate-customers/{corporateCustomer}/beneficiaries/{beneId}', [CorporateCustomerController::class, 'deleteBeneficiary']);
-=======
 	Route::get('/stocks/export', [StockController::class, 'exportExcel']);
 	Route::get('/stocks/summary-open', [StockController::class, 'summaryOpenStock']);
 	Route::apiResource('stocks', StockController::class);
->>>>>>> 33dd34dbcbc223043b3a45d7a59b53d3930f6cb8
 });
