@@ -11,15 +11,14 @@ import {
   Lock,
   Send,
   Loader2,
-  Calendar,
-  CheckSquare
+  CheckSquare,
+  CalendarIcon
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Badge } from '../ui/badge';
 import { Card } from '../ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { Checkbox } from '../ui/checkbox';
 import {
   Select,
@@ -37,6 +36,8 @@ import {
   DialogTitle,
 } from '../ui/dialog';
 import { toast } from 'sonner';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Calendar } from '../ui/calendar';
 
 interface TTAgentTransaction {
   id: string;
@@ -335,8 +336,8 @@ export function TTAgentProcessing() {
   const [activeTab, setActiveTab] = useState('agent-report');
 
   // Tab 1 States
-  const [fromDate, setFromDate] = useState('10-11-2025');
-  const [toDate, setToDate] = useState('10-11-2025');
+  const [fromDate, setFromDate] = useState<Date>(new Date());
+  const [toDate, setToDate] = useState<Date>(new Date());
   const [selectedCurrency, setSelectedCurrency] = useState('');
   const [selectedAgent, setSelectedAgent] = useState('');
   const [selectedCommissionMode, setSelectedCommissionMode] = useState('all');
@@ -346,8 +347,8 @@ export function TTAgentProcessing() {
   const [hasSearched, setHasSearched] = useState(false);
 
   // Tab 2 States
-  const [exportFromDate, setExportFromDate] = useState('08-10-2025');
-  const [exportToDate, setExportToDate] = useState('08-10-2025');
+  const [exportFromDate, setExportFromDate] = useState<Date>(new Date());
+  const [exportToDate, setExportToDate] = useState<Date>(new Date());
   const [exportSelectedAgent, setExportSelectedAgent] = useState('all');
   const [exportSelectedCurrency, setExportSelectedCurrency] = useState('all');
   const [exportCommissionMode, setExportCommissionMode] = useState('all');
@@ -475,8 +476,8 @@ export function TTAgentProcessing() {
 
   // TAB 1: Reset handler
   const handleReset = () => {
-    setFromDate('10-11-2025');
-    setToDate('10-11-2025');
+    setFromDate(new Date());
+    setToDate(new Date());
     setSelectedCurrency('');
     setSelectedAgent('');
     setSelectedCommissionMode('all');
@@ -783,7 +784,7 @@ export function TTAgentProcessing() {
     <div className="p-8 max-w-[1800px] mx-auto">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="mb-1">TT Agent Processing</h1>
+        <h1 className="mb-1 text-2xl font-semibold">TT Agent Processing</h1>
         <p className="text-muted-foreground">Select transactions for agent export and manage email distribution</p>
       </div>
 
@@ -799,32 +800,75 @@ export function TTAgentProcessing() {
           {/* Filters */}
           <div className="bg-white rounded-lg border border-gray-200 p-6">
             <div className="grid grid-cols-4 gap-6">
+               {/* Date Picker */}
               <div className="space-y-2">
-                <Label htmlFor="fromDate">From Date</Label>
-                <Input
-                  id="fromDate"
-                  type="text"
-                  value={fromDate}
-                  onChange={(e) => setFromDate(e.target.value)}
-                  onKeyPress={handleKeyPress}
-                  placeholder="DD-MM-YYYY"
-                />
+                <Label htmlFor="from-date">
+                  From Date
+                </Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start text-left font-normal"
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {fromDate ? fromDate.toLocaleDateString('en-SG', { 
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric' 
+                      }) : <span>Pick a date</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={fromDate}
+                      onSelect={(newDate) => {
+                        if (newDate) {
+                          setFromDate(newDate);
+                        }
+                      }}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
+              {/* Date Picker */}
+              <div className="space-y-2">
+                <Label htmlFor="to-date">
+                  To Date
+                </Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start text-left font-normal"
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {toDate ? toDate.toLocaleDateString('en-SG', { 
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric' 
+                      }) : <span>Pick a date</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={toDate}
+                      onSelect={(newDate) => {
+                        if (newDate) {
+                          setToDate(newDate);
+                        }
+                      }}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="toDate">To Date</Label>
-                <Input
-                  id="toDate"
-                  type="text"
-                  value={toDate}
-                  onChange={(e) => setToDate(e.target.value)}
-                  onKeyPress={handleKeyPress}
-                  placeholder="DD-MM-YYYY"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="currency" className="text-cyan-500">Currency</Label>
+                <Label htmlFor="currency">Currency</Label>
                 <Input
                   id="currency"
                   type="text"
@@ -836,7 +880,7 @@ export function TTAgentProcessing() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="agent" className="text-cyan-500">Agent</Label>
+                <Label htmlFor="agent">Agent</Label>
                 <Input
                   id="agent"
                   type="text"
@@ -862,18 +906,18 @@ export function TTAgentProcessing() {
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 mt-6">
+            <div className="flex justify-end gap-3">
               <Button
                 onClick={handleReset}
                 variant="outline"
-                className="px-8"
+                className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
               >
                 <RotateCw className="mr-2 h-4 w-4" />
                 Reset
               </Button>
               <Button
                 onClick={handleSearch}
-                className="bg-cyan-500 hover:bg-cyan-600 px-8"
+                className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
               >
                 <Search className="mr-2 h-4 w-4" />
                 Search
@@ -899,7 +943,8 @@ export function TTAgentProcessing() {
                 </div>
                 <Button
                   onClick={handleExport}
-                  className="bg-blue-600 hover:bg-blue-700 gap-2"
+                  variant="outline"
+                  className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
                 >
                   <FileDown className="w-4 h-4" />
                   Export to PDF
@@ -914,28 +959,35 @@ export function TTAgentProcessing() {
                 <p className="text-sm mt-2">Try adjusting your search filters</p>
               </div>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-gray-50">
-                    <TableHead className="w-12">
+              <table className="w-full border-collapse">
+                <thead className="sticky top-0 bg-table-header z-10">
+                  <tr>
+                    <th className="w-12 p-2 text-left">
                       <Checkbox
-                        checked={selectedTransactions.length === availableTransactions.length && availableTransactions.length > 0}
+                        checked={
+                          selectedTransactions.length === availableTransactions.length &&
+                          availableTransactions.length > 0
+                        }
                         onCheckedChange={handleSelectAll}
                       />
-                    </TableHead>
-                    <TableHead>Tran Date</TableHead>
-                    <TableHead>Tran No</TableHead>
-                    <TableHead>From Account</TableHead>
-                    <TableHead>Payee</TableHead>
-                    <TableHead>Originator</TableHead>
-                    <TableHead>FAmount/LAmount</TableHead>
-                    <TableHead>Agent Details</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+                    </th>
+                    <th className="p-4 text-left">Tran Date</th>
+                    <th className="p-4 text-left">Tran No</th>
+                    <th className="p-4 text-left">From Account</th>
+                    <th className="p-4 text-left">Payee</th>
+                    <th className="p-4 text-left">Originator</th>
+                    <th className="p-4 text-left">FAmount/LAmount</th>
+                    <th className="p-4 text-left">Agent Details</th>
+                  </tr>
+                </thead>
+
+                <tbody>
                   {filteredTransactions.map((transaction) => (
-                    <TableRow key={transaction.id} className={transaction.exported ? 'bg-gray-50 opacity-60' : ''}>
-                      <TableCell>
+                    <tr
+                      key={transaction.id}
+                      className={transaction.exported ? 'bg-gray-50 opacity-60' : ''}
+                    >
+                      <td className="p-2">
                         {transaction.exported ? (
                           <div className="flex items-center justify-center">
                             <CheckCircle2 className="w-4 h-4 text-green-600" />
@@ -946,58 +998,71 @@ export function TTAgentProcessing() {
                             onCheckedChange={() => handleSelectTransaction(transaction.id)}
                           />
                         )}
-                      </TableCell>
-                      <TableCell className="text-gray-900">
+                      </td>
+
+                      <td className="p-4 text-gray-900">
                         <div className="flex items-center gap-2">
                           {transaction.tranDate}
                           {transaction.exported && (
-                            <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 text-xs">
+                            <span className="bg-green-50 text-green-700 border border-green-200 text-xs px-2 py-0.5 rounded">
                               Exported
-                            </Badge>
+                            </span>
                           )}
                         </div>
-                      </TableCell>
-                      <TableCell className="text-gray-900">
-                        {transaction.tranNo}
-                      </TableCell>
-                      <TableCell>
+                      </td>
+
+                      <td className="p-4 text-gray-900">{transaction.tranNo}</td>
+
+                      <td className="p-4">
                         <div className="space-y-0">
                           {transaction.fromAccount.map((line, idx) => (
-                            <div key={idx} className="text-gray-900">{line}</div>
+                            <div key={idx} className="text-gray-900">
+                              {line}
+                            </div>
                           ))}
                         </div>
-                      </TableCell>
-                      <TableCell>
+                      </td>
+
+                      <td className="p-4">
                         <div className="space-y-0">
                           {transaction.payee.map((line, idx) => (
-                            <div key={idx} className="text-gray-900">{line}</div>
+                            <div key={idx} className="text-gray-900">
+                              {line}
+                            </div>
                           ))}
                         </div>
-                      </TableCell>
-                      <TableCell className="text-gray-900">
-                        {transaction.originator}
-                      </TableCell>
-                      <TableCell>
+                      </td>
+
+                      <td className="p-4 text-gray-900">{transaction.originator}</td>
+
+                      <td className="p-4">
                         <div className="space-y-0">
                           {transaction.fAmount.map((line, idx) => (
-                            <div key={idx} className="text-gray-900">{line}</div>
+                            <div key={idx} className="text-gray-900">
+                              {line}
+                            </div>
                           ))}
                           {transaction.lAmount.map((line, idx) => (
-                            <div key={idx} className="text-gray-900">{line}</div>
+                            <div key={idx} className="text-gray-900">
+                              {line}
+                            </div>
                           ))}
                         </div>
-                      </TableCell>
-                      <TableCell>
+                      </td>
+
+                      <td className="p-4">
                         <div className="space-y-0">
                           {transaction.agentDetails.map((line, idx) => (
-                            <div key={idx} className="text-gray-900">{line}</div>
+                            <div key={idx} className="text-gray-900">
+                              {line}
+                            </div>
                           ))}
                         </div>
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                    </tr>
                   ))}
-                </TableBody>
-              </Table>
+                </tbody>
+              </table>
             )}
           </div>
         </TabsContent>
@@ -1008,38 +1073,82 @@ export function TTAgentProcessing() {
           <Card className="shadow-md border-gray-200">
             <div className="p-6">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-                <div>
-                  <label className="block text-sm mb-2 text-gray-700">From Date</label>
-                  <div className="relative">
-                    <Input
-                      type="text"
-                      value={exportFromDate}
-                      onChange={(e) => setExportFromDate(e.target.value)}
-                      placeholder="DD-MM-YYYY"
-                      className="bg-white border-gray-300"
-                    />
-                    <Calendar className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  </div>
+                {/* From Date Picker */}
+                <div className="space-y-2">
+                  <Label htmlFor="from-date">From Date</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="w-full justify-start text-left font-normal"
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {fromDate ? (
+                          fromDate.toLocaleDateString('en-SG', {
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric',
+                          })
+                        ) : (
+                          <span>Pick a date</span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={fromDate}
+                        onSelect={(newDate) => {
+                          if (newDate) {
+                            setFromDate(newDate);
+                          }
+                        }}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
                 </div>
 
-                <div>
-                  <label className="block text-sm mb-2 text-gray-700">To Date</label>
-                  <div className="relative">
-                    <Input
-                      type="text"
-                      value={exportToDate}
-                      onChange={(e) => setExportToDate(e.target.value)}
-                      placeholder="DD-MM-YYYY"
-                      className="bg-white border-gray-300"
-                    />
-                    <Calendar className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  </div>
+                {/* To Date Picker */}
+                <div className="space-y-2">
+                  <Label htmlFor="to-date">To Date</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="w-full justify-start text-left font-normal"
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {toDate ? (
+                          toDate.toLocaleDateString('en-SG', {
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric',
+                          })
+                        ) : (
+                          <span>Pick a date</span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={toDate}
+                        onSelect={(newDate) => {
+                          if (newDate) {
+                            setToDate(newDate);
+                          }
+                        }}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
                 </div>
 
-                <div>
-                  <label className="block text-sm mb-2 text-gray-700">Agent</label>
+                 <div className="space-y-2">
+                  <Label htmlFor="export-agent">Agent</Label>
                   <Select value={exportSelectedAgent} onValueChange={setExportSelectedAgent}>
-                    <SelectTrigger className="bg-white border-gray-300">
+                    <SelectTrigger id="export-agent">
                       <SelectValue placeholder="Select Agent" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1049,11 +1158,10 @@ export function TTAgentProcessing() {
                     </SelectContent>
                   </Select>
                 </div>
-
-                <div>
-                  <label className="block text-sm mb-2 text-gray-700">Commission Mode</label>
+                <div className="space-y-2">
+                  <Label htmlFor="export-commission-mode">Commission Mode</Label>
                   <Select value={exportCommissionMode} onValueChange={setExportCommissionMode}>
-                    <SelectTrigger className="bg-white border-gray-300">
+                    <SelectTrigger id="export-commission-mode">
                       <SelectValue placeholder="Select Mode" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1072,15 +1180,15 @@ export function TTAgentProcessing() {
                     checked={includeDate}
                     onCheckedChange={(checked) => setIncludeDate(checked as boolean)}
                   />
-                  <label htmlFor="includeDate" className="text-sm cursor-pointer">
+                  <Label htmlFor="includeDate" className="text-sm cursor-pointer">
                     Include Date
-                  </label>
+                  </Label>
                 </div>
 
-                <div className="lg:col-span-2">
-                  <label className="block text-sm mb-2 text-gray-700">Currency</label>
+                <div className="space-y-2">
+                  <Label htmlFor="export-currency">Currency</Label>
                   <Select value={exportSelectedCurrency} onValueChange={setExportSelectedCurrency}>
-                    <SelectTrigger className="bg-white border-gray-300">
+                    <SelectTrigger id="export-currency">
                       <SelectValue placeholder="Select Currency" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1094,7 +1202,7 @@ export function TTAgentProcessing() {
 
                 <div className="flex items-end gap-2">
                   <Button
-                    className="flex-1 bg-teal-600 hover:bg-teal-700 gap-2"
+                    className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
                     onClick={() => {
                       toast.success('Search completed', {
                         description: `Found ${filteredExportData.length} records`
@@ -1106,11 +1214,11 @@ export function TTAgentProcessing() {
                   </Button>
                   <Button
                     variant="outline"
-                    className="flex-1 gap-2 border-teal-600 text-teal-600 hover:bg-teal-50"
+                    className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white"
                     onClick={handleExportCSV}
                   >
                     <Download className="w-4 h-4" />
-                    CSV
+                    Export CSV
                   </Button>
                 </div>
               </div>
@@ -1168,7 +1276,7 @@ export function TTAgentProcessing() {
           <Card className="shadow-md border-gray-200">
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead>
+                <thead className="sticky top-0 bg-table-header z-10">
                   <tr className="border-b bg-gradient-to-r from-gray-50 to-gray-100">
                     <th className="text-left p-4 w-12">
                       <Checkbox
@@ -1313,7 +1421,7 @@ export function TTAgentProcessing() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Date Range:</span>
-                  <span>{exportFromDate} - {exportToDate}</span>
+                  <span>{exportFromDate.toLocaleDateString('en-SG')} - {exportToDate.toLocaleDateString('en-SG')}</span>
                 </div>
                 <div className="flex justify-between pt-2 border-t">
                   <span className="text-muted-foreground">Total Amount:</span>

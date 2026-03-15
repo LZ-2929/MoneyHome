@@ -612,10 +612,10 @@ export function BuySellTransactionReport() {
                 <td className="p-2 text-center">{txn.currency}</td>
                 <td className="p-2 text-center">
                   <span
-                    className={`inline-block px-2 py-1 rounded text-white text-xs ${
-                      txn.buySell === "Buy"
-                        ? "bg-green-600 hover:bg-green-700"
-                        : "bg-blue-600 hover:bg-blue-700"
+                    className={`inline-block px-2 py-1 rounded text-white ${
+                      txn.buySell === 'Buy'
+                        ? 'bg-green-600 hover:bg-green-700'
+                        : 'bg-blue-600 hover:bg-blue-700'
                     }`}
                   >
                     {txn.buySell}

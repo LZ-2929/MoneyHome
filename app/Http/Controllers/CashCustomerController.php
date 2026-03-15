@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\CashCustomerExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CashCustomerCreateRequest;
 use App\Http\Requests\CashCustomerEditRequest;
@@ -10,7 +11,7 @@ use App\Http\Resources\CashCustomerResource;
 use App\Http\Resources\CashCustomerBeneficiaryResource;
 use Illuminate\Support\Facades\DB;
 use App\Models\CashCustomer;
-use Illuminate\Http\Request;
+use Maatwebsite\Excel\Facades\Excel;
 
 class CashCustomerController extends Controller
 {
@@ -182,5 +183,13 @@ class CashCustomerController extends Controller
 
         $document->delete();
         return response()->json(['message' => 'Document deleted successfully']);
+    }
+    
+    public function exportExcel()
+    {
+        return Excel::download(
+            new CashCustomerExport,
+            'CashCustomer.xlsx'
+        );
     }
 }

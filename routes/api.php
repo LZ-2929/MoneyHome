@@ -15,6 +15,7 @@ use App\Http\Controllers\CorporateCustomerController;
 use App\Http\Controllers\CorporateCustomerListingController;
 use App\Http\Controllers\CurrencyRatesController;
 use App\Http\Controllers\CustomerListingController;
+use App\Http\Controllers\StockController;
 
 Route::post('login', [AuthController::class, 'login'])->middleware('web');
 Route::post('logout', [AuthController::class, 'logout'])->middleware('web');
@@ -38,6 +39,7 @@ Route::middleware('auth:api')->group(function () {
 	// Route::get('branches-listing', [LocationController::class, 'getBranches']);
 	Route::get('branches-listing', [BranchController::class, 'getBranches']);
 	Route::get('currency-listing', [CategoryController::class, 'currencyOptionListing']);
+	Route::get('currency-listing-all', [CategoryController::class, 'currencyOptionListingAll']);
 
 	Route::get('currencyRates/get-rate-margin', [CurrencyRatesController::class, 'getRateMargin']);
 	Route::get('currencyRates/get-sync-time', [CurrencyRatesController::class, 'getSyncTime']);
@@ -45,9 +47,13 @@ Route::middleware('auth:api')->group(function () {
 	Route::post('currencyRates/sync-rates', [CurrencyRatesController::class, 'syncCurrencyRates']);
 	Route::apiResource('currencyRates', CurrencyRatesController::class);
 
+	
+	Route::get('cashCustomer/export', [CashCustomerController::class, 'exportExcel']);
 	Route::apiResource('cashCustomer', CashCustomerController::class);
+
 	Route::apiResource('corporateCustomer', CorporateCustomerController::class);
 
+<<<<<<< HEAD
 	// Cash customer documents
 	Route::get('/cash-customers/{id}/documents', [CashCustomerController::class, 'getDocuments']);
 	Route::delete('/cash-customers/{id}/documents/{type}', [CashCustomerController::class, 'deleteDocument']);
@@ -62,4 +68,9 @@ Route::middleware('auth:api')->group(function () {
 	Route::delete('/cash-customers/{cashCustomer}/beneficiaries/{beneId}', [CashCustomerController::class, 'deleteBeneficiary']);
 	Route::post('/corporate-customers/{corporateCustomer}/beneficiaries', [CorporateCustomerController::class, 'saveBeneficiary']);
 	Route::delete('/corporate-customers/{corporateCustomer}/beneficiaries/{beneId}', [CorporateCustomerController::class, 'deleteBeneficiary']);
+=======
+	Route::get('/stocks/export', [StockController::class, 'exportExcel']);
+	Route::get('/stocks/summary-open', [StockController::class, 'summaryOpenStock']);
+	Route::apiResource('stocks', StockController::class);
+>>>>>>> 33dd34dbcbc223043b3a45d7a59b53d3930f6cb8
 });

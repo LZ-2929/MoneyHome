@@ -19,6 +19,13 @@ class CategoryController extends Controller
         return CurrencyListingResource::collection($r->get());
     }
 
+    public function currencyOptionListingAll(Request $request)
+    {
+        $r = Category::where('category', 'CURRENCY');
+        return CurrencyListingResource::collection($r->get());
+    }
+
+
     public function index(Request $request)
     {
         $category = $request->query('category');

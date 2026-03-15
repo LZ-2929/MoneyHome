@@ -11,9 +11,10 @@ const cashCustomerService = {
     delete: (id) => crudClient.remove(CASH_CUSTOMER_API, id),
 
     getDocuments: async (id) => {
-    const response = await apiClient.get(`/cash-customers/${id}/documents`);
-    return response.data;
+        const response = await apiClient.get(`/cash-customers/${id}/documents`);
+        return response.data;
     },
+    
     deleteDocument: async (id, type) => {
     const response = await apiClient.delete(`/cash-customers/${id}/documents/${type}`);
     return response.data;
@@ -29,6 +30,7 @@ const cashCustomerService = {
         return response.data.data; // updated customer object with beneficiaries
     },
 
+    export: () => apiClient.get(`${CASH_CUSTOMER_API}/export`, {responseType: "blob"})
 };
 
 export default cashCustomerService;

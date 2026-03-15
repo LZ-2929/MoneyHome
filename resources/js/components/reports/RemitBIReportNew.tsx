@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Download, FileDown, Printer, RotateCw, TrendingUp, Users, Building2, Globe, UserCheck } from 'lucide-react';
+import { Search, Download, FileDown, Printer, RotateCw, TrendingUp, Users, Building2, Globe, UserCheck, CalendarIcon } from 'lucide-react';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -14,6 +14,8 @@ import {
 import { Badge } from '../ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { toast } from 'sonner';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Calendar } from '../ui/calendar';
 
 interface TopCustomerData {
   sno: number;
@@ -182,7 +184,7 @@ export default function RemitBIReport() {
       <div className="max-w-[1800px] mx-auto">
         {/* Header */}
         <div className="mb-6">
-          <h1 className="mb-1">Remit BI Report</h1>
+          <h1 className="mb-1 text-2xl font-semibold">Remit BI Report</h1>
           <p className="text-muted-foreground">Business Intelligence reports for remittance analysis</p>
         </div>
 
@@ -214,7 +216,7 @@ export default function RemitBIReport() {
                 <div className="space-y-2">
                   <Label htmlFor="top">Top</Label>
                   <Select value={top} onValueChange={setTop}>
-                    <SelectTrigger id="top" className="bg-white border-gray-300">
+                    <SelectTrigger id="top">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -226,32 +228,82 @@ export default function RemitBIReport() {
                   </Select>
                 </div>
 
+                {/* From Date Picker */}
                 <div className="space-y-2">
-                  <Label htmlFor="fromDate">From Date</Label>
-                  <Input
-                    id="fromDate"
-                    type="date"
-                    value={fromDate}
-                    onChange={(e) => setFromDate(e.target.value)}
-                    className="bg-white border-gray-300"
-                  />
+                  <Label htmlFor="from-date">From Date</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="w-full justify-start text-left font-normal"
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {fromDate ? (
+                          fromDate.toLocaleDateString('en-SG', {
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric',
+                          })
+                        ) : (
+                          <span>Pick a date</span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={fromDate}
+                        onSelect={(newDate) => {
+                          if (newDate) {
+                            setFromDate(newDate);
+                          }
+                        }}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
                 </div>
 
+                {/* To Date Picker */}
                 <div className="space-y-2">
-                  <Label htmlFor="toDate">To Date</Label>
-                  <Input
-                    id="toDate"
-                    type="date"
-                    value={toDate}
-                    onChange={(e) => setToDate(e.target.value)}
-                    className="bg-white border-gray-300"
-                  />
+                  <Label htmlFor="to-date">To Date</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="w-full justify-start text-left font-normal"
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {toDate ? (
+                          toDate.toLocaleDateString('en-SG', {
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric',
+                          })
+                        ) : (
+                          <span>Pick a date</span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={toDate}
+                        onSelect={(newDate) => {
+                          if (newDate) {
+                            setToDate(newDate);
+                          }
+                        }}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="transactionType">Transaction Type</Label>
                   <Select value={transactionType} onValueChange={setTransactionType}>
-                    <SelectTrigger id="transactionType" className="bg-white border-gray-300">
+                    <SelectTrigger id="transactionType">
                       <SelectValue placeholder="All Types" />
                     </SelectTrigger>
                     <SelectContent>
@@ -265,7 +317,7 @@ export default function RemitBIReport() {
                 <div className="space-y-2">
                   <Label htmlFor="customerType">Customer Type</Label>
                   <Select value={customerType} onValueChange={setCustomerType}>
-                    <SelectTrigger id="customerType" className="bg-white border-gray-300">
+                    <SelectTrigger id="customerType">
                       <SelectValue placeholder="All Customers" />
                     </SelectTrigger>
                     <SelectContent>
@@ -278,25 +330,30 @@ export default function RemitBIReport() {
               </div>
 
               <div className="flex items-center gap-2">
-                <Button onClick={handleReset} variant="outline" className="gap-2">
+                <Button onClick={handleReset} variant="outline" 
+                  className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white">
                   <RotateCw className="h-4 w-4" />
                   Reset
                 </Button>
-                <Button onClick={handleSubmit} className="bg-cyan-500 hover:bg-cyan-600 gap-2">
+                <Button onClick={handleSubmit} 
+                  className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200">
                   <Search className="h-4 w-4" />
                   Generate Report
                 </Button>
-                <Button variant="outline" className="gap-2">
+                <Button variant="outline"
+                  className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white">
                   <Printer className="h-4 w-4" />
                   Print
                 </Button>
-                <Button variant="outline" className="gap-2">
+                <Button variant="outline"
+                className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white">
                   <FileDown className="h-4 w-4" />
-                  PDF
+                  Export PDF
                 </Button>
-                <Button variant="outline" className="gap-2">
+                <Button variant="outline"
+                  className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white">
                   <Download className="h-4 w-4" />
-                  CSV
+                  Export CSV
                 </Button>
               </div>
             </div>
@@ -307,7 +364,7 @@ export default function RemitBIReport() {
             <Card className="shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <thead className="bg-muted/50 border-b">
+                  <thead className="sticky top-0 bg-table-header z-10">
                     <tr>
                       <th className="px-4 py-3 text-left text-sm text-muted-foreground">S.No</th>
                       <th className="px-4 py-3 text-left text-sm text-muted-foreground">Customer Code</th>
@@ -385,7 +442,7 @@ export default function RemitBIReport() {
             <Card className="shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <thead className="bg-muted/50 border-b">
+                  <thead className="sticky top-0 bg-table-header z-10">
                     <tr>
                       <th className="px-4 py-3 text-left text-sm text-muted-foreground">S.No</th>
                       <th className="px-4 py-3 text-left text-sm text-muted-foreground">Beneficiary Code</th>
@@ -467,7 +524,7 @@ export default function RemitBIReport() {
             <Card className="shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <thead className="bg-muted/50 border-b">
+                  <thead className="sticky top-0 bg-table-header z-10">
                     <tr>
                       <th className="px-4 py-3 text-left text-sm text-muted-foreground">S.No</th>
                       <th className="px-4 py-3 text-left text-sm text-muted-foreground">Agent Code</th>
@@ -553,7 +610,7 @@ export default function RemitBIReport() {
             <Card className="shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <thead className="bg-muted/50 border-b">
+                  <thead className="sticky top-0 bg-table-header z-10">
                     <tr>
                       <th className="px-4 py-3 text-left text-sm text-muted-foreground">S.No</th>
                       <th className="px-4 py-3 text-left text-sm text-muted-foreground">Country Code</th>

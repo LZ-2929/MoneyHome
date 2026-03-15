@@ -318,7 +318,142 @@ export function CustomerList() {
         setCorporateCustomer(corporateCustomer.data ?? []);
       })();
     }
-  }, [debouncedCashLocationSearch, debouncedCashNameSearch, debouncedCashPhoneSearch, statusFilter, cashEntriesPerPage, cashCurrentPage, corpEntriesPerPage, corpCurrentPage, debouncedCorpLocationSearch, debouncedCorpPhoneSearch, corpStatus, activeTab]);
+  },[debouncedCashLocationSearch, debouncedCashNameSearch, debouncedCashPhoneSearch, statusFilter, cashEntriesPerPage, cashCurrentPage, corpEntriesPerPage, corpCurrentPage, debouncedCorpLocationSearch, debouncedCorpPhoneSearch, corpStatus, activeTab]);
+
+  const handleCashPrint = () => {
+    const printWindow = window.open('', '', 'height=600,width=800');
+    if (printWindow) {
+      const statusText = statusFilter === 'all' ? 'All' : statusFilter === 'active' ? 'Active' : 'Inactive';
+      printWindow.document.write('<html><head><title>Cash Customer Report - ' + statusText + '</title>');
+      printWindow.document.write('<style>');
+      printWindow.document.write('body { font-family: Arial, sans-serif; margin: 20px; }');
+      printWindow.document.write('h1 { color: #333; margin-bottom: 10px; }');
+      printWindow.document.write('.info { color: #666; margin-bottom: 20px; font-size: 14px; }');
+      printWindow.document.write('table { width: 100%; border-collapse: collapse; margin-top: 20px; }');
+      printWindow.document.write('th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }');
+      printWindow.document.write('th { background-color: #f2f2f2; font-weight: bold; }');
+      printWindow.document.write('.status-active { color: #16a34a; font-weight: bold; }');
+      printWindow.document.write('.status-inactive { color: #64748b; }');
+      printWindow.document.write('@media print { button { display: none; } }');
+      printWindow.document.write('</style></head><body>');
+      printWindow.document.write('<h1>Cash Customer Report</h1>');
+      printWindow.document.write('<div class="info">');
+      printWindow.document.write('<p>Status: ' + statusText + ' Customers</p>');
+      printWindow.document.write('<p>Total Records: ' + cashCustomers.length + '</p>');
+      printWindow.document.write('<p>Generated: ' + new Date().toLocaleString() + '</p>');
+      printWindow.document.write('</div>');
+      printWindow.document.write('<table>');
+      printWindow.document.write('<thead><tr>');
+      printWindow.document.write('<th>S.No.</th>');
+      printWindow.document.write('<th>Cust Code</th>');
+      printWindow.document.write('<th>Name</th>');
+      printWindow.document.write('<th>Phone</th>');
+      printWindow.document.write('<th>DOB</th>');
+      printWindow.document.write('<th>NRIC No</th>');
+      printWindow.document.write('<th>Status</th>');
+      printWindow.document.write('</tr></thead><tbody>');
+      
+      cashCustomers.forEach((customer, index) => {
+        const statusClass = customer.status === 'active' ? 'status-active' : 'status-inactive';
+        printWindow.document.write('<tr>');
+        printWindow.document.write('<td>' + (index + 1) + '</td>');
+        printWindow.document.write('<td>' + customer.custCode + '</td>');
+        printWindow.document.write('<td>' + customer.name + '</td>');
+        printWindow.document.write('<td>' + customer.phone + '</td>');
+        printWindow.document.write('<td>' + customer.dob + '</td>');
+        printWindow.document.write('<td>' + customer.nricNo + '</td>');
+        printWindow.document.write('<td class="' + statusClass + '">' + (customer.status === 'active' ? 'Active' : 'Inactive') + '</td>');
+        printWindow.document.write('</tr>');
+      });
+      
+      printWindow.document.write('</tbody></table>');
+      printWindow.document.write('</body></html>');
+      printWindow.close();
+      printWindow.focus();
+      setTimeout(() => {
+        printWindow.print();
+      }, 250);
+    }
+  };
+
+  const handleExport = async (type: 'pdf' | 'csv', tabs: 'cash' | 'corporate') => {
+    // console.log(`Exporting ${activeTab} customers to ${type.toUpperCase()}...`);
+    // alert(`Export ${type.toUpperCase()} functionality would be implemented here`);
+
+    try {
+      const response = await cashCustomerService.export();
+
+      const url = window.URL.createObjectURL(
+        new Blob([response.data])
+      );
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", "cash_customers.xlsx");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const handleCashCustomerFormSubmit = async (vals: any) => {
+    try{
+      if(editState)
+        await cashCustomerService.update(vals.id, vals);
+      else
+        await cashCustomerService.create(vals);
+
+      toast.success(`Cash Customer created successfully`);
+    }
+    catch(e) {
+        const message = e?.response?.data?.message || e?.message || 'Failed to create cash user';
+        toast.error(message);
+    }
+    finally {
+      const params = { pageSize: cashEntriesPerPage, page: cashCurrentPage }
+      const cashCustomer = await executeCashCustomer(params); 
+      setCashCustomer(cashCustomer.data ?? []);
+
+      setShowCustomerDialog(false);
+      setEditState(false);
+      cashReset(cashFormDefaultValue);
+      corporateReset(corporateFormDefaultValue);
+    }
+  }
+
+  const handleCorperateCustomerFormSubmit = async (vals: any) => {
+    try{
+      if(editState)
+          await corporateCustomerService.update(vals.id, vals);
+      else
+          await corporateCustomerService.create(vals);
+
+      toast.success(`Corporate Customer created successfully`);
+    }
+    catch(e) {
+        const message = e?.response?.data?.message || e?.message || 'Failed to create corporate user';
+        toast.error(message);
+    }
+    finally {
+      const params = { pageSize: corpEntriesPerPage, page: corpCurrentPage }
+      const corporateCustomer = await executeCorporateCustomer(params);
+      setCorporateCustomer(corporateCustomer.data ?? []);
+      setShowCustomerDialog(false);
+      setEditState(false);
+      cashReset(cashFormDefaultValue);
+      corporateReset(corporateFormDefaultValue);
+    }
+  }
+
+  const setCustomer = (customer: any, type: 'cash' | 'corporate') => {
+    if(type == 'cash') 
+      cashReset(customer);
+    else
+      corporateReset(customer);
+  }
 
   // Pagination for cash customers
   const cashTotalPages = cashCustomerMeta?.last_page ?? 0;
@@ -331,10 +466,6 @@ export function CustomerList() {
   const corpStartIndex = (corporateCustomerMeta?.current_page - 1) * parseInt(corpEntriesPerPage);
   const corpEndIndex = (corpStartIndex + corporateCustomerMeta?.per_page) > corporateCustomerMeta?.total ? corporateCustomerMeta?.total : (corpStartIndex + corporateCustomerMeta?.per_page);
   const corpTotalCount = corporateCustomerMeta?.total;
-
-  const handleExport = (format: string) => {
-    toast.success(`Export as ${format.toUpperCase()} would be implemented here`);
-  };
 
   const handleDocumentUpload = (documentType: string, file: File) => {
     if (documentType === 'additionalDocs') {
@@ -529,11 +660,29 @@ export function CustomerList() {
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => handleExport('pdf')}
-                      className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
+                      onClick={handleCashPrint}
+                      className="gap-2"
+                    >
+                      <Printer className="h-4 w-4" />
+                      Print
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => handleExport('pdf', 'cash')}
+                      className="gap-2"
                     >
                       <FileDown className="h-4 w-4" />
-                      Export PDF
+                      PDF
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => handleExport('csv', 'cash')}
+                      className="gap-2"
+                    >
+                      <Download className="h-4 w-4" />
+                      CSV
                     </Button>
                   </div>
                 </div>
@@ -774,11 +923,20 @@ export function CustomerList() {
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => handleExport('pdf')}
-                      className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
+                      onClick={() => handleExport('pdf', 'corporate')}
+                      className="gap-2"
                     >
                       <FileDown className="h-4 w-4" />
-                      Export PDF
+                      PDF
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => handleExport('csv', 'corporate')}
+                      className="gap-2"
+                    >
+                      <Download className="h-4 w-4" />
+                      CSV
                     </Button>
                   </div>
                 </div>

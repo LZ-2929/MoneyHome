@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Download, FileDown, Printer, RotateCw } from 'lucide-react';
+import { Search, Download, FileDown, Printer, RotateCw, CalendarIcon } from 'lucide-react';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -14,6 +14,8 @@ import {
 import { Badge } from '../ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { toast } from 'sonner';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Calendar } from '../ui/calendar';
 
 interface ProfitTransaction {
   transNo: string;
@@ -362,11 +364,11 @@ export default function TransactionProfitReport() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-8">
+    <div className="p-8">
       <div className="max-w-[1800px] mx-auto">
         {/* Header */}
         <div className="mb-6">
-          <h1 className="mb-1">Transaction Profit Report</h1>
+          <h1 className="mb-1 text-2xl font-semibold">Transaction Profit Report</h1>
           <p className="text-muted-foreground">Detailed profit analysis for remittance transactions</p>
         </div>
 
@@ -390,7 +392,6 @@ export default function TransactionProfitReport() {
                       placeholder="Enter transaction number"
                       value={transNo}
                       onChange={(e) => setTransNo(e.target.value)}
-                      className="bg-white border-gray-300"
                     />
                   </div>
 
@@ -401,7 +402,6 @@ export default function TransactionProfitReport() {
                       placeholder="Enter currency code"
                       value={currency}
                       onChange={(e) => setCurrency(e.target.value)}
-                      className="bg-white border-gray-300"
                     />
                   </div>
 
@@ -412,7 +412,6 @@ export default function TransactionProfitReport() {
                       placeholder="Enter customer code"
                       value={custCode}
                       onChange={(e) => setCustCode(e.target.value)}
-                      className="bg-white border-gray-300"
                     />
                   </div>
 
@@ -423,7 +422,6 @@ export default function TransactionProfitReport() {
                       placeholder="Enter customer name"
                       value={custName}
                       onChange={(e) => setCustName(e.target.value)}
-                      className="bg-white border-gray-300"
                     />
                   </div>
 
@@ -434,14 +432,13 @@ export default function TransactionProfitReport() {
                       placeholder="Enter agent name"
                       value={agentName}
                       onChange={(e) => setAgentName(e.target.value)}
-                      className="bg-white border-gray-300"
                     />
                   </div>
 
                   <div className="space-y-2">
                     <Label htmlFor="tranType">Transaction Type</Label>
                     <Select value={tranType} onValueChange={setTranType}>
-                      <SelectTrigger id="tranType" className="bg-white border-gray-300">
+                      <SelectTrigger id="tranType">
                         <SelectValue placeholder="All Types" />
                       </SelectTrigger>
                       <SelectContent>
@@ -452,49 +449,104 @@ export default function TransactionProfitReport() {
                     </Select>
                   </div>
 
+                  {/* From Date Picker */}
                   <div className="space-y-2">
-                    <Label htmlFor="fromDate">From Date</Label>
-                    <Input
-                      id="fromDate"
-                      type="date"
-                      value={fromDate}
-                      onChange={(e) => setFromDate(e.target.value)}
-                      className="bg-white border-gray-300"
-                    />
+                    <Label htmlFor="from-date">From Date</Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className="w-full justify-start text-left font-normal"
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {fromDate ? (
+                            new Date(fromDate).toLocaleDateString('en-SG', {
+                              year: 'numeric',
+                              month: 'short',
+                              day: 'numeric',
+                            })
+                          ) : (
+                            <span>Pick a date</span>
+                          )}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={fromDate ? new Date(fromDate) : undefined}
+                          onSelect={(newDate) => {
+                            if (newDate) {
+                              setFromDate(newDate.toISOString().split('T')[0]);
+                            }
+                          }}
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
                   </div>
 
+                  {/* To Date Picker */}
                   <div className="space-y-2">
-                    <Label htmlFor="toDate">To Date</Label>
-                    <Input
-                      id="toDate"
-                      type="date"
-                      value={toDate}
-                      onChange={(e) => setToDate(e.target.value)}
-                      className="bg-white border-gray-300"
-                    />
+                    <Label htmlFor="to-date">To Date</Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className="w-full justify-start text-left font-normal"
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {toDate ? (
+                            new Date(toDate).toLocaleDateString('en-SG', {
+                              year: 'numeric',
+                              month: 'short',
+                              day: 'numeric',
+                            })
+                          ) : (
+                            <span>Pick a date</span>
+                          )}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={toDate ? new Date(toDate) : undefined}
+                          onSelect={(newDate) => {
+                            if (newDate) {
+                              setToDate(newDate.toISOString().split('T')[0]);
+                            }
+                          }}
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <Button onClick={handleDetailsReset} variant="outline" className="gap-2">
+                  <Button onClick={handleDetailsReset} variant="outline"
+                    className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white">
                     <RotateCw className="h-4 w-4" />
                     Reset
                   </Button>
-                  <Button onClick={handleDetailsSearch} className="bg-cyan-500 hover:bg-cyan-600 gap-2">
+                  <Button onClick={handleDetailsSearch} 
+                    className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200">
                     <Search className="h-4 w-4" />
                     Search
                   </Button>
-                  <Button variant="outline" className="gap-2">
+                  <Button variant="outline"
+                    className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white">
                     <Printer className="h-4 w-4" />
                     Print
                   </Button>
-                  <Button variant="outline" className="gap-2">
+                  <Button variant="outline"
+                    className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white">
                     <FileDown className="h-4 w-4" />
-                    PDF
+                    Export PDF
                   </Button>
-                  <Button variant="outline" className="gap-2">
+                  <Button variant="outline"
+                    className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white">
                     <Download className="h-4 w-4" />
-                    CSV
+                    Export CSV
                   </Button>
                 </div>
               </div>
@@ -504,26 +556,26 @@ export default function TransactionProfitReport() {
             <Card className="shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/50 border-b">
+                  <thead className="sticky top-0 bg-table-header z-10">
                     <tr>
-                      <th className="px-3 py-2 text-left text-xs text-muted-foreground whitespace-nowrap">Trans No</th>
-                      <th className="px-3 py-2 text-left text-xs text-muted-foreground whitespace-nowrap">Trans Date</th>
-                      <th className="px-3 py-2 text-left text-xs text-muted-foreground whitespace-nowrap">Currency</th>
-                      <th className="px-3 py-2 text-right text-xs text-muted-foreground whitespace-nowrap">FAmount</th>
-                      <th className="px-3 py-2 text-right text-xs text-muted-foreground whitespace-nowrap">Rate</th>
-                      <th className="px-3 py-2 text-right text-xs text-muted-foreground whitespace-nowrap">LAmount</th>
-                      <th className="px-3 py-2 text-right text-xs text-muted-foreground whitespace-nowrap">Comm</th>
-                      <th className="px-3 py-2 text-right text-xs text-muted-foreground whitespace-nowrap">Total Amt</th>
-                      <th className="px-3 py-2 text-left text-xs text-muted-foreground whitespace-nowrap">Agent Name</th>
-                      <th className="px-3 py-2 text-right text-xs text-muted-foreground whitespace-nowrap">Agent Amount</th>
-                      <th className="px-3 py-2 text-right text-xs text-muted-foreground whitespace-nowrap">Agent Rate</th>
-                      <th className="px-3 py-2 text-right text-xs text-muted-foreground whitespace-nowrap">Agent Comm</th>
-                      <th className="px-3 py-2 text-right text-xs text-muted-foreground whitespace-nowrap">Agent Total</th>
-                      <th className="px-3 py-2 text-right text-xs text-muted-foreground whitespace-nowrap">Profit</th>
-                      <th className="px-3 py-2 text-left text-xs text-muted-foreground whitespace-nowrap">TT TranType</th>
-                      <th className="px-3 py-2 text-left text-xs text-muted-foreground whitespace-nowrap">Cust Code</th>
-                      <th className="px-3 py-2 text-left text-xs text-muted-foreground whitespace-nowrap">Cust Name</th>
-                      <th className="px-3 py-2 text-left text-xs text-muted-foreground whitespace-nowrap">Bene Name</th>
+                      <th className="px-3 py-2 text-left text-muted-foreground whitespace-nowrap">Trans No</th>
+                      <th className="px-3 py-2 text-left text-muted-foreground whitespace-nowrap">Trans Date</th>
+                      <th className="px-3 py-2 text-left text-muted-foreground whitespace-nowrap">Currency</th>
+                      <th className="px-3 py-2 text-right text-muted-foreground whitespace-nowrap">FAmount</th>
+                      <th className="px-3 py-2 text-right text-muted-foreground whitespace-nowrap">Rate</th>
+                      <th className="px-3 py-2 text-right text-muted-foreground whitespace-nowrap">LAmount</th>
+                      <th className="px-3 py-2 text-right text-muted-foreground whitespace-nowrap">Comm</th>
+                      <th className="px-3 py-2 text-right text-muted-foreground whitespace-nowrap">Total Amt</th>
+                      <th className="px-3 py-2 text-left text-muted-foreground whitespace-nowrap">Agent Name</th>
+                      <th className="px-3 py-2 text-right text-muted-foreground whitespace-nowrap">Agent Amount</th>
+                      <th className="px-3 py-2 text-right text-muted-foreground whitespace-nowrap">Agent Rate</th>
+                      <th className="px-3 py-2 text-right text-muted-foreground whitespace-nowrap">Agent Comm</th>
+                      <th className="px-3 py-2 text-right text-muted-foreground whitespace-nowrap">Agent Total</th>
+                      <th className="px-3 py-2 text-right text-muted-foreground whitespace-nowrap">Profit</th>
+                      <th className="px-3 py-2 text-left text-muted-foreground whitespace-nowrap">TT TranType</th>
+                      <th className="px-3 py-2 text-left text-muted-foreground whitespace-nowrap">Cust Code</th>
+                      <th className="px-3 py-2 text-left text-muted-foreground whitespace-nowrap">Cust Name</th>
+                      <th className="px-3 py-2 text-left text-muted-foreground whitespace-nowrap">Bene Name</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -636,26 +688,76 @@ export default function TransactionProfitReport() {
             <Card className="shadow-sm">
               <div className="p-6">
                 <div className="grid grid-cols-3 gap-4 mb-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="summaryFromDate">From Date</Label>
-                    <Input
-                      id="summaryFromDate"
-                      placeholder="14-11-2025"
-                      value={summaryFromDate}
-                      onChange={(e) => setSummaryFromDate(e.target.value)}
-                      className="bg-white border-gray-300"
-                    />
-                  </div>
+                  {/* From Date Picker */}
+                <div className="space-y-2">
+                  <Label htmlFor="from-date">From Date</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="w-full justify-start text-left font-normal"
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {fromDate ? (
+                          new Date(fromDate).toLocaleDateString('en-SG', {
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric',
+                          })
+                        ) : (
+                          <span>Pick a date</span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={fromDate ? new Date(fromDate) : undefined}
+                        onSelect={(newDate) => {
+                          if (newDate) {
+                            setFromDate(newDate.toISOString().split('T')[0]);
+                          }
+                        }}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="summaryToDate">To Date</Label>
-                    <Input
-                      id="summaryToDate"
-                      placeholder="14-11-2025"
-                      value={summaryToDate}
-                      onChange={(e) => setSummaryToDate(e.target.value)}
-                      className="bg-white border-gray-300"
-                    />
+                {/* To Date Picker */}
+                <div className="space-y-2">
+                  <Label htmlFor="to-date">To Date</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="w-full justify-start text-left font-normal"
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {toDate ? (
+                          new Date(toDate).toLocaleDateString('en-SG', {
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric',
+                          })
+                        ) : (
+                          <span>Pick a date</span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={toDate ? new Date(toDate) : undefined}
+                        onSelect={(newDate) => {
+                          if (newDate) {
+                            setToDate(newDate.toISOString().split('T')[0]);
+                          }
+                        }}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
                   </div>
 
                   <div className="space-y-2">
@@ -707,20 +809,24 @@ export default function TransactionProfitReport() {
                 </div>
 
                 <div className="flex items-center justify-end gap-2">
-                  <Button onClick={handleSummaryReset} variant="outline" className="gap-2">
+                  <Button onClick={handleSummaryReset} variant="outline"
+                    className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white">
                     <RotateCw className="h-4 w-4" />
                     Reset
                   </Button>
-                  <Button onClick={handleSummarySubmit} className="bg-cyan-500 hover:bg-cyan-600">
+                  <Button onClick={handleSummarySubmit} 
+                    className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200">
                     Submit
                   </Button>
-                  <Button variant="outline" className="gap-2">
+                  <Button variant="outline"
+                    className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white">
                     <FileDown className="h-4 w-4" />
-                    PDF
+                    Export PDF
                   </Button>
-                  <Button variant="outline" className="gap-2">
+                  <Button variant="outline"
+                    className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-white">
                     <Download className="h-4 w-4" />
-                    CSV
+                    Export CSV
                   </Button>
                 </div>
               </div>
@@ -728,9 +834,9 @@ export default function TransactionProfitReport() {
 
             {/* Summary Table */}
             <Card className="shadow-sm">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto rounded-lg">
                 <table className="w-full">
-                  <thead className="bg-muted/50">
+                  <thead className="sticky top-0 bg-table-header z-10">
                     <tr>
                       <th rowSpan={2} className="px-4 py-3 text-left text-sm text-muted-foreground border-b border-r">Date</th>
                       <th colSpan={3} className="px-4 py-3 text-center text-sm text-muted-foreground border-b border-r">Customer</th>
