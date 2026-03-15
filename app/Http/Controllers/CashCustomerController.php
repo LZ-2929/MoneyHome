@@ -8,6 +8,8 @@ use App\Http\Requests\CashCustomerCreateRequest;
 use App\Http\Requests\CashCustomerEditRequest;
 use App\Http\Requests\CashCustomerListRequest;
 use App\Http\Resources\CashCustomerResource;
+use App\Http\Resources\CashCustomerBeneficiaryResource;
+use Illuminate\Support\Facades\DB;
 use App\Models\CashCustomer;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -33,20 +35,129 @@ class CashCustomerController extends Controller
     {
         $data = $request->validated();
         $user = auth()->user();
-        if(!isset($user->location_id)) {
-            return response()->json(['message' => 'Invalid branch'], 400);
+
+        if (empty($user->location_id)) {
+            return response()->json(['message' => 'Branch not found'], 400);
         }
 
         $data['location_id'] = $user->location_id;
-        $ccustomer = CashCustomer::create($data);
-        return (new CashCustomerResource($ccustomer))->response()->setStatusCode(201);
+
+        if (!empty($data['dob'])) {
+            $data['dob'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['dob'])->format('Y-m-d');
+        }else {
+            $data['dob'] = null;
+        }
+
+        if (!empty($data['doe'])) {
+            $data['doe'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['doe'])->format('Y-m-d');
+        } else {
+            $data['doe'] = null;
+        }
+
+        return DB::transaction(function () use ($data, $request) {
+            $customer = CashCustomer::create($data);
+
+            if ($request->has('beneficiaries')) {
+                foreach ($request->beneficiaries as $beneData) {
+                    $customer->beneficiaries()->create($beneData);
+                }
+            }
+
+            $customer->load('beneficiaries');
+            return (new CashCustomerResource($customer))
+                ->response()
+                ->setStatusCode(201);
+        });
     }
 
     public function update(CashCustomerEditRequest $request, CashCustomer $cashCustomer)
     {
         $data = $request->validated();
+
+        // Convert dates if provided
+        if (!empty($data['dob'])) {
+            $data['dob'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['dob'])->format('Y-m-d');
+        }
+        if (!empty($data['doe'])) {
+            $data['doe'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['doe'])->format('Y-m-d');
+        }
+
+        // Update customer fields
         $cashCustomer->update($data);
-        return response()->json(['data' => $cashCustomer]);
+
+        //Handle beneficiaries only if provided
+        if (!empty($data['beneficiaries'])) {
+            foreach ($data['beneficiaries'] as $beneData) {
+                if (!empty($beneData['id'])) {
+                    // Update existing beneficiary
+                    $beneficiary = $cashCustomer->beneficiaries()->find($beneData['id']);
+                    if ($beneficiary) {
+                        if (!empty($beneData['_delete'])) {
+                            // Delete beneficiary if flagged
+                            $beneficiary->delete();
+                        } else {
+                            $beneficiary->update($beneData);
+                        }
+                    }
+                } else {
+                    // Create new beneficiary
+                    $cashCustomer->beneficiaries()->create($beneData);
+                }
+            }
+        }
+
+        return (new CashCustomerResource($cashCustomer->load('beneficiaries')))
+            ->response()
+            ->setStatusCode(200);
+    }
+
+    public function saveBeneficiary(Request $request, CashCustomer $cashCustomer)
+    {
+        $data = $request->validate([
+            'id' => 'nullable|integer|exists:cash_customer_beneficiaries,id',
+            'name' => 'required|string|max:255',
+            'mobile_no' => 'required|string|max:50',
+            'country' => 'nullable|string|max:100',
+            'address' => 'nullable|string|max:255',
+            'postalCode' => 'nullable|string|max:20',
+            'bankName' => 'nullable|string|max:255',
+            'bankAccountNumber' => 'nullable|string|max:50',
+            'swiftCode' => 'nullable|string|max:50',
+            'bankBranch' => 'nullable|string|max:255',
+            'relationship' => 'nullable|string|max:100',
+            'sourceOfFund' => 'nullable|string|max:255',
+            'screeningType' => 'nullable|string|max:100',
+        ]);
+
+        if (!empty($data['id'])) {
+            // Update existing beneficiary
+            $beneficiary = $cashCustomer->beneficiaries()->find($data['id']);
+            if ($beneficiary) {
+                $beneficiary->update($data);
+            }
+        } else {
+            // Create new beneficiary
+            $beneficiary = $cashCustomer->beneficiaries()->create($data);
+        }
+
+        $cashCustomer->load('beneficiaries');
+        return new CashCustomerResource($cashCustomer);
+
+    }
+
+    public function deleteBeneficiary(CashCustomer $cashCustomer, $beneId)
+    {
+        $beneficiary = $cashCustomer->beneficiaries()->findOrFail($beneId);
+        $beneficiary->delete();
+
+        $cashCustomer->load('beneficiaries');
+        return new CashCustomerResource($cashCustomer);
+    }
+
+    public function show(CashCustomer $cashCustomer)
+    {
+        $cashCustomer->load('beneficiaries');
+        return new CashCustomerResource($cashCustomer);
     }
 
     // public function destroy(User $user)
@@ -56,7 +167,24 @@ class CashCustomerController extends Controller
     //     return response()->json(null, 204);
     // }
 
+    public function documents()
+    {
+        return $this->hasMany(Document::class, 'customer_id');
+    }
 
+    public function deleteDocument($id, $type)
+    {
+        $customer = CashCustomer::findOrFail($id);
+        $document = $customer->documents()->where('type', $type)->first();
+
+        if (!$document) {
+            return response()->json(['message' => 'Document not found'], 404);
+        }
+
+        $document->delete();
+        return response()->json(['message' => 'Document deleted successfully']);
+    }
+    
     public function exportExcel()
     {
         return Excel::download(

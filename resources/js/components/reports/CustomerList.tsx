@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Search, Download, FileDown, Filter, Users, Building2, Printer, X, ScanLine, Upload, FileUp, CalendarIcon, Edit } from 'lucide-react';
+import React, { use, useEffect, useState } from 'react';
+import { Search, Download,FileText, FileDown, Filter, Users, Building2, Printer, X, ScanLine, Upload, FileUp, CalendarIcon, Edit, Camera } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
@@ -31,102 +31,242 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
 import { format } from "date-fns";
 
+import { CustomerDetailsView } from './CustomerDetailsView';
+import { CorporateCustomerDetailsView } from './CorporateCustomerDetailsView';
+
 
 export function CustomerList() {
-   interface CashCustomer {
+
+  interface CashCustomer {
     id: string;
     customer_code: string;
     ic: string;
     name: string;
-    active: boolean;
     dob: string;
     nationality: string;
     id_type: string;
+    doe: string;
     country: string;
-    postal_code: string;
     address: string;
     address_2: string;
+    postal_code: string;
     unit: string;
     telephone_no: string;
     mobile_no: string;
+    MASType: string;
+    pendingRemarks: string;
+    employmentType: string;
+    sourceOfIncome: string;
+    occupation: string;
+    monthlyIncome: string;
+    companyName: string;
+    creditLimit: string;
+    employmentAddress: string;
+    active: boolean;
     location: string;
   }
 
   interface CorporateCustomer {
     id: string;
+
+    // General
     customer_code: string;
+    agent: boolean;
+    bank: boolean;
+    tradingType: string;
+    masCustomerType: string;
+
+    // Company
     name: string;
-    active: boolean;
     register_no: string;
+    type: string;
+    incorporateDate: string;
     mc_license_no: string;
-    contact_person: string;
-    email: string;
+    issuingAuthority: string;
+    validFrom: string;
+    validTill: string;
     country: string;
-    postal_code: string;
     address: string;
     address_2: string;
+    postal_code: string;
     unit: string;
-    telephone_no: string;
+    notApplicableUnit: boolean;
+    phone1: string;
+    phone2: string;
     mobile_no: string;
-    location: string;
+    fax: string;
+    email: string;
+    remarks: string;
+
+    // Company Representative
+    repName: string;
+    repIc: string;
+    repNationality: string;
+    repDob: string;
+    repIdentifierType: string;
+    repDoe: string;
+    repPosition: string;
+    repCountry: string;
+    repAddress1: string;
+    repAddress2: string;
+    repPostalCode: string;
+    repUnitNo: string;
+    repNotApplicable: boolean;
+    repPhoneNumber: string;
+    repFax: string;
+    repEmail: string;
+
+    // File uploads
+    acraCopyFile: File | null;
+    companyMemorandumFile: File | null;
+    licenseCopyFile: File | null;
+    active: boolean;
   }
 
-  const cashFormDefaultValue = {
-          id: '',
-          customer_code: 'CASH',
-          ic: '',
-          name: '',
-          dob: '',
-          doe: '',
-          nationality: '',
-          id_type: '',
-          country: '',
-          postal_code: '',
-          address: '',
-          address_2: '',
-          unit: '',
-          telephone_no: '',
-          mobile_no: '',
+  interface PaginationMeta {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+  }
+
+  const cashFormDefaultValue: CashCustomer = {
+    id: '',
+    customer_code: 'CASH',
+    ic: '',
+    name: '',
+    dob: '',
+    nationality: '',
+    id_type: '',
+    doe: '',
+    country: '',
+    address: '',
+    address_2: '',
+    postal_code: '',
+    unit: '',
+    telephone_no: '',
+    mobile_no: '',
+    MASType: 'Local Individual',
+    pendingRemarks: '',
+    employmentType: '',
+    sourceOfIncome: '',
+    occupation: '',
+    monthlyIncome: '0.00',
+    companyName: '',
+    creditLimit: '0.00',
+    employmentAddress: '',
+    active: true,
+    location: '',
   };
 
-  const corporateFormDefaultValue = {
-          id: '',
-          customer_code: 'CORP',
-          name: '',
-          register_no: '',
-          mc_license_no: '',
-          contact_person: '',
-          email: '',
-          mobile_no: '',
-          country: '',
-          postal_code: '',
-          address: '',
-          address_2: '',
-          unit: '',
-          telephone_no: '',
+  const corporateFormDefaultValue: CorporateCustomer = {
+    id: '',
+    customer_code: 'CORP',
+    agent: false,
+    bank: false,
+    tradingType: '',
+    masCustomerType: '',
+
+    name: '',
+    register_no: '',
+    type: 'Private Limited',
+    incorporateDate: '',
+    mc_license_no: '',
+    issuingAuthority: '',
+    validFrom: '',
+    validTill: '',
+    country: 'SINGAPORE',
+    address: '',
+    address_2: '',
+    postal_code: '',
+    unit: '',
+    notApplicableUnit: false,
+    phone1: '',
+    phone2: '',
+    mobile_no: '',
+    fax: '',
+    email: '',
+    remarks: '',
+
+    repName: '',
+    repIc: '',
+    repNationality: '',
+    repDob: '',
+    repIdentifierType: '',
+    repDoe: '',
+    repPosition: '',
+    repCountry: '',
+    repAddress1: '',
+    repAddress2: '',
+    repPostalCode: '',
+    repUnitNo: '',
+    repNotApplicable: false,
+    repPhoneNumber: '',
+    repFax: '',
+    repEmail: '',
+
+    acraCopyFile: null,
+    companyMemorandumFile: null,
+    licenseCopyFile: null,
+    active: true,
   };
 
-  const { loading: cashCustomerLoading, execute: executeCashCustomer, error: errcashCustomer, meta: cashCustomerMeta} = useFetch(cashCustomerService.getAll);
-  const { loading: corporateCustomerLoading, execute: executeCorporateCustomer, error: errCorporateCustomer, meta: corporateCustomerMeta} = useFetch(corporateCustomerService.getAll);
-  const { control: cashControl, register: cashRegister, handleSubmit: handleCashSubmit, reset: cashReset, formState: { isSubmitting: cashSubmitting, errors: cashError } } = useForm({ defaultValues: cashFormDefaultValue});
-  const { control: corporateControl, register: corporateRegister, handleSubmit: handleCorporateSubmit, reset: corporateReset, formState: { isSubmitting: corporateSubmitting, errors: corporateError } } = useForm({ defaultValues: corporateFormDefaultValue});
-
+  // State for customers
+  const [cashCustomers, setCashCustomer] = useState<CashCustomer[]>([]);
+  const [corporateCustomers, setCorporateCustomer] = useState<CorporateCustomer[]>([]);
   const [activeTab, setActiveTab] = useState<'cash' | 'corporate'>('cash');
+
+  // Modal state
   const [showCustomerDialog, setShowCustomerDialog] = useState(false);
   const [customerModalTab, setCustomerModalTab] = useState<'cash' | 'corporate'>('cash');
-  const [editState, setEditState] = useState(false);  
-
-  const [showScanDialog, setShowScanDialog] = useState(false);
-  const [showUploadDialog, setShowUploadDialog] = useState(false);
-  const [scanningActive, setScanningActive] = useState(false);
-  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
-  const [scannedData, setScannedData] = useState<any>(null);
-  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [editState, setEditState] = useState(false);
   const [pendingData, setPendingData] = useState<any>(null);
-  
+
+  // Upload state
+  const [uploadedDocs, setUploadedDocs] = useState<Record<string, File[]>>({});
+  const [showUploadDocModal, setShowUploadDocModal] = useState(false);
+  const [documents, setDocuments] = useState({
+    nricFront: null as File | null,
+    nricBack: null as File | null,
+    customerPhoto: null as File | null,
+    momDocument: null as File | null,
+    addressProof: null as File | null,
+    additionalDocs: [] as File[],
+  });
+
+  // Fetch hooks
+  const { loading: cashCustomerLoading, execute: executeCashCustomer, error: errcashCustomer, meta: cashCustomerMeta} = useFetch(cashCustomerService.getAll);
+  const { loading: corporateCustomerLoading, execute: executeCorporateCustomer, error: errCorporateCustomer, meta: corporateCustomerMeta} = useFetch(corporateCustomerService.getAll);
+
+  // Refresh helpers
+  const refreshCashCustomers = async () => {
+    const res = await executeCashCustomer({ pageSize: 10, page: 1 });
+    setCashCustomer(res.data ?? []);
+  };
+
+  const refreshCorporateCustomers = async () => {
+    const res = await executeCorporateCustomer({ pageSize: 10, page: 1 });
+    setCorporateCustomer(res.data ?? []);
+  };
+
+  // Handle edit click
+  const handleEditCustomer = (customer: CashCustomer | CorporateCustomer, type: 'cash' | 'corporate') => {
+    setCustomerModalTab(type);
+    setPendingData(customer);
+    setShowCustomerDialog(true);
+    setEditState(true);
+
+    // Ensure uploadedDocs entry exists
+    setUploadedDocs(prev => ({
+      ...prev,
+      [customer.id]: prev[customer.id] || []
+    }));
+  };
+
   // Cash Customer States
   const [cashLocation, setCashLocation] = useState('');
   const [cashNameFilter, setCashNameFilter] = useState('');
+  const [cashNricFilter, setCashNricFilter] = useState('');
   const [cashPhoneFilter, setCashPhoneFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [cashEntriesPerPage, setCashEntriesPerPage] = useState('10');
@@ -135,32 +275,45 @@ export function CustomerList() {
   // Corporate Customer States
   const [corpLocation, setCorpLocation] = useState('');
   const [corpPhoneFilter, setCorpPhoneFilter] = useState('');
+  const [registrationFilter, setRegistrationFilter] = useState('');
+  const [licenseFilter, setLicenseFilter] = useState('');
   const [corpStatus, setCorpStatus] = useState<'all' | 'active' | 'inactive'>('all');
+  const [corpCustomerTypeFilter, setCorpCustomerTypeFilter] = useState<'all' | 'agent' | 'bank'>('all');
+  const [tradingTypeFilter, setTradingTypeFilter] = useState<'all' | 'Local' | 'Overseas'>('all');
+  const [masCustomerTypeFilter, setMasCustomerTypeFilter] = useState('all');
   const [corpEntriesPerPage, setCorpEntriesPerPage] = useState('10');
   const [corpCurrentPage, setCorpCurrentPage] = useState(1);
 
-  const [cashCustomers, setCashCustomer] = useState<CashCustomer[] | []>([]);
-  const [corporateCustomers, setCorporateCustomer] = useState<CorporateCustomer[] | []>([]);
-
-    // Filter cash customers
+  // Filter cash customers
   const debouncedCashLocationSearch = useDebounce(cashLocation, 500);
   const debouncedCashNameSearch = useDebounce(cashNameFilter, 500);
   const debouncedCashPhoneSearch = useDebounce(cashPhoneFilter, 500);
-
   const debouncedCorpLocationSearch = useDebounce(corpLocation, 500);
   const debouncedCorpPhoneSearch = useDebounce(corpPhoneFilter, 500);
-  
+
   useEffect(() => {
-    if(activeTab == 'cash') {
-      (async() => {
-        const params = { pageSize: cashEntriesPerPage, page: cashCurrentPage, locationQuery: debouncedCashLocationSearch, nameQuery: debouncedCashNameSearch, phoneQuery: debouncedCashPhoneSearch, ...(statusFilter !== 'all' && { active: statusFilter == 'active' ? true : false }) }
-        const cashCustomer = await executeCashCustomer(params); 
+    if (activeTab === 'cash') {
+      (async () => {
+        const params = {
+          pageSize: cashEntriesPerPage,
+          page: cashCurrentPage,
+          locationQuery: debouncedCashLocationSearch,
+          nameQuery: debouncedCashNameSearch,
+          phoneQuery: debouncedCashPhoneSearch,
+          ...(statusFilter !== 'all' && { active: statusFilter === 'active' }),
+        };
+        const cashCustomer = await executeCashCustomer(params);
         setCashCustomer(cashCustomer.data ?? []);
       })();
-    }
-    else if(activeTab == 'corporate'){
-      (async() => {
-        const params = { pageSize: corpEntriesPerPage, page: corpCurrentPage, locationQuery: debouncedCorpLocationSearch, phoneQuery: debouncedCorpPhoneSearch, ...(corpStatus !== 'all' && { active: corpStatus == 'active' ? true : false }) }
+    } else if (activeTab === 'corporate') {
+      (async () => {
+        const params = {
+          pageSize: corpEntriesPerPage,
+          page: corpCurrentPage,
+          locationQuery: debouncedCorpLocationSearch,
+          phoneQuery: debouncedCorpPhoneSearch,
+          ...(corpStatus !== 'all' && { active: corpStatus === 'active' }),
+        };
         const corporateCustomer = await executeCorporateCustomer(params);
         setCorporateCustomer(corporateCustomer.data ?? []);
       })();
@@ -314,6 +467,36 @@ export function CustomerList() {
   const corpEndIndex = (corpStartIndex + corporateCustomerMeta?.per_page) > corporateCustomerMeta?.total ? corporateCustomerMeta?.total : (corpStartIndex + corporateCustomerMeta?.per_page);
   const corpTotalCount = corporateCustomerMeta?.total;
 
+  const handleDocumentUpload = (documentType: string, file: File) => {
+    if (documentType === 'additionalDocs') {
+      setDocuments(prev => ({
+        ...prev,
+        additionalDocs: [...prev.additionalDocs, file],
+      }));
+    } else {
+      setDocuments(prev => ({
+        ...prev,
+        [documentType]: file,
+      }));
+    }
+    toast.success(`${documentType} uploaded successfully`);
+  };
+
+  const handleRemoveDocument = (documentType: string, index?: number) => {
+    if (documentType === 'additionalDocs' && index !== undefined) {
+      setDocuments(prev => ({
+        ...prev,
+        additionalDocs: prev.additionalDocs.filter((_, i) => i !== index),
+      }));
+    } else {
+      setDocuments(prev => ({
+        ...prev,
+        [documentType]: null,
+      }));
+    }
+    toast.success('Document removed');
+  };
+
   const renderPagination = (currentPage: number, totalPages: number, setCurrentPage: (page: number) => void) => {
     const pages = [];
     const maxVisiblePages = 5;
@@ -353,8 +536,13 @@ export function CustomerList() {
           </p>
         </div>
         <Button 
-          onClick={() => { corporateReset(corporateFormDefaultValue); cashReset(cashFormDefaultValue); setShowCustomerDialog(true)}} 
-          className="bg-green-600 hover:bg-green-700"
+          onClick={() => {
+            setPendingData(null);          // new customer
+            setShowCustomerDialog(true);   // open dialog
+            setCustomerModalTab('cash');   // default tab is cash, user can switch
+            setEditState(false);             // form is in create mode
+          }}
+          className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white shadow-lg hover:shadow-xl transition-all duration-200"
           title="Add New Customer"
         >
           <Users className="w-4 h-4 mr-2" />
@@ -412,6 +600,17 @@ export function CustomerList() {
                     />
                   </div>
 
+                  {/* NRIC/PASSPORT/FIN No */}
+                  <div className="space-y-2">
+                    <Label htmlFor="cash-nric">NRIC/PASSPORT/FIN No</Label>
+                    <Input
+                      id="cash-nric"
+                      placeholder="Enter NRIC/PASSPORT/FIN No"
+                      value={cashNricFilter}
+                      onChange={(e) => setCashNricFilter(e.target.value)}
+                    />
+                  </div>
+
                   {/* Phone No */}
                   <div className="space-y-2">
                     <Label htmlFor="cash-phone">Phone Number</Label>
@@ -445,6 +644,7 @@ export function CustomerList() {
                     <Button
                       type="button"
                       variant="outline"
+                      className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                       onClick={() => {
                         setCashLocation('');
                         setCashNameFilter('');
@@ -518,7 +718,7 @@ export function CustomerList() {
               {/* Table */}
               <div className="overflow-x-auto">
                 <Table>
-                  <TableHeader>
+                  <TableHeader className="sticky top-0 bg-table-header z-10">
                     <TableRow>
                       <TableHead className="w-16">S.No.</TableHead>
                       <TableHead>Branch</TableHead>
@@ -568,7 +768,10 @@ export function CustomerList() {
                               <Button
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => { setCustomerModalTab('cash'); setShowCustomerDialog(true); setEditState(true); setCustomer(customer, 'cash'); }}
+                                    onClick={() => {
+                                      handleEditCustomer(customer, 'cash');
+                                      setEditState(true);
+                                    }}
                                     className="h-8 w-8 p-0"
                                   >
                                 <Edit className="h-4 w-4" />
@@ -683,6 +886,21 @@ export function CustomerList() {
                       </SelectContent>
                     </Select>
                   </div>
+
+                  {/* Agent/Bank Filter */}
+                  <div className="space-y-2">
+                    <Label htmlFor="customer-type">Type of Customer</Label>
+                    <Select value={corpCustomerTypeFilter} onValueChange={(value: 'all' | 'agent' | 'bank') => setCorpCustomerTypeFilter(value)}>
+                      <SelectTrigger id="customer-type">
+                        <SelectValue placeholder="All Customers" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Customers</SelectItem>
+                        <SelectItem value="agent">Agent</SelectItem>
+                        <SelectItem value="bank">Bank</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
 
                 {/* Action Buttons */}
@@ -696,6 +914,7 @@ export function CustomerList() {
                         setCorpPhoneFilter('');
                         setCorpStatus('all');
                       }}
+                      className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
                     >
                       Clear
                     </Button>
@@ -753,15 +972,16 @@ export function CustomerList() {
               {/* Table */}
               <div className="overflow-x-auto">
                 <Table>
-                  <TableHeader>
+                  <TableHeader className="sticky top-0 bg-table-header z-10">
                     <TableRow>
                       <TableHead className="w-16">S.No.</TableHead>
                       <TableHead>Branch</TableHead>
                       <TableHead>Cust Code</TableHead>
                       <TableHead>Customer Name</TableHead>
-                      <TableHead>Mobile No</TableHead>
-                      <TableHead>Telephone No</TableHead>
-                      <TableHead>Email</TableHead>
+                      <TableHead>Phone Number</TableHead>
+                      <TableHead>Representative Person</TableHead>
+                      <TableHead>Rep Phone Number</TableHead>
+                      <TableHead>Rep Email</TableHead>
                       <TableHead>Company Reg No</TableHead>
                       <TableHead>Money Changer License</TableHead>
                       <TableHead>Status</TableHead>
@@ -789,13 +1009,16 @@ export function CustomerList() {
                             {customer.name}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
-                            {customer.mobile_no || '-'}
+                            {customer.phone1 || '-'}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
-                            {customer.telephone_no || '-'}
+                            {customer.repName || '-'}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
-                            {customer.email || '-'}
+                            {customer.repPhoneNumber || '-'}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {customer.repEmail || '-'}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
                             {customer.register_no || '-'}
@@ -815,7 +1038,10 @@ export function CustomerList() {
                               <Button
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => { setCustomerModalTab('corporate'); setShowCustomerDialog(true); setEditState(true); setCustomer(customer, 'corporate'); }}
+                                    onClick={() => {
+                                      handleEditCustomer(customer, 'corporate');
+                                      setEditState(true);
+                                    }}
                                     className="h-8 w-8 p-0"
                                   >
                                 <Edit className="h-4 w-4" />
@@ -880,375 +1106,397 @@ export function CustomerList() {
         </TabsContent>
       </Tabs>
 
-      {/* Customer Master Modal */}
+      {/* Customer Dialog */}
       {showCustomerDialog && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-background rounded-lg shadow-xl max-w-7xl w-full max-h-[90vh] overflow-y-auto flex flex-col">
+            {/* Header */}
+            <div className="flex items-center justify-between p-6 border-b">
+              <h2 className="text-2xl font-semibold">
+                {pendingData ? "Edit Customer Details" : "Add Customer Details"}
+              </h2>
+              <Button variant="ghost" size="icon" onClick={() => setShowCustomerDialog(false)}>
+                <X className="w-5 h-5" />
+              </Button>
+            </div>
+
+              {!editState ? (
+                <Tabs value={customerModalTab} onValueChange={(value) => setCustomerModalTab(value as 'cash' | 'corporate')}>
+                  <div className="px-6 mt-6">
+                    <TabsList className="grid w-full max-w-xs grid-cols-2 mt-4">
+                      <TabsTrigger value="cash" className="gap-2" disabled={editState}>
+                        <Users className="h-4 w-4" /> Cash
+                      </TabsTrigger>
+                      <TabsTrigger value="corporate" className="gap-2" disabled={editState}>
+                        <Building2 className="h-4 w-4" /> Corporate
+                      </TabsTrigger>
+                    </TabsList>
+                  </div>
+
+                  <TabsContent value="cash">
+                    <CustomerDetailsView
+                      customer={cashFormDefaultValue}
+                      editState={editState}
+                      onClose={() => setShowCustomerDialog(false)}
+                      onUploadDialog={() => setShowUploadDocModal(true)}
+                      uploadedFiles={[]}
+                      onUpload={() => {}}
+                      onSave={refreshCashCustomers}
+                      onDelete={refreshCashCustomers}
+                    />
+                  </TabsContent>
+
+                  <TabsContent value="corporate">
+                    <CorporateCustomerDetailsView
+                      customer={corporateFormDefaultValue}
+                      editState={editState}
+                      onClose={() => setShowCustomerDialog(false)}
+                      onUploadDialog={() => setShowUploadDocModal(true)}
+                      uploadedFiles={[]}
+                      onUpload={() => {}}
+                      onSave={refreshCorporateCustomers}
+                      onDelete={refreshCorporateCustomers}
+                      onKYCForm={() => {}}
+                      onSaveBeneficiary={() => {}}
+                      onDeleteBeneficiary={() => {}}
+                    />
+                  </TabsContent>
+                </Tabs>
+              ) : (
+                customerModalTab === 'cash' ? (
+                  <CustomerDetailsView
+                    customer={pendingData || cashFormDefaultValue}
+                    editState={editState}
+                    onClose={() => setShowCustomerDialog(false)}
+                    onUploadDialog={() => setShowUploadDocModal(true)}
+                    uploadedFiles={pendingData?.id ? uploadedDocs[pendingData.id] || [] : []}
+                    onUpload={(file) => {
+                      if (!pendingData?.id) return;
+                      setUploadedDocs(prev => ({
+                        ...prev,
+                        [pendingData.id]: [...(prev[pendingData.id] || []), file],
+                      }));
+                    }}
+                    onSave={refreshCashCustomers}
+                    onDelete={refreshCashCustomers}
+                  />
+                ) : (
+                  <CorporateCustomerDetailsView
+                    customer={pendingData || corporateFormDefaultValue}
+                    editState={editState}
+                    onClose={() => setShowCustomerDialog(false)}
+                    onUploadDialog={() => setShowUploadDocModal(true)}
+                    uploadedFiles={pendingData?.id ? uploadedDocs[pendingData.id] || [] : []}
+                    onUpload={(file) => {
+                      if (!pendingData?.id) return;
+                      setUploadedDocs(prev => ({
+                        ...prev,
+                        [pendingData.id]: [...(prev[pendingData.id] || []), file],
+                      }));
+                    }}
+                    onSave={refreshCorporateCustomers}
+                    onDelete={refreshCorporateCustomers}
+                    onKYCForm={() => {}}
+                    onSaveBeneficiary={() => {}}
+                    onDeleteBeneficiary={() => {}}
+                  />
+                )
+              )}
+          </div>
+        </div>
+      )}
+
+      {/* Upload Documents Modal */}
+      {showUploadDocModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          {/* Backdrop */}
-          <div 
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-            onClick={() => {setShowCustomerDialog(false); setEditState(false);}}
-          />
-          
-          {/* Modal Container - 90% width and height, centered */}
-          <div className="relative z-50 w-[90%] h-[90%] bg-white rounded-lg shadow-2xl overflow-hidden flex flex-col">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between px-8 py-6 border-b bg-white">
-              <h2 className="text-2xl">Customer Master</h2>
-              <div className="flex items-center gap-3">
-                <Button 
-                  onClick={() => setShowScanDialog(true)} 
-                  className="bg-blue-600 hover:bg-blue-700"
-                >
-                  <ScanLine className="w-4 h-4 mr-2" />
-                  Scan
-                </Button>
-                <Button 
-                  onClick={() => setShowUploadDialog(true)} 
-                  className="bg-blue-600 hover:bg-blue-700"
-                >
-                  <Upload className="w-4 h-4 mr-2" />
-                  Upload KYC form
-                </Button>
-                <Button 
-                  onClick={() => console.log('Upload Documents')} 
-                  className="bg-green-600 hover:bg-green-700"
-                >
-                  <FileUp className="w-4 h-4 mr-2" />
-                  Upload Documents
-                </Button>
-                <button
-                  onClick={() => setShowCustomerDialog(false)}
-                  className="ml-2 p-2 rounded-full hover:bg-gray-100 transition-colors"
-                  aria-label="Close"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+          <div className="absolute inset-0 bg-black/60" onClick={() => setShowUploadDocModal(false)} />
+          <Card className="relative z-10 w-full max-w-3xl max-h-[85vh] overflow-y-auto p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-xl font-semibold">Upload Documents</h3>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setShowUploadDocModal(false)}
+              >
+                <X className="w-5 h-5" />
+              </Button>
+            </div>
+
+            <div className="space-y-6">
+              {/* NRIC Front */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">
+                  NRIC Front <span className="text-red-500">*</span>
+                </Label>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleDocumentUpload('nricFront', file);
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-3">
+                      <Upload className="w-5 h-5 text-gray-400" />
+                      <div>
+                        {documents.nricFront ? (
+                          <p className="text-sm font-medium text-green-600">{documents.nricFront.name}</p>
+                        ) : (
+                          <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
+                        )}
+                        <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB)</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {documents.nricFront && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleRemoveDocument('nricFront')}
+                    className="mt-2 text-red-600 hover:text-red-700"
+                  >
+                    <X className="w-4 h-4 mr-1" />
+                    Remove
+                  </Button>
+                )}
+              </div>
+
+              {/* NRIC Back */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">
+                  NRIC Back <span className="text-red-500">*</span>
+                </Label>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleDocumentUpload('nricBack', file);
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-3">
+                      <Upload className="w-5 h-5 text-gray-400" />
+                      <div>
+                        {documents.nricBack ? (
+                          <p className="text-sm font-medium text-green-600">{documents.nricBack.name}</p>
+                        ) : (
+                          <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
+                        )}
+                        <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB)</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {documents.nricBack && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleRemoveDocument('nricBack')}
+                    className="mt-2 text-red-600 hover:text-red-700"
+                  >
+                    <X className="w-4 h-4 mr-1" />
+                    Remove
+                  </Button>
+                )}
+              </div>
+
+              {/* Customer Photo */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">
+                  Customer Photo <span className="text-red-500">*</span>
+                </Label>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept=".jpg,.jpeg,.png"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleDocumentUpload('customerPhoto', file);
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-3">
+                      <Camera className="w-5 h-5 text-gray-400" />
+                      <div>
+                        {documents.customerPhoto ? (
+                          <p className="text-sm font-medium text-green-600">{documents.customerPhoto.name}</p>
+                        ) : (
+                          <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
+                        )}
+                        <p className="text-xs text-gray-400">PNG, JPG (max. 5MB)</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {documents.customerPhoto && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleRemoveDocument('customerPhoto')}
+                    className="mt-2 text-red-600 hover:text-red-700"
+                  >
+                    <X className="w-4 h-4 mr-1" />
+                    Remove
+                  </Button>
+                )}
+              </div>
+
+              {/* MOM Document */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">
+                  MOM Document
+                </Label>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleDocumentUpload('momDocument', file);
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-3">
+                      <FileText className="w-5 h-5 text-gray-400" />
+                      <div>
+                        {documents.momDocument ? (
+                          <p className="text-sm font-medium text-green-600">{documents.momDocument.name}</p>
+                        ) : (
+                          <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
+                        )}
+                        <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB)</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {documents.momDocument && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleRemoveDocument('momDocument')}
+                    className="mt-2 text-red-600 hover:text-red-700"
+                  >
+                    <X className="w-4 h-4 mr-1" />
+                    Remove
+                  </Button>
+                )}
+              </div>
+
+              {/* Address Proof Document */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">
+                  Address Proof Document
+                </Label>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleDocumentUpload('addressProof', file);
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-3">
+                      <FileText className="w-5 h-5 text-gray-400" />
+                      <div>
+                        {documents.addressProof ? (
+                          <p className="text-sm font-medium text-green-600">{documents.addressProof.name}</p>
+                        ) : (
+                          <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
+                        )}
+                        <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB)</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {documents.addressProof && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleRemoveDocument('addressProof')}
+                    className="mt-2 text-red-600 hover:text-red-700"
+                  >
+                    <X className="w-4 h-4 mr-1" />
+                    Remove
+                  </Button>
+                )}
+              </div>
+
+              {/* Additional Documents */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">
+                  Additional Documents
+                </Label>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    multiple
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files || []);
+                      files.forEach(file => handleDocumentUpload('additionalDocs', file));
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-3">
+                      <FileText className="w-5 h-5 text-gray-400" />
+                      <div>
+                        <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
+                        <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB per file)</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {documents.additionalDocs.length > 0 && (
+                  <div className="mt-3 space-y-2">
+                    {documents.additionalDocs.map((file, index) => (
+                      <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                        <p className="text-sm font-medium text-green-600">{file.name}</p>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleRemoveDocument('additionalDocs', index)}
+                          className="text-red-600 hover:text-red-700 h-auto p-1"
+                        >
+                          <X className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
-            
-            {/* Modal Content with Tabs */}
-            <div className="flex-1 overflow-y-auto px-8 py-6">
-              <Tabs value={customerModalTab} onValueChange={(value) => setCustomerModalTab(value as 'cash' | 'corporate')}>
-                <TabsList className="grid w-full max-w-xs grid-cols-2 mb-6">
-                  <TabsTrigger value="cash" disabled={editState} >Cash</TabsTrigger>
-                  <TabsTrigger value="corporate" disabled={editState}>Corporate</TabsTrigger>
-                </TabsList>
-                
-                <TabsContent value="cash">
-                  <form className="space-y-6" onSubmit={handleCashSubmit(handleCashCustomerFormSubmit)}>
-                    {/* Row 1: Cust Code & Country */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="custCode">Cust Code</Label>
-                        <Input id="custCode" defaultValue="CASH" className="bg-gray-50" disabled {...cashRegister("customer_code")}/>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="country">Country*</Label>
-                        <Controller control={cashControl} name="country" render={({ field }) => (
-                          <Select value={field.value} onValueChange={field.onChange}>
-                            <SelectTrigger id="country">
-                              <SelectValue placeholder="Select Country" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="singapore">SINGAPORE</SelectItem>
-                              <SelectItem value="malaysia">MALAYSIA</SelectItem>
-                              <SelectItem value="indonesia">INDONESIA</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        )} />
-                      </div>
-                    </div>
 
-                    {/* Row 2: NRIC No & Postal Code */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="nricNo" className="text-blue-600">NRIC No*</Label>
-                        <Input id="nricNo" placeholder="S1234567D" {...cashRegister("ic")}/>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="postalCode">Postal Code*</Label>
-                        <Input id="postalCode" placeholder="Enter Postal Code" {...cashRegister("postal_code")}/>
-                      </div>
-                    </div>
-
-                    {/* Row 3: Name & Address */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="name">Name*</Label>
-                        <Input id="name" placeholder="Cash Name" {...cashRegister("name")}/>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="address">Address*</Label>
-                        <Input id="address" placeholder="ENTER ADDRESS" className="uppercase" {...cashRegister("address")}/>
-                      </div>
-                    </div>
-
-                    {/* Row 4: Date of Birth & Address 2 */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="dob">Date of Birth*</Label>
-                        <Controller
-                          name="dob"
-                          control={cashControl}
-                          rules={{ required: true }}
-                          render={({ field }) => (
-                                    <Popover>
-                                      <PopoverTrigger asChild>
-                                        <Button
-                                          type="button"
-                                          variant="outline"
-                                          className="w-full h-9 justify-start text-left font-normal"
-                                        >
-                                          <CalendarIcon className="mr-2 h-4 w-4" />
-                                           {field.value ? format(field.value, 'yyyy-MM-dd') : <span>Pick a date</span>}
-                                        </Button>
-                                      </PopoverTrigger>
-                                      <PopoverContent className="z-50 w-auto p-0" align="start">
-                                        <Calendar
-                                          mode="single"
-                                          selected={field.value ? new Date(field.value) : undefined}
-                                          onSelect={(date) => {
-                                            if (date) {
-                                              field.onChange(format(date, 'yyyy-MM-dd'));
-                                            }
-                                          }}
-                                        />
-                                      </PopoverContent>
-                                    </Popover>
-                          )} />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="address2">Address 2</Label>
-                        <Input id="address2" placeholder="ENTER ADDRESS" className="uppercase" {...cashRegister("address_2")}/>
-                      </div>
-                    </div>
-
-                    {/* Row 5: Nationality & Unit */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="nationality">Nationality*</Label>
-                        <Controller control={cashControl} name="nationality" render={({ field }) => (
-                          <Select value={field.value} onValueChange={field.onChange}>
-                            <SelectTrigger id="nationality">
-                              <SelectValue placeholder="Select Nationality" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="singapore">Singaporean</SelectItem>
-                              <SelectItem value="malaysian">Malaysian</SelectItem>
-                              <SelectItem value="indian">Indian</SelectItem>
-                              <SelectItem value="chinese">Chinese</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        )} />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="unit">Unit*</Label>
-                        <div className="flex gap-2">
-                          <Input id="unit" placeholder="Enter Unit" className="flex-1" {...cashRegister("unit")}/>
-                          <Button type="button" variant="outline">Not Applicable</Button>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Row 6: Identifier Type & Telephone No */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="identifierType">Identifier Type*</Label>
-                        <Controller control={cashControl} name="id_type" render={({ field }) => (
-                          <Select value={field.value} onValueChange={field.onChange}>
-                          <SelectTrigger id="identifierType">
-                            <SelectValue placeholder="Select Identifier Type" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="nric">NRIC</SelectItem>
-                            <SelectItem value="passport">Passport</SelectItem>
-                            <SelectItem value="fin">FIN</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        )} />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="telephone">Telephone No.*</Label>
-                        <Input id="telephone" placeholder="Enter Mobile Number" {...cashRegister("telephone_no")}/>
-                      </div>
-                    </div>
-
-                    {/* Row 7: Date of Expiry & Mobile No */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="expiryDate">Date of Expiry*</Label>
-                        <Controller
-                          name="doe"
-                          control={cashControl}
-                          rules={{ required: true }}
-                          render={({ field }) => (
-                                    <Popover>
-                                      <PopoverTrigger asChild>
-                                        <Button
-                                          type="button"
-                                          variant="outline"
-                                          className="w-full h-9 justify-start text-left font-normal"
-                                        >
-                                          <CalendarIcon className="mr-2 h-4 w-4" />
-                                           {field.value ? format(field.value, 'yyyy-MM-dd') : <span>Pick a date</span>}
-                                        </Button>
-                                      </PopoverTrigger>
-                                      <PopoverContent className="z-50 w-auto p-0" align="start">
-                                        <Calendar
-                                          mode="single"
-                                          selected={field.value ? new Date(field.value) : undefined}
-                                          onSelect={(date) => {
-                                            if (date) {
-                                              field.onChange(format(date, 'yyyy-MM-dd'));
-                                            }
-                                          }}
-                                        />
-                                      </PopoverContent>
-                                    </Popover>
-                          )} />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="mobileNo">Mobile No</Label>
-                        <Input id="mobileNo" placeholder="Enter Mobile Number" {...cashRegister("mobile_no")}/>
-                      </div>
-                    </div>
-
-                    {/* Action Buttons */}
-                    <div className="flex justify-end gap-3 pt-4">
-                      <Button 
-                        type="button" 
-                        variant="outline"
-                        onClick={() => setShowCustomerDialog(false)}
-                      >
-                        Cancel
-                      </Button>
-                      <Button 
-                        type="submit" 
-                        className="bg-green-600 hover:bg-green-700"
-                      >
-                        Save Customer
-                      </Button>
-                    </div>
-                  </form>
-                </TabsContent>
-
-                <TabsContent value="corporate">
-                  <form className="space-y-6" onSubmit={handleCorporateSubmit(handleCorperateCustomerFormSubmit)}>
-                    {/* Row 1: Cust Code & Country */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="corpCustCode">Cust Code</Label>
-                        <Input id="corpCustCode" className="bg-gray-50" {...corporateRegister("customer_code")}/>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="corpCountry">Country*</Label>
-                        <Controller control={corporateControl} name="country" render={({ field }) => (
-                          <Select value={field.value} onValueChange={field.onChange}>
-                            <SelectTrigger id="corpCountry">
-                              <SelectValue placeholder="Select Country" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="singapore">SINGAPORE</SelectItem>
-                              <SelectItem value="malaysia">MALAYSIA</SelectItem>
-                              <SelectItem value="indonesia">INDONESIA</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        )} />
-                      </div>
-                    </div>
-
-                    {/* Row 2: Company Name & Postal Code */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="companyName">Company Name*</Label>
-                        <Input id="companyName" placeholder="Enter Company Name" {...corporateRegister("name")}/>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="corpPostalCode">Postal Code*</Label>
-                        <Input id="corpPostalCode" placeholder="Enter Postal Code" {...corporateRegister("postal_code")}/>
-                      </div>
-                    </div>
-
-                    {/* Row 3: Registration No & Address */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="regNo">Company Registration No*</Label>
-                        <Input id="regNo" placeholder="Enter Registration No" {...corporateRegister("register_no")}/>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="corpAddress">Address*</Label>
-                        <Input id="corpAddress" placeholder="ENTER ADDRESS" className="uppercase" {...corporateRegister("address")}/>
-                      </div>
-                    </div>
-
-                    {/* Row 4: License No & Address 2 */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="licenseNo">Money Changer License No</Label>
-                        <Input id="licenseNo" placeholder="Enter License No" {...corporateRegister("mc_license_no")}/>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="corpAddress2">Address 2</Label>
-                        <Input id="corpAddress2" placeholder="ENTER ADDRESS" className="uppercase" {...corporateRegister("address_2")}/>
-                      </div>
-                    </div>
-
-                    {/* Row 5: Contact Person & Unit */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="contactPerson">Contact Person*</Label>
-                        <Input id="contactPerson" placeholder="Enter Contact Person Name" {...corporateRegister("contact_person")}/>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="corpUnit">Unit*</Label>
-                        <div className="flex gap-2">
-                          <Input id="corpUnit" placeholder="Enter Unit" className="flex-1" {...corporateRegister("unit")}/>
-                          <Button type="button" variant="outline">Not Applicable</Button>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Row 6: Email & Telephone */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="corpEmail">Email*</Label>
-                        <Input id="corpEmail" type="email" placeholder="Enter Email Address" {...corporateRegister("email")}/>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="corpTelephone">Telephone No.*</Label>
-                        <Input id="corpTelephone" placeholder="Enter Telephone Number" {...corporateRegister("telephone_no")}/>
-                      </div>
-                    </div>
-
-                    {/* Row 7: Mobile No */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="corpMobile">Mobile No</Label>
-                        <Input id="corpMobile" placeholder="Enter Mobile Number" {...corporateRegister("mobile_no")}/>
-                      </div>
-                    </div>
-
-                    {/* Action Buttons */}
-                    <div className="flex justify-end gap-3 pt-4">
-                      <Button 
-                        type="button" 
-                        variant="outline"
-                        onClick={() => setShowCustomerDialog(false)}
-                      >
-                        Cancel
-                      </Button>
-                      <Button 
-                        type="submit" 
-                        className="bg-green-600 hover:bg-green-700"
-                      >
-                        Save Customer
-                      </Button>
-                    </div>
-                  </form>
-                </TabsContent>
-              </Tabs>
+            <div className="flex justify-end gap-3 mt-6 pt-4 border-t">
+              <Button
+                variant="outline" className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow"
+                onClick={() => setShowUploadDocModal(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => {
+                  toast.success('All documents uploaded successfully');
+                  setShowUploadDocModal(false);
+                }}
+                className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200"
+              >
+                Confirm Upload
+              </Button>
             </div>
-          </div>
+          </Card>
         </div>
       )}
     </div>

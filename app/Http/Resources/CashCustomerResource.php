@@ -20,8 +20,8 @@ class CashCustomerResource extends JsonResource
             'ic' => $this->ic,
             'name' => $this->name,
             'active' => $this->active,
-            'dob' => optional($this->dob)->format('Y-m-d'),
-            'doe' => optional($this->doe)->format('Y-m-d'),
+            'dob' => $this->dob ? $this->dob->format('d-m-Y') : null,
+            'doe' => $this->doe ? $this->doe->format('d-m-Y') : null,
             'nationality' => $this->nationality,
             'id_type' => $this->id_type,
             'country' => $this->country,
@@ -31,9 +31,21 @@ class CashCustomerResource extends JsonResource
             'unit' => $this->unit,
             'telephone_no' => $this->telephone_no,
             'mobile_no' => $this->mobile_no,
+            'MASType' => $this->MASType,
+            'pendingRemarks' => $this->pendingRemarks,
+            'employmentType' => $this->employmentType,
+            'sourceOfIncome' => $this->sourceOfIncome,
+            'occupation' => $this->occupation,
+            'monthlyIncome' => $this->monthlyIncome,
+            'companyName' => $this->companyName,
+            'creditLimit' => $this->creditLimit,
+            'employmentAddress' => $this->employmentAddress,
             'location_id' => $this->location_id,
             'location' => new LocationOptionResource($this->whenLoaded('location')),
-            'created_at' => $this->created_at
+            'created_at' => $this->created_at,
+
+            'documents' => DocumentResource::collection($this->whenLoaded('documents')),
+            'beneficiaries' => CashCustomerBeneficiaryResource::collection($this->whenLoaded('beneficiaries')),
         ];
     }
 }

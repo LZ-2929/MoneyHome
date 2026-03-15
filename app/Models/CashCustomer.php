@@ -7,23 +7,32 @@ use Illuminate\Database\Eloquent\Model;
 class CashCustomer extends Model
 {
     protected $fillable = [
-        'location_id',
         'customer_code',
-        'ic',
         'name',
-        'active',
+        'ic',
         'dob',
-        'doe',
         'nationality',
         'id_type',
+        'doe',
         'country',
-        'postal_code',
         'address',
         'address_2',
+        'postal_code',
         'unit',
         'telephone_no',
-        'mobile_no'
+        'mobile_no',
+        'MASType',
+        'pendingRemarks',
+        'employmentType',
+        'sourceOfIncome',
+        'occupation',
+        'monthlyIncome',
+        'companyName',
+        'creditLimit',
+        'employmentAddress',
+        'location_id',
     ];
+
 
     protected $casts = [
         'active' => 'boolean',
@@ -35,4 +44,15 @@ class CashCustomer extends Model
     {
         return $this->belongsTo(Location::class);
     }
+
+    public function documents()
+    {
+        return $this->hasMany(Document::class, 'customer_id');
+    }
+
+    public function beneficiaries()
+    {
+        return $this->hasMany(CashCustomerBeneficiary::class, 'cash_customer_id');
+    }
+
 }
