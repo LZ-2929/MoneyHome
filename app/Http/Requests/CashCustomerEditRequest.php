@@ -67,6 +67,12 @@ class CashCustomerEditRequest extends FormRequest
             'beneficiaries.*.sourceOfFund' => 'nullable|string|max:255',
             'beneficiaries.*.screeningType' => 'nullable|string|max:100',
 
+            'nricFront'       => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
+            'nricBack'        => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
+            'customerPhoto'   => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
+            'momDocument'     => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
+            'addressProof'    => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
+            'additionalDocs.*'=> 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
         ];
     }
 }

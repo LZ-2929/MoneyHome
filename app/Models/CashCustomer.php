@@ -31,6 +31,11 @@ class CashCustomer extends Model
         'creditLimit',
         'employmentAddress',
         'location_id',
+        'nricFront',
+        'nricBack',
+        'customerPhoto',
+        'momDocument',
+        'addressProof'
     ];
 
 
@@ -55,4 +60,8 @@ class CashCustomer extends Model
         return $this->hasMany(CashCustomerBeneficiary::class, 'cash_customer_id');
     }
 
+    public function additionalDocs()
+    {
+        return $this->hasMany(CashCustomerAdditionalDocument::class, 'cash_customer_id');
+    }
 }

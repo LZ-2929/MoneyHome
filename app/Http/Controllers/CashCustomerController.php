@@ -11,13 +11,15 @@ use App\Http\Resources\CashCustomerResource;
 use App\Http\Resources\CashCustomerBeneficiaryResource;
 use Illuminate\Support\Facades\DB;
 use App\Models\CashCustomer;
+use App\Models\CashCustomerAdditionalDocument;
+use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
 
 class CashCustomerController extends Controller
 {
     public function index(CashCustomerListRequest $request)
     {
-        $r = CashCustomer::query()->with('location');
+        $r = CashCustomer::query()->with(['location', 'additionalDocs']);
         
         $this->applySearchFilter($r, $request, 'nameQuery', ['name']);
         $this->applySearchFilter($r, $request, 'phoneQuery', ['telephone_no', 'mobile_no']);
@@ -63,22 +65,22 @@ class CashCustomerController extends Controller
                 }
             }
 
-            $singleFiles = ['nricFront', 'nricBack', 'customerPhoto'];
+            $singleFiles = ['nricFront', 'nricBack', 'customerPhoto', 'momDocument', 'addressProof'];
             $paths = [];
             // Single files
             foreach ($singleFiles as $field) {
                 if ($request->hasFile($field)) {
                     $file = $request->file($field);
                     $filename = $field.".".$file->getClientOriginalExtension();
-                    $paths[$field] = $file->storeAs("cash_customer/{$customer->id}", $filename,'public');
+                    $customer->$field = $file->storeAs("cash_customer/{$customer->id}", $filename,'public');
+                    $customer->save(); 
                 }
             }
 
             if ($request->hasFile('additionalDocs')) {
                 foreach ($request->file('additionalDocs') as $index => $file) {
-                    $filename = "additionalDocs_{$index}.".$file->getClientOriginalExtension();
-                    \Log::info($filename);
-                    $paths['additionalDocs'][$index] = $file->storeAs("cash_customer/{$customer->id}", $filename, 'public');
+                    $filename = "additionalDocs_".uniqid().".".$file->getClientOriginalExtension();
+                    CashCustomerAdditionalDocument::create(['cash_customer_id' => $customer->id, 'path' => $file->storeAs("cash_customer/{$customer->id}", $filename, 'public')]);
                 }
             }
 
@@ -103,6 +105,67 @@ class CashCustomerController extends Controller
 
         // Update customer fields
         $cashCustomer->update($data);
+
+        $singleFiles = ['nricFront', 'nricBack', 'customerPhoto', 'momDocument', 'addressProof'];
+        foreach ($singleFiles as $field) {
+            // new file uploaded
+            if ($request->hasFile($field)) {
+                // delete old file if exists
+                if ($cashCustomer->$field && Storage::disk('public')->exists($cashCustomer->$field)) {
+                    Storage::disk('public')->delete($cashCustomer->$field);
+                }
+
+                $file = $request->file($field);
+                $filename = $field.'.'.$file->getClientOriginalExtension();
+
+                $path = $file->storeAs(
+                    "cash_customer/{$cashCustomer->id}",
+                    $filename,
+                    'public'
+                );
+
+                $cashCustomer->$field = $path;
+            }
+
+            if($request->{$field . '_delete'} == true) {
+                if ($cashCustomer->$field && Storage::disk('public')->exists($cashCustomer->$field)) {
+                    Storage::disk('public')->delete($cashCustomer->$field);
+                }
+                $cashCustomer->$field = null;
+                $cashCustomer->save();
+            }
+        }
+        $cashCustomer->save();
+
+        if($request->exists('existingAddtionalDocs') || $request->exists('additionalDocs_delete')) {
+            $addDocs = CashCustomerAdditionalDocument::where('cash_customer_id', $cashCustomer->id)->get();
+            foreach($addDocs as $doc) {
+                if(!in_array($doc->path, $request->existingAddtionalDocs ?? [])) {
+                    if (Storage::disk('public')->exists($doc->path)) {
+                            Storage::disk('public')->delete($doc->path);
+                    }
+                    $doc->delete();
+                }
+            }
+        }
+
+        if ($request->hasFile('additionalDocs')) {
+            foreach ($request->file('additionalDocs') as $file) {
+                $filename = "additionalDocs_".uniqid().'.'.$file->getClientOriginalName();
+
+                $path = $file->storeAs(
+                    "cash_customer/{$cashCustomer->id}",
+                    $filename,
+                    'public'
+                );
+
+                CashCustomerAdditionalDocument::create([
+                    'cash_customer_id' => $cashCustomer->id,
+                    'path' => $path
+                ]);
+            }
+        }
+
 
         //Handle beneficiaries only if provided
         if (!empty($data['beneficiaries'])) {
@@ -176,6 +239,7 @@ class CashCustomerController extends Controller
     public function show(CashCustomer $cashCustomer)
     {
         $cashCustomer->load('beneficiaries');
+        $cashCustomer->load('additionalDocs');
         return new CashCustomerResource($cashCustomer);
     }
 

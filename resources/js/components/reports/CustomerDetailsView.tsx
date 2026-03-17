@@ -17,6 +17,7 @@ import {
 } from '../ui/select';
 import { toast } from 'sonner';
 import cashCustomerService from '@/services/cashCustomerService';
+import ImageComponent from '../ui/image';
 
 
 interface Beneficiary {
@@ -77,6 +78,12 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
     creditLimit: customer.creditLimit || '0.00',
     employmentAddress: customer.employmentAddress || '',
     active: customer.active ?? true,
+    // nricFront: customer.nricFront ?? null,
+    // nricBack: customer.nricBack ?? null,
+    // customerPhoto: customer.customerPhoto ?? null,
+    // momDocument: customer.momDocument ?? null,
+    // addressProof: customer.addressProof ?? null,
+    // additionalDocs: customer.additionalDocs ?? null,
   });
 
   const [beneFormData, setBeneFormData] = useState<Beneficiary>({
@@ -96,13 +103,37 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
     screeningType: '',
   });
 
+  const [documents, setDocuments] = useState({
+    nricFront: null as File | { name: string; isExisting: true } | null,
+    nricBack: null as File | { name: string; isExisting: true }| null,
+    customerPhoto: null as File | { name: string; isExisting: true } | null,
+    momDocument: null as File | { name: string; isExisting: true } | null,
+    addressProof: null as File | { name: string; isExisting: true } | null,
+    additionalDocs: [] as (File | { name: string; isExisting: true })[],
+  });
+
+
   const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
 
   useEffect(() => {
     if (customer?.id) {
       cashCustomerService.getById(customer.id).then((customerData) => {
-        setFormData(customerData);
+        const { nricFront, nricBack, customerPhoto, momDocument, addressProof, additionalDocs, ...payload } = customerData;
+        setFormData(payload);
         setBeneficiaries(customerData.beneficiaries || []);
+
+        setDocuments((prev) => ({
+          ...prev,
+          nricFront: customerData.nricFront ? { name: customerData.nricFront, isExisting: true } : null,
+          nricBack: customerData.nricBack ? { name: customerData.nricBack, isExisting: true } : null,
+          customerPhoto: customerData.customerPhoto ? { name: customerData.customerPhoto, isExisting: true } : null,
+          momDocument: customerData.momDocument ? { name: customerData.momDocument, isExisting: true } : null,
+          addressProof: customerData.addressProof ? { name: customerData.addressProof, isExisting: true } : null,
+          additionalDocs: customerData.additionalDocs?.map((file: { id: number; path: string }) => ({
+            name: file.path,
+            isExisting: true,
+          })) || [],
+        }));
       });
     }
   }, [customer]);
@@ -174,16 +205,28 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
 
       // Append single files
       const singleFiles = ['nricFront', 'nricBack', 'customerPhoto', 'momDocument', 'addressProof'];
-
       singleFiles.forEach((key) => {
         const file = documents[key];
-        if (file) form.append(key, file); // binary
+        if (file && !file.isExisting) form.append(key, file); // binary
+        else if(formData.id) {
+          if(file == null) 
+            form.append(`${key}_delete`, 'true');
+        }
       });
 
       // Append multiple files (additionalDocs)
-      documents.additionalDocs.forEach((file) => {
-        form.append('additionalDocs[]', file); // note the [] for array
+      documents.additionalDocs.forEach((file, index) => {
+        if (file){
+          if(!file.isExisting)
+            form.append('additionalDocs[]', file); // note the [] for array
+          else if(formData.id)
+            form.append('existingAddtionalDocs[]', file.name);
+        }
       });
+
+      if(documents.additionalDocs.length == 0 && formData.id) {
+        form.append('additionalDocs_delete', 'true');
+      }
 
       if (formData.id) {
         await cashCustomerService.update(formData.id, form);
@@ -309,14 +352,6 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
       screeningType: '',
     });
   };
-  const [documents, setDocuments] = useState({
-    nricFront: null as File | null,
-    nricBack: null as File | null,
-    customerPhoto: null as File | null,
-    momDocument: null as File | null,
-    addressProof: null as File | null,
-    additionalDocs: [] as File[],
-  });
 
   const handleDocumentUpload = (documentType: string, file: File) => {
       if (documentType === 'additionalDocs') {
@@ -777,16 +812,19 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                     </div>
                   </div>
                 </div>
+
                 {documents.nricFront && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleRemoveDocument('nricFront')}
-                    className="mt-2 text-red-600 hover:text-red-700"
-                  >
-                    <X className="w-4 h-4 mr-1" />
-                    Remove
-                  </Button>
+                  <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                    <p className="text-sm font-medium text-green-600">{documents.nricFront.name}</p>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRemoveDocument('nricFront')}
+                      className="text-red-600 hover:text-red-700 h-auto p-1"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
                 )}
               </div>
 
@@ -820,15 +858,17 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                   </div>
                 </div>
                 {documents.nricBack && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleRemoveDocument('nricBack')}
-                    className="mt-2 text-red-600 hover:text-red-700"
-                  >
-                    <X className="w-4 h-4 mr-1" />
-                    Remove
-                  </Button>
+                  <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                    <p className="text-sm font-medium text-green-600">{documents.nricBack.name}</p>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRemoveDocument('nricBack')}
+                      className="text-red-600 hover:text-red-700 h-auto p-1"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
                 )}
               </div>
 
@@ -862,15 +902,17 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                   </div>
                 </div>
                 {documents.customerPhoto && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleRemoveDocument('customerPhoto')}
-                    className="mt-2 text-red-600 hover:text-red-700"
-                  >
-                    <X className="w-4 h-4 mr-1" />
-                    Remove
-                  </Button>
+                  <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                    <p className="text-sm font-medium text-green-600">{documents.customerPhoto.name}</p>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRemoveDocument('customerPhoto')}
+                      className="text-red-600 hover:text-red-700 h-auto p-1"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
                 )}
               </div>
 
@@ -904,15 +946,17 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                   </div>
                 </div>
                 {documents.momDocument && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleRemoveDocument('momDocument')}
-                    className="mt-2 text-red-600 hover:text-red-700"
-                  >
-                    <X className="w-4 h-4 mr-1" />
-                    Remove
-                  </Button>
+                  <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                    <p className="text-sm font-medium text-green-600">{documents.momDocument.name}</p>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRemoveDocument('momDocument')}
+                      className="text-red-600 hover:text-red-700 h-auto p-1"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
                 )}
               </div>
 
@@ -946,15 +990,17 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                   </div>
                 </div>
                 {documents.addressProof && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleRemoveDocument('addressProof')}
-                    className="mt-2 text-red-600 hover:text-red-700"
-                  >
-                    <X className="w-4 h-4 mr-1" />
-                    Remove
-                  </Button>
+                  <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                    <p className="text-sm font-medium text-green-600">{documents.addressProof.name}</p>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRemoveDocument('addressProof')}
+                      className="text-red-600 hover:text-red-700 h-auto p-1"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
                 )}
               </div>
 
