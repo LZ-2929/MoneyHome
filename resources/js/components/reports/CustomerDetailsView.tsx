@@ -325,7 +325,8 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
 
     try {
       const customerData = await cashCustomerService.saveBeneficiary(formData.id, beneFormData);
-      setFormData(customerData);
+      const { nricFront, nricBack, customerPhoto, momDocument, addressProof, additionalDocs, ...payload } = customerData;
+      setFormData(payload);
       setBeneficiaries(customerData.beneficiaries || []);
       toast.success(editingBeneId ? "Beneficiary updated successfully" : "Beneficiary added successfully");
     } catch (e) {
@@ -340,8 +341,8 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
     if (window.confirm("Are you sure you want to delete this beneficiary?")) {
       try {
         const customerData = await cashCustomerService.deleteBeneficiary(formData.id, id);
-
-        setFormData(customerData);
+        const { nricFront, nricBack, customerPhoto, momDocument, addressProof, additionalDocs, ...payload } = customerData;
+        setFormData(payload);
         setBeneficiaries(customerData.beneficiaries || []);
 
         toast.success("Beneficiary deleted successfully");
@@ -1431,7 +1432,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                 </div>
                 </Card>
             </div>
-          )}
+        )}
 
       </div>
   );

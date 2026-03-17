@@ -9,14 +9,16 @@ use App\Http\Requests\CorporateCustomerListRequest;
 use App\Http\Resources\CorporateCustomerResource;
 use App\Http\Resources\CorporateCustomerBeneficiaryResource;
 use App\Models\CorporateCustomer;
+use App\Models\CorporateCustomerAdditionalDocument;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class CorporateCustomerController extends Controller
 {
     public function index(CorporateCustomerListRequest $request)
     {
-        $r = CorporateCustomer::query()->with('location');
+        $r = CorporateCustomer::query()->with(['location', 'additionalDocs']);
         
         $this->applySearchFilter($r, $request, 'nameQuery', ['name']);
         $this->applySearchFilter($r, $request, 'phoneQuery', ['phone1', 'phone2', 'mobile_no']);
@@ -61,9 +63,27 @@ class CorporateCustomerController extends Controller
         return DB::transaction(function () use ($data, $request) {
             $customer = CorporateCustomer::create($data);
 
-            if ($request->has('beneficiaries')) {
+            if (isset($request->beneficiaries)) {
                 foreach ($request->beneficiaries as $beneData) {
                     $customer->beneficiaries()->create($beneData);
+                }
+            }
+
+            $singleFiles = ['nricFront', 'nricBack', 'customerPhoto', 'momDocument', 'addressProof', 'acraCopyFile', 'companyMemorandumFile', 'licenseCopyFile'];
+            // Single files
+            foreach ($singleFiles as $field) {
+                if ($request->hasFile($field)) {
+                    $file = $request->file($field);
+                    $filename = $field.".".$file->getClientOriginalExtension();
+                    $customer->$field = $file->storeAs("corporate_customer/{$customer->id}", $filename,'public');
+                    $customer->save(); 
+                }
+            }
+
+            if ($request->hasFile('additionalDocs')) {
+                foreach ($request->file('additionalDocs') as $index => $file) {
+                    $filename = "additionalDocs_".uniqid().".".$file->getClientOriginalExtension();
+                    CorporateCustomerAdditionalDocument::create(['corporate_customer_id' => $customer->id, 'path' => $file->storeAs("corporate_customer/{$customer->id}", $filename, 'public')]);
                 }
             }
 
@@ -111,6 +131,66 @@ class CorporateCustomerController extends Controller
         }
 
         $corporateCustomer->update($data);
+
+        $singleFiles = ['nricFront', 'nricBack', 'customerPhoto', 'momDocument', 'addressProof', 'acraCopyFile', 'companyMemorandumFile', 'licenseCopyFile'];
+        foreach ($singleFiles as $field) {
+            // new file uploaded
+            if ($request->hasFile($field)) {
+                // delete old file if exists
+                if ($corporateCustomer->$field && Storage::disk('public')->exists($corporateCustomer->$field)) {
+                    Storage::disk('public')->delete($corporateCustomer->$field);
+                }
+
+                $file = $request->file($field);
+                $filename = $field.'.'.$file->getClientOriginalExtension();
+
+                $path = $file->storeAs(
+                    "corporate_customer/{$corporateCustomer->id}",
+                    $filename,
+                    'public'
+                );
+
+                $corporateCustomer->$field = $path;
+            }
+
+            if($request->{$field . '_delete'} == true) {
+                if ($corporateCustomer->$field && Storage::disk('public')->exists($corporateCustomer->$field)) {
+                    Storage::disk('public')->delete($corporateCustomer->$field);
+                }
+                $corporateCustomer->$field = null;
+                $corporateCustomer->save();
+            }
+        }
+        $corporateCustomer->save();
+
+        if($request->exists('existingAddtionalDocs') || $request->exists('additionalDocs_delete')) {
+            $addDocs = CorporateCustomerAdditionalDocument::where('corporate_customer_id', $corporateCustomer->id)->get();
+            foreach($addDocs as $doc) {
+                if(!in_array($doc->path, $request->existingAddtionalDocs ?? [])) {
+                    if (Storage::disk('public')->exists($doc->path)) {
+                            Storage::disk('public')->delete($doc->path);
+                    }
+                    $doc->delete();
+                }
+            }
+        }
+
+        if ($request->hasFile('additionalDocs')) {
+            foreach ($request->file('additionalDocs') as $file) {
+                $filename = "additionalDocs_".uniqid().'.'.$file->getClientOriginalName();
+
+                $path = $file->storeAs(
+                    "corporate_customer/{$corporateCustomer->id}",
+                    $filename,
+                    'public'
+                );
+
+                CorporateCustomerAdditionalDocument::create([
+                    'corporate_customer_id' => $corporateCustomer->id,
+                    'path' => $path
+                ]);
+            }
+        }
 
         //Handle beneficiaries only if provided
         if (!empty($data['beneficiaries'])) {
@@ -181,6 +261,7 @@ class CorporateCustomerController extends Controller
     public function show(CorporateCustomer $corporateCustomer)
     {
         $corporateCustomer->load('beneficiaries');
+        $corporateCustomer->load('additionalDocs');
         return new CorporateCustomerResource($corporateCustomer);
     }
 

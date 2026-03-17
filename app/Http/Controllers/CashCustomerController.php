@@ -66,7 +66,6 @@ class CashCustomerController extends Controller
             }
 
             $singleFiles = ['nricFront', 'nricBack', 'customerPhoto', 'momDocument', 'addressProof'];
-            $paths = [];
             // Single files
             foreach ($singleFiles as $field) {
                 if ($request->hasFile($field)) {
