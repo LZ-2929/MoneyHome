@@ -18,6 +18,7 @@ import {
 import { toast } from 'sonner';
 import cashCustomerService from '@/services/cashCustomerService';
 import ImageComponent from '../ui/image';
+import PDFViewer from '../ui/pdf-view';
 
 
 interface Beneficiary {
@@ -51,6 +52,7 @@ interface CustomerDetailsViewProps {
 export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles, onUpload, onUploadDialog, onSave, onDelete }: CustomerDetailsViewProps) {
   const [isAddingBene, setIsAddingBene] = useState(false);
   const [editingBeneId, setEditingBeneId] = useState<number | null>(null);
+  const [docPreview, setDocPreview] = useState<{ visible: boolean; url: string | undefined, isPdf: boolean }>({visible: false, url: undefined, isPdf: false});
   
   const [formData, setFormData] = useState({
     id: customer.id || '',
@@ -178,6 +180,23 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
 
     return errors;
   };
+
+  const handleViewDocument = (document: File | { name: string; isExisting: true } | null) => {
+    if(document != null) {
+      let path = undefined;
+      let isPdf = false;
+        if ('isExisting' in document && document.isExisting) {
+        path = document.name;
+        isPdf = /\.pdf$/i.test(document.name);
+
+        } else if (document instanceof File) {
+          path = URL.createObjectURL(document);
+          isPdf = document.type === 'application/pdf';
+        }
+
+        setDocPreview({visible: true, url: path, isPdf});
+    }
+  }
 
   const handleSavePersonalDetails = async () => {
     const customerErrors = validateCustomer(formData);
@@ -815,7 +834,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
 
                 {documents.nricFront && (
                   <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
-                    <p className="text-sm font-medium text-green-600">{documents.nricFront.name}</p>
+                    <p className="text-sm font-medium text-green-600"><a href="#" onClick={() => handleViewDocument(documents.nricFront)}>{documents.nricFront.name}</a></p>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -859,7 +878,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                 </div>
                 {documents.nricBack && (
                   <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
-                    <p className="text-sm font-medium text-green-600">{documents.nricBack.name}</p>
+                    <p className="text-sm font-medium text-green-600"><a href="#" onClick={() => handleViewDocument(documents.nricBack)}>{documents.nricBack.name}</a></p>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -903,7 +922,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                 </div>
                 {documents.customerPhoto && (
                   <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
-                    <p className="text-sm font-medium text-green-600">{documents.customerPhoto.name}</p>
+                    <p className="text-sm font-medium text-green-600"><a href="#" onClick={() => handleViewDocument(documents.customerPhoto)}>{documents.customerPhoto.name}</a></p>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -947,7 +966,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                 </div>
                 {documents.momDocument && (
                   <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
-                    <p className="text-sm font-medium text-green-600">{documents.momDocument.name}</p>
+                    <p className="text-sm font-medium text-green-600"><a href="#" onClick={() => handleViewDocument(documents.momDocument)}>{documents.momDocument.name}</a></p>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -991,7 +1010,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                 </div>
                 {documents.addressProof && (
                   <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
-                    <p className="text-sm font-medium text-green-600">{documents.addressProof.name}</p>
+                    <p className="text-sm font-medium text-green-600"><a href="#" onClick={() => handleViewDocument(documents.addressProof)}>{documents.addressProof.name}</a></p>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -1034,7 +1053,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                   <div className="mt-3 space-y-2">
                     {documents.additionalDocs.map((file, index) => (
                       <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded">
-                        <p className="text-sm font-medium text-green-600">{file.name}</p>
+                        <p className="text-sm font-medium text-green-600"><a href="#" onClick={() => handleViewDocument(file)}>{file.name}</a></p>
                         <Button
                           variant="ghost"
                           size="sm"
@@ -1384,6 +1403,36 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
               Close
             </Button>
           </div>
+
+
+        {/* Preview Docs */}
+        {docPreview.visible && (
+             <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                <div className="absolute inset-0 bg-black/60" onClick={() => setDocPreview({visible: false, url: "", isPdf: false})} />
+                <Card className="relative z-10 w-full max-w-5xl max-h-[85vh] overflow-y-auto p-6">
+                  <div className="flex items-center justify-between mb-6">
+                    <h3 className="text-xl font-semibold">Upload Documents</h3>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setDocPreview({visible: false, url: "", isPdf: false})}
+                    >
+                      <X className="w-5 h-5" />
+                    </Button>
+                  </div>
+                <div className="space-y-6">
+                    {
+                      docPreview.isPdf && (<PDFViewer src={docPreview.url}/>)
+                    }
+
+                    {
+                      !docPreview.isPdf && (<ImageComponent src={docPreview.url}/>)
+                    }
+                </div>
+                </Card>
+            </div>
+          )}
+
       </div>
   );
 }
