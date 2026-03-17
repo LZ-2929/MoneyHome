@@ -43,7 +43,12 @@ class CashCustomerResource extends JsonResource
             'location_id' => $this->location_id,
             'location' => new LocationOptionResource($this->whenLoaded('location')),
             'created_at' => $this->created_at,
-
+            'nricFront' => $this->nricFront,
+            'nricBack' => $this->nricBack,
+            'customerPhoto' => $this->customerPhoto,
+            'momDocument' => $this->momDocument,
+            'addressProof'=> $this->addressProof,
+            'additionalDocs' => CashCustomerAdditionalDocumentResource::collection($this->whenLoaded('additionalDocs')),
             'documents' => DocumentResource::collection($this->whenLoaded('documents')),
             'beneficiaries' => CashCustomerBeneficiaryResource::collection($this->whenLoaded('beneficiaries')),
         ];

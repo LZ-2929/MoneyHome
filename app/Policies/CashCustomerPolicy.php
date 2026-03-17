@@ -22,7 +22,6 @@ class CashCustomerPolicy
 
     public function update(User $user, CashCustomer $target)
     {
-        \Log::info($user->hasRole(['Superadmin', 'Admin']));
         return $user->hasRole(['Superadmin', 'Admin']);
     }
 

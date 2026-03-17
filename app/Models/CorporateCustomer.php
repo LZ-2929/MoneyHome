@@ -43,6 +43,14 @@ class CorporateCustomer extends Model
         'repFax',
         'repEmail',
         'location_id',
+        'acraCopyFile',
+        'companyMemorandumFile',
+        'licenseCopyFile',
+        'nricFront',
+        'nricBack',
+        'customerPhoto',
+        'momDocument',
+        'addressProof'
     ];
 
     protected $casts = [
@@ -67,5 +75,10 @@ class CorporateCustomer extends Model
     public function beneficiaries()
     {
         return $this->hasMany(CorporateCustomerBeneficiary::class, 'corporate_customer_id');
+    }
+
+    public function additionalDocs()
+    {
+        return $this->hasMany(CorporateCustomerAdditionalDocument::class, 'corporate_customer_id');
     }
 }

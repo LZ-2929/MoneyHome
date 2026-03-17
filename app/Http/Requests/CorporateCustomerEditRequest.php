@@ -77,6 +77,12 @@ class CorporateCustomerEditRequest extends FormRequest
             'acraCopyFile' => 'nullable|file|mimes:pdf,jpg,png|max:5120',
             'companyMemorandumFile' => 'nullable|file|mimes:pdf,jpg,png|max:5120',
             'licenseCopyFile' => 'nullable|file|mimes:pdf,jpg,png|max:5120',
+            'nricFront'       => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
+            'nricBack'        => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
+            'customerPhoto'   => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
+            'momDocument'     => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
+            'addressProof'    => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
+            'additionalDocs.*'=> 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
 
             'active' => 'boolean',
 

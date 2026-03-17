@@ -38,6 +38,7 @@ class CashCustomerCreateRequest extends FormRequest
             'unit' => 'nullable|string|max:50',
             'telephone_no' => 'required|string|max:50',
             'mobile_no' => 'nullable|string|max:50',
+            'country' => 'required',
 
             // ✅ Additional fields from CustomerDetailsView
             'MASType' => 'nullable|string|max:255',
@@ -66,6 +67,12 @@ class CashCustomerCreateRequest extends FormRequest
             'beneficiaries.*.sourceOfFund' => 'nullable|string|max:255',
             'beneficiaries.*.screeningType' => 'required|string|max:100',
 
+            'nricFront'       => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
+            'nricBack'        => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
+            'customerPhoto'   => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
+            'momDocument'     => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
+            'addressProof'    => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
+            'additionalDocs.*'=> 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
         ];
     }
 }
