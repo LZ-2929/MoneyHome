@@ -73,6 +73,25 @@ class CorporateCustomerEditRequest extends FormRequest
             'repFax' => 'nullable|string|max:50',
             'repEmail' => 'nullable|email|max:255',
 
+            // Company Contact
+            'contact_as_rep' => 'boolean',
+            'contactName' => 'nullable|string|max:255',
+            'contactIc' => 'nullable|string|max:255',
+            'contactNationality' => 'nullable|string|max:255',
+            'contactDob' => 'nullable|date',
+            'contactIdentifierType' => 'nullable|string|max:255',
+            'contactDoe' => 'nullable|date',
+            'contactPosition' => 'nullable|string|max:255',
+            'contactCountry' => 'nullable|string|max:255',
+            'contactAddress1' => 'nullable|string|max:255',
+            'contactAddress2' => 'nullable|string|max:255',
+            'contactPostalCode' => 'nullable|string|max:20',
+            'contactUnitNo' => 'nullable|string|max:50',
+            'contactNotApplicable' => 'boolean',
+            'contactPhoneNumber' => 'nullable|string|max:50',
+            'contactFax' => 'nullable|string|max:50',
+            'contactEmail' => 'nullable|email|max:255',
+
             // File uploads
             'acraCopyFile' => 'nullable|file|mimes:pdf,jpg,png|max:5120',
             'companyMemorandumFile' => 'nullable|file|mimes:pdf,jpg,png|max:5120',

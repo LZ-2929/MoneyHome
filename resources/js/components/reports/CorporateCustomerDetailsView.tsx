@@ -137,6 +137,26 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
     repPhoneNumber: customer.repPhoneNumber || '',
     repFax: customer.repFax || '',
     repEmail: customer.repEmail || '',
+
+    // Company Contact
+    contact_as_rep: customer.contact_as_rep || false,
+    contactName: customer.contactName || '',
+    contactIc: customer.contactIc || '',
+    contactNationality: customer.contactNationality || '',
+    contactDob: customer.contactDob || '',
+    contactIdentifierType: customer.contactIdentifierType || '',
+    contactDoe: customer.contactDoe || '',
+    contactPosition: customer.contactPosition || '',
+    contactCountry: customer.contactCountry || '',
+    contactAddress1: customer.contactAddress1 || '',
+    contactAddress2: customer.contactAddress2 || '',
+    contactPostalCode: customer.contactPostalCode || '',
+    contactUnitNo: customer.contactUnitNo || '',
+    contactNotApplicable: customer.contactNotApplicable ?? false,
+    contactPhoneNumber: customer.contactPhoneNumber || '',
+    contactFax: customer.contactFax || '',
+    contactEmail: customer.contactEmail || '',
+
     active: customer.active ?? true,
   });
 
@@ -227,6 +247,14 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
     if (!(data.repPosition ?? "").trim()) errors.push("Representative Position is required");
     if (!(data.repPhoneNumber ?? "").trim()) errors.push("Representative Phone Number is required");
 
+
+    if(!data.contact_as_rep) {
+      if (!(data.contactNationality ?? "").trim()) errors.push("Company Contact Nationality is required");
+      if (!(data.contactCountry ?? "").trim()) errors.push("Company Contact Country is required");
+      if (!(data.contactPosition ?? "").trim()) errors.push("Company Contact Position is required");
+      if (!(data.contactPhoneNumber ?? "").trim()) errors.push("Company Contact Phone Number is required");      
+    }
+
     return errors;
   };
 
@@ -260,11 +288,17 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
       const payload = { ...formData, beneficiaries };
       const form = new FormData();
       Object.keys(payload).forEach(key => {
-        if(key == 'active' || key == 'agent' || key == 'bank' || key == 'notApplicableUnit' || key == 'repNotApplicable') {
+
+        if(key == 'active' || key == 'agent' || key == 'bank' || key == 'notApplicableUnit' || key == 'repNotApplicable' || key == 'contact_as_rep' || key == 'contactNotApplicable') {
           form.append(key, payload[key] ? 1 : 0);
+        }
+        else if (payload[key] == null) {
+
         }
         else 
           form.append(key, payload[key]);
+
+        console.log(key+":"+payload[key]);
       });
 
       // Append single files
@@ -1182,6 +1216,248 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
             </Card>
           </div>
         </div>
+
+        {/* Company Contact Section */}
+        <Card className="p-6 mb-6">
+          <h3 className="text-lg font-medium mb-6 border-b pb-3 ">Company Contact <div className="flex items-center space-x-2 pt-6">
+                <Checkbox
+                  id="contact_as_rep"
+                  checked={formData.contact_as_rep}
+                  onCheckedChange={(checked) => handleInputChange('contact_as_rep', checked)}
+                />
+                <Label htmlFor="contact_as_rep" className="cursor-pointer text-sm">
+                  Same as Company Representative 
+                </Label>
+              </div></h3>
+              {
+                !formData.contact_as_rep && (
+                  <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="contactName" className="text-sm">
+                  Contact Name <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="contactName"
+                  type="text"
+                  inputMode="text"
+                  value={formData.contactName}
+                  onChange={(e) => handleInputChange('contactName', e.target.value.toUpperCase())}
+                  className="mt-1.5 uppercase"
+                />
+              </div>
+              <div>
+                <Label htmlFor="contactIc" className="text-sm">
+                  NRIC/FIN/PASSPORT No. <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="contactIc"
+                  type="text"
+                  inputMode="numeric"
+                  value={formData.contactIc}
+                  onChange={(e) => handleInputChange('contactIc', e.target.value.toUpperCase())}
+                  className="mt-1.5 uppercase"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="contactNationality" className="text-sm">
+                  Nationality <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="contactNationality"
+                  type="text"
+                  inputMode="text"
+                  value={formData.contactNationality}
+                  onChange={(e) => handleInputChange('contactNationality', e.target.value.toUpperCase())}
+                  className="mt-1.5 uppercase"
+                />
+              </div>
+              <div>
+                <Label htmlFor="contactDob" className="text-sm">DOB</Label>
+                <Input
+                  id="contactDob"
+                  type="text"
+                  inputMode="numeric"
+                  value={formData.contactDob}
+                  onChange={(e) => handleInputChange('contactDob', e.target.value)}
+                  placeholder="dd-mm-yyyy"
+                  className="mt-1.5"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                    <Label htmlFor="contactIdentifierType" className="text-sm">
+                      Identifier Type <span className="text-red-500">*</span>
+                    </Label>
+                    <Select
+                      value={formData.contactIdentifierType}
+                      onValueChange={(value) => handleInputChange('contactIdentifierType', value)}
+                    >
+                      <SelectTrigger className="mt-1.5">
+                        <SelectValue placeholder="Select Identifier Type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="singaporean">SINGAPOREAN</SelectItem>
+                        <SelectItem value="permanentResidence">PREMANENT RESIDENCE</SelectItem>
+                        <SelectItem value="employmentPass">EMPOLYMENT PASS</SelectItem>
+                        <SelectItem value="sPass">S PASS</SelectItem>
+                        <SelectItem value="workPass">WORK PASS</SelectItem>
+                        <SelectItem value="passport">PASSPORT</SelectItem>
+                        <SelectItem value="drivingLicense">DRIVING LICENSE</SelectItem>
+                        <SelectItem value="malaysianIC">MALAYSIAN IC</SelectItem>
+                        <SelectItem value="others">OTHERS</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+              <div>
+                <Label htmlFor="contactDoe" className="text-sm">DOE</Label>
+                <Input
+                  id="contactDoe"
+                  type="text"
+                  inputMode="numeric"
+                  value={formData.contactDoe || ""}
+                  onChange={(e) => handleInputChange('contactDoe', e.target.value)}
+                  placeholder="dd-mm-yyyy"
+                  className="mt-1.5"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="contactPosition" className="text-sm">
+                  Position <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="contactPosition"
+                  type="text"
+                  inputMode="text"
+                  value={formData.contactPosition}
+                  onChange={(e) => handleInputChange('contactPosition', e.target.value.toUpperCase())}
+                  className="mt-1.5 uppercase"
+                />
+              </div>
+              <div>
+                <Label htmlFor="contactCountry" className="text-sm">Country <span className="text-red-500">*</span></Label>
+                <Input
+                  id="contactCountry"
+                  type="text"
+                  inputMode="text"
+                  value={formData.contactCountry}
+                  onChange={(e) => handleInputChange('contactCountry', e.target.value.toUpperCase())}
+                  className="mt-1.5 uppercase"
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="contactAddress1" className="text-sm">Address</Label>
+              <Input
+                id="contactAddress1"
+                type="text"
+                inputMode="text"
+                value={formData.contactAddress1}
+                onChange={(e) => handleInputChange('contactAddress1', e.target.value.toUpperCase())}
+                className="mt-1.5 uppercase"
+              />
+            </div>
+
+            <div>
+              <Input
+                type="text"
+                inputMode="text"
+                value={formData.contactAddress2}
+                onChange={(e) => handleInputChange('contactAddress2', e.target.value.toUpperCase())}
+                className="uppercase"
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-4 items-center">
+              <div className="col-span-1">
+                <Label htmlFor="contactPostalCode" className="text-sm">Postal Code</Label>
+                <Input
+                  id="contactPostalCode"
+                  type="text"
+                  inputMode="decimal"
+                  value={formData.contactPostalCode}
+                  onChange={(e) => handleInputChange('contactPostalCode', e.target.value)}
+                  className="mt-1.5"
+                />
+              </div>
+              <div className="col-span-1">
+                <Label htmlFor="contactUnitNo" className="text-sm">
+                  UnitNo
+                </Label>
+                <Input
+                  id="contactUnitNo"
+                  type="text"
+                  inputMode="numeric"
+                  value={formData.contactUnitNo}
+                  onChange={(e) => handleInputChange('contactUnitNo', e.target.value)}
+                  className="mt-1.5"
+                />
+              </div>
+              <div className="flex items-center space-x-2 pt-6">
+                <Checkbox
+                  id="contactNotApplicable"
+                  checked={formData.contactNotApplicable}
+                  onCheckedChange={(checked) => handleInputChange('contactNotApplicable', checked)}
+                />
+                <Label htmlFor="contactNotApplicable" className="cursor-pointer text-sm">
+                  Not Applicable
+                </Label>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="contactPhoneNumber" className="text-sm">
+                  Phone Number <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="contactPhoneNumber"
+                  type="text"
+                  inputMode="numeric"
+                  value={formData.contactPhoneNumber}
+                  onChange={(e) => handleInputChange('contactPhoneNumber', e.target.value)}
+                  className="mt-1.5"
+                />
+              </div>
+              <div>
+                <Label htmlFor="contactFax" className="text-sm">Fax</Label>
+                <Input
+                  id="contactFax"
+                  type="text"
+                  inputMode="numeric"
+                  value={formData.contactFax}
+                  onChange={(e) => handleInputChange('contactFax', e.target.value)}
+                  placeholder="ENTER FAX"
+                  className="mt-1.5"
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="contactEmail" className="text-sm">Email</Label>
+              <Input
+                id="contactEmail"
+                type="text"
+                inputMode="email"
+                value={formData.contactEmail}
+                onChange={(e) => handleInputChange('contactEmail', e.target.value.toUpperCase())}
+                placeholder="ENTER EMAIL"
+                className="mt-1.5 uppercase"
+              />
+            </div>
+          </div>
+                )
+              }
+        </Card>
 
         {/* Documents Upload */}
           <Card className="p-6">

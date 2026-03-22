@@ -116,6 +116,24 @@ export function CustomerList() {
     repFax: string;
     repEmail: string;
 
+    // Company Contact
+    contactName: string;
+    contactIc: string;
+    contactNationality: string;
+    contactDob: string;
+    contactIdentifierType: string;
+    contactDoe: string;
+    contactPosition: string;
+    contactCountry: string;
+    contactAddress1: string;
+    contactAddress2: string;
+    contactPostalCode: string;
+    contactUnitNo: string;
+    contactNotApplicable: boolean;
+    contactPhoneNumber: string;
+    contactFax: string;
+    contactEmail: string;
+
     // File uploads
     acraCopyFile: File | null;
     companyMemorandumFile: File | null;
@@ -204,6 +222,23 @@ export function CustomerList() {
     repPhoneNumber: '',
     repFax: '',
     repEmail: '',
+
+    contactName: '',
+    contactIc: '',
+    contactNationality: '',
+    contactDob: '',
+    contactIdentifierType: '',
+    contactDoe: '',
+    contactPosition: '',
+    contactCountry: '',
+    contactAddress1: '',
+    contactAddress2: '',
+    contactPostalCode: '',
+    contactUnitNo: '',
+    contactNotApplicable: false,
+    contactPhoneNumber: '',
+    contactFax: '',
+    contactEmail: '',
 
     acraCopyFile: null,
     companyMemorandumFile: null,
