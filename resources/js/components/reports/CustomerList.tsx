@@ -574,7 +574,7 @@ export function CustomerList() {
           onClick={() => {
             setPendingData(null);          // new customer
             setShowCustomerDialog(true);   // open dialog
-            setCustomerModalTab('cash');   // default tab is cash, user can switch
+            setCustomerModalTab(activeTab);   // default tab is cash, user can switch
             setEditState(false);             // form is in create mode
           }}
           className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white shadow-lg hover:shadow-xl transition-all duration-200"
