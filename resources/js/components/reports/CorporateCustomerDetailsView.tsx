@@ -858,6 +858,20 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                 </div>
 
                 <div>
+                  <Label className="text-sm">Status</Label>
+                    <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="active"
+                      checked={formData.active}
+                      onCheckedChange={(checked) => handleInputChange('active', checked)}
+                    />
+                    <Label htmlFor="active" className="cursor-pointer text-sm">
+                      {formData.active ? 'Active' : 'Inactive'}
+                    </Label>
+                  </div>
+                </div>
+
+                <div>
                   <Label htmlFor="remarks" className="text-sm">Remarks</Label>
                   <textarea
                     id="remarks"

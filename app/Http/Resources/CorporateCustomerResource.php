@@ -23,6 +23,7 @@ class CorporateCustomerResource extends JsonResource
             'bank' => $this->bank,
             'tradingType' => $this->tradingType,
             'masCustomerType' => $this->masCustomerType,
+            'active' => $this->active,
 
             // Company
             'name' => $this->name,

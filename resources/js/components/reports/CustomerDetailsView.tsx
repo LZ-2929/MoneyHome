@@ -558,6 +558,20 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                     className="mt-1.5"
                   />
                 </div>
+
+                <div>
+                  <Label className="text-sm">Status</Label>
+                    <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="active"
+                      checked={formData.active}
+                      onCheckedChange={(checked) => handleInputChange('active', checked)}
+                    />
+                    <Label htmlFor="active" className="cursor-pointer text-sm">
+                      {formData.active ? 'Active' : 'Inactive'}
+                    </Label>
+                  </div>
+                </div>
               </div>
             </Card>
 

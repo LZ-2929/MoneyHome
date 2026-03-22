@@ -66,7 +66,8 @@ class CorporateCustomer extends Model
         'nricBack',
         'customerPhoto',
         'momDocument',
-        'addressProof'
+        'addressProof',
+        'active'
     ];
 
     protected $casts = [

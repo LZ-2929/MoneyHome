@@ -35,7 +35,8 @@ class CashCustomer extends Model
         'nricBack',
         'customerPhoto',
         'momDocument',
-        'addressProof'
+        'addressProof',
+        'active'
     ];
 
 
