@@ -124,6 +124,19 @@ class CorporateCustomerController extends Controller
             $data['repDoe'] = null;
         }
 
+        if (!empty($data['contactDob'])) {
+            $data['contactDob'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['contactDob'])->format('Y-m-d');
+        
+        } else {
+            $data['contactDob'] = null;
+        }
+
+        if (!empty($data['contactDoe'])) {
+            $data['contactDoe'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['contactDoe'])->format('Y-m-d');
+        } else {
+            $data['contactDoe'] = null;
+        }
+
         if (!empty($data['incorporateDate'])) {
             $data['incorporateDate'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['incorporateDate'])->format('Y-m-d');
         } else {

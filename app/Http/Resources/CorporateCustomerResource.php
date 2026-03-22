@@ -64,6 +64,26 @@ class CorporateCustomerResource extends JsonResource
             'repFax' => $this->repFax,
             'repEmail' => $this->repEmail,
 
+
+            // Company Contact
+            'contact_as_rep' => $this->contact_as_rep,
+            'contactName' => $this->contactName,
+            'contactIc' => $this->contactIc,
+            'contactNationality' => $this->contactNationality,
+            'contactDob' => $this->contactDob ? $this->contactDob->format('d-m-Y') : null,
+            'contactIdentifierType' => $this->contactIdentifierType,
+            'contactDoe' => $this->contactDoe ? $this->contactDoe->format('d-m-Y') : null,
+            'contactPosition' => $this->contactPosition,
+            'contactCountry' => $this->contactCountry,
+            'contactAddress1' => $this->contactAddress1,
+            'contactAddress2' => $this->contactAddress2,
+            'contactPostalCode' => $this->contactPostalCode,
+            'contactUnitNo' => $this->contactUnitNo,
+            'contactNotApplicable' => $this->contactNotApplicable,
+            'contactPhoneNumber' => $this->contactPhoneNumber,
+            'contactFax' => $this->contactFax,
+            'contactEmail' => $this->contactEmail,
+
             // File uploads
             
             'acraCopyFile' => $this->acraCopyFile,
