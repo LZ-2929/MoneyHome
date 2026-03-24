@@ -40,6 +40,8 @@ class DatabaseSeeder extends Seeder
             PurposeListingSeeder::class,
             BankListingSeeder::class,
             SWIFTListingSeeder::class,
+            IdentifierListingSeeder::class,
+            EmploymentClassListingSeeder::class,
         ]);
     }
 }
