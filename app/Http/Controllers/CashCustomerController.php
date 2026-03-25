@@ -14,6 +14,7 @@ use App\Models\CashCustomer;
 use App\Models\CashCustomerAdditionalDocument;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\Request;
 
 class CashCustomerController extends Controller
 {

@@ -218,8 +218,16 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
         if(key == 'active') {
           form.append(key, payload[key] ? 1 : 0);
         }
-        else 
+        else if (key == 'beneficiaries') {
+          payload[key].forEach((item, index) => {
+              Object.keys(item).forEach(key => {
+                  form.append(`beneficiaries[${index}][${key}]`, item[key]);
+              });
+          });
+        }
+        else {
           form.append(key, payload[key]);
+        }
       });
 
       // Append single files

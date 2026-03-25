@@ -292,6 +292,13 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
         if(key == 'active' || key == 'agent' || key == 'bank' || key == 'notApplicableUnit' || key == 'repNotApplicable' || key == 'contact_as_rep' || key == 'contactNotApplicable') {
           form.append(key, payload[key] ? 1 : 0);
         }
+        else if (key == 'beneficiaries') {
+          payload[key].forEach((item, index) => {
+              Object.keys(item).forEach(key => {
+                  form.append(`beneficiaries[${index}][${key}]`, item[key]);
+              });
+          });
+        }
         else if (payload[key] == null) {
 
         }
