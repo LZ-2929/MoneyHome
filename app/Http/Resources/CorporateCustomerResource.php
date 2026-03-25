@@ -103,6 +103,11 @@ class CorporateCustomerResource extends JsonResource
             // Include documents if loaded
             'documents' => DocumentResource::collection($this->whenLoaded('documents')),
             'beneficiaries' => CorporateCustomerBeneficiaryResource::collection($this->whenLoaded('beneficiaries')),
+
+            'refType' => $this->refType,
+            'refPoint' => $this->refPoint,
+            'refMargin' => $this->refMargin,
+            'refPerTransaction' => $this->refPerTransaction
         ];
     }
 }

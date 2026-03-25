@@ -67,7 +67,11 @@ class CorporateCustomer extends Model
         'customerPhoto',
         'momDocument',
         'addressProof',
-        'active'
+        'active',
+        'refType',
+        'refPoint',
+        'refMargin',
+        'refPerTransaction'
     ];
 
     protected $casts = [

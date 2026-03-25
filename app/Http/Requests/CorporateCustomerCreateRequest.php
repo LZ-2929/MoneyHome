@@ -117,6 +117,11 @@ class CorporateCustomerCreateRequest extends FormRequest
             'beneficiaries.*.relationship' => 'nullable|string|max:100',
             'beneficiaries.*.sourceOfFund' => 'nullable|string|max:255',
             'beneficiaries.*.screeningType' => 'required|string|max:100',
+
+            'refType' => 'nullable|in:POINT_MARGIN,FIXED_AMOUNT',
+            'refMargin' => 'nullable|numeric|min:0',
+            'refPoint' => 'nullable|numeric|min:0',
+            'refPerTransaction' => 'nullable|numeric|min:0',
         ];
     }
 }

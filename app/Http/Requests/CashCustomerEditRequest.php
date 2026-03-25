@@ -73,6 +73,11 @@ class CashCustomerEditRequest extends FormRequest
             'momDocument'     => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
             'addressProof'    => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
             'additionalDocs.*'=> 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
+
+            'refType' => 'nullable|in:POINT_MARGIN,FIXED_AMOUNT',
+            'refMargin' => 'nullable|numeric|min:0',
+            'refPoint' => 'nullable|numeric|min:0',
+            'refPerTransaction' => 'nullable|numeric|min:0',
         ];
     }
 }

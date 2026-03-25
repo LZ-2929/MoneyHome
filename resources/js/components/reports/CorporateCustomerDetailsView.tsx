@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X, Upload, Plus, Edit2, Trash2, Save, ScanLine, FileDown, House, FileUp, Camera, FileText } from 'lucide-react';
+import { X, Upload, Plus, Edit2, Trash2, Save, ScanLine, FileDown, House, FileUp, Camera, FileText, User2 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
@@ -158,6 +158,11 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
     contactEmail: customer.contactEmail || '',
 
     active: customer.active ?? true,
+
+    refPoint: customer.refPoint || '0.00',
+    refMargin: customer.refMargin || '0.00',
+    refPerTransaction: customer.refPerTransaction || '0.00',
+    refType: customer.refType || '',
   });
 
   const [beneFormData, setBeneFormData] = useState<Beneficiary>({
@@ -182,8 +187,8 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
   useEffect(() => {
     if (customer?.id) {
       corporateCustomerService.getById(customer.id).then((customerData) => {
-        const { nricFront, nricBack, customerPhoto, momDocument, addressProof, additionalDocs, acraCopyFile, companyMemorandumFile, licenseCopyFile, ...payload } = customerData;
-        setFormData(payload);
+        const { nricFront, nricBack, customerPhoto, momDocument, addressProof, additionalDocs, acraCopyFile, companyMemorandumFile, licenseCopyFile, refType, ...payload } = customerData;
+        setFormData({refType: refType ?? '', ...payload});
         setBeneficiaries(customerData.beneficiaries || []);
         setDocuments((prev) => ({
           ...prev,
@@ -1479,6 +1484,81 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                 )
               }
         </Card>
+
+        {/* Referral Section */}
+          <Card className="p-6">
+            <h3 className="text-lg font-medium mb-6 pb-3 border-b flex items-center gap-2">
+              <User2 className="w-5 h-5 text-blue-600" />
+              Referral
+            </h3>
+            <div>
+                <div>
+                  <Label htmlFor="refType" className="text-sm">Refferal Type</Label>
+                  <Select
+                    value={formData.refType}
+                    onValueChange={(value) => { value == "''" ? handleInputChange('refType', '')  : handleInputChange('refType', value)}}
+                  >
+                    <SelectTrigger className="mt-1.5 uppercase">
+                      <SelectValue placeholder="SELECT REFERRAL TYPE" />
+                    </SelectTrigger>
+                    <SelectContent className="uppercase">
+                      <SelectItem value="''">SELECT REFERRAL TYPE</SelectItem>
+                      <SelectItem value="POINT_MARGIN">Point/Margin (%)</SelectItem>
+                      <SelectItem value="FIXED_AMOUNT">Fixed Amount Per Transaction</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+            </div>
+
+
+            {
+              formData.refType == 'POINT_MARGIN'  ? (
+                <div className="grid grid-cols-2 gap-6">
+                  <div>
+                      <Label htmlFor="refMargin" className="text-sm">Referral Margin</Label>
+                      <Input
+                        id="refMargin"
+                        type="text"
+                        inputMode="decimal"
+                        value={formData.refMargin}
+                        onChange={(e) => handleInputChange('refMargin', e.target.value.toUpperCase())}
+                        placeholder="ENTER MARGIN"
+                        className="mt-1.5 uppercase"
+                        disabled={formData.refType == ''}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="refPoint" className="text-sm">Referral Point</Label>
+                      <Input
+                        id="refPoint"
+                        type="text"
+                        inputMode="decimal"
+                        onChange={(e) => handleInputChange('refPoint', e.target.value.toUpperCase())}
+                        value={formData.refPoint}
+                        placeholder="ENTER POINT"
+                        className="mt-1.5 uppercase"
+                        disabled={formData.refType == ''}
+                      />
+                    </div>
+                </div>
+              ) : (
+                    <div>
+                      <Label htmlFor="refPerTransaction" className="text-sm">Referral Value</Label>
+                      <Input
+                        id="refPerTransaction"
+                        type="text"
+                        inputMode="decimal"
+                        onChange={(e) => handleInputChange('refPerTransaction', e.target.value.toUpperCase())}
+                        value={formData.refPerTransaction}
+                        placeholder="ENTER VALUE"
+                        className="mt-1.5 uppercase"
+                        disabled={formData.refType == ''}
+                      />
+                    </div>
+              )
+            }
+
+          </Card>
 
         {/* Documents Upload */}
           <Card className="p-6">

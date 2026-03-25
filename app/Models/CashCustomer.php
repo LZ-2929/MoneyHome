@@ -36,7 +36,11 @@ class CashCustomer extends Model
         'customerPhoto',
         'momDocument',
         'addressProof',
-        'active'
+        'active',
+        'refType',
+        'refPoint',
+        'refMargin',
+        'refPerTransaction'
     ];
 
 

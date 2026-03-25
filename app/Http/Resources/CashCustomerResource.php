@@ -51,6 +51,10 @@ class CashCustomerResource extends JsonResource
             'additionalDocs' => CashCustomerAdditionalDocumentResource::collection($this->whenLoaded('additionalDocs')),
             'documents' => DocumentResource::collection($this->whenLoaded('documents')),
             'beneficiaries' => CashCustomerBeneficiaryResource::collection($this->whenLoaded('beneficiaries')),
+            'refType' => $this->refType,
+            'refPoint' => $this->refPoint,
+            'refMargin' => $this->refMargin,
+            'refPerTransaction' => $this->refPerTransaction
         ];
     }
 }
