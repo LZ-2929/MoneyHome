@@ -29,7 +29,11 @@ class CorporateCustomerController extends Controller
             });
         }
         $r->orderBy('id', 'desc');
-        return CorporateCustomerResource::collection($r->paginate($request->pageSize));
+        return CorporateCustomerResource::collection($r->paginate($request->pageSize))->additional([
+                    'meta' => [
+                        'db_total' => CorporateCustomer::count(),
+                    ]
+                ]);
     }
 
     public function store(CorporateCustomerCreateRequest $request)

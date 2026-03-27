@@ -1194,6 +1194,7 @@ export function CustomerList() {
                       onKYCForm={() => {}}
                       onSaveBeneficiary={() => {}}
                       onDeleteBeneficiary={() => {}}
+                      lastId={corporateCustomerMeta?.db_total + 1}
                     />
                   </TabsContent>
                 </Tabs>

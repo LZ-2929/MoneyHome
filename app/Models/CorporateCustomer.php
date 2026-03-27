@@ -71,7 +71,11 @@ class CorporateCustomer extends Model
         'refType',
         'refPoint',
         'refMargin',
-        'refPerTransaction'
+        'refPerTransaction',
+        'agent',
+        'bank',
+        'tradingType', 
+        'masCustomerType'
     ];
 
     protected $casts = [

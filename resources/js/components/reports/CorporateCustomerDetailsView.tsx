@@ -49,11 +49,12 @@ interface CorporateCustomerDetailsViewProps {
   onDelete: (id: string) => void;
   onSaveBeneficiary: (bene: Beneficiary) => void;
   onDeleteBeneficiary: (id: number) => void;
+  lastId: number
 
 }
 
 
-export function CorporateCustomerDetailsView({ customer, editState, onClose, onUpload, onKYCForm, uploadedFiles, onUploadDialog, onSave, onDelete }: CorporateCustomerDetailsViewProps) {
+export function CorporateCustomerDetailsView({ customer, editState, onClose, onUpload, onKYCForm, uploadedFiles, onUploadDialog, onSave, onDelete, lastId }: CorporateCustomerDetailsViewProps) {
 
   const [activeTab, setActiveTab] = useState('information');
   const [isAddingBene, setIsAddingBene] = useState(false);
@@ -88,12 +89,18 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
     }
   }
   
+  const runningNumber = (num: string|number)  => {
+    if(num != undefined)
+      return String(num).padStart(5, '0');
+    else
+      return "00001";
+  }
 
   const [formData, setFormData] = useState({
     id: customer.id || '',
 
     // General
-    customer_code: customer.customer_code || 'CORP',
+    customer_code: `CORP${runningNumber(lastId)}`,
     agent: customer.agent ?? false,
     bank: customer.bank ?? false,
     tradingType: customer.tradingType || '',
@@ -309,8 +316,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
         }
         else 
           form.append(key, payload[key]);
-
-        console.log(key+":"+payload[key]);
       });
 
       // Append single files
