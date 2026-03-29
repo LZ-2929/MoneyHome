@@ -445,7 +445,7 @@ export function CustomerList() {
     }
     catch(e) {
         const message = e?.response?.data?.message || e?.message || 'Failed to create cash user';
-        toast.error(message);
+        toast.error(message, {position: "top-center"});
     }
     finally {
       const params = { pageSize: cashEntriesPerPage, page: cashCurrentPage }
@@ -470,7 +470,7 @@ export function CustomerList() {
     }
     catch(e) {
         const message = e?.response?.data?.message || e?.message || 'Failed to create corporate user';
-        toast.error(message);
+        toast.error(message, {position: "top-center"});
     }
     finally {
       const params = { pageSize: corpEntriesPerPage, page: corpCurrentPage }

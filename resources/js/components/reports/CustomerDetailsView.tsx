@@ -205,13 +205,13 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
   const handleSavePersonalDetails = async () => {
     const customerErrors = validateCustomer(formData);
     if (customerErrors.length > 0) {
-      customerErrors.forEach(err => toast.error(err));
+      customerErrors.forEach(err => toast.error(err, {position: "top-center"}));
       return;
     }
 
     const beneErrors = beneficiaries.flatMap(validateBeneficiary);
     if (beneErrors.length > 0) {
-      beneErrors.forEach(err => toast.error(err));
+      beneErrors.forEach(err => toast.error(err, {position: "top-center"}));
       return;
     }
 
@@ -268,8 +268,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
       onSave(payload);
       onClose();
     } catch (e) {
-      console.log(e.message);
-      toast.error("Failed to save cash customer");
+      toast.error("Failed to save cash customer", {position: "top-center"})
     }
   };
 
@@ -331,7 +330,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
   const handleSaveBene = async () => {
     const beneErrors = validateBeneficiary(beneFormData);
     if (beneErrors.length > 0) {
-      beneErrors.forEach(err => toast.error(err));
+      beneErrors.forEach(err => toast.error(err, {position: "top-center"}));
       return; // stop save if invalid
     }
 
@@ -342,7 +341,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
       setBeneficiaries(customerData.beneficiaries || []);
       toast.success(editingBeneId ? "Beneficiary updated successfully" : "Beneficiary added successfully");
     } catch (e) {
-      toast.error("Failed to save beneficiary");
+      toast.error("Failed to save beneficiary", {position: "top-center"})
     }
     setIsAddingBene(false);
     setEditingBeneId(null);
@@ -359,7 +358,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
 
         toast.success("Beneficiary deleted successfully");
       } catch (e) {
-        toast.error("Failed to delete beneficiary");
+        toast.error("Failed to delete beneficiary", {position: "top-center"})
       }
     }
   };
@@ -419,7 +418,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
     const file = event.target.files?.[0];
     if (file) {
       if (file.size > 2 * 1024 * 1024) {
-        toast.error('File size must be less than 2MB');
+        toast.error("File size must be less than 2MB", {position: "top-center"})
         return;
       }
       toast.success(`File "${file.name}" uploaded`);

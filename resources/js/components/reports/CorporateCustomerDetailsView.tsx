@@ -224,7 +224,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
     const file = event.target.files?.[0];
     if (file) {
       if (file.size > 2 * 1024 * 1024) {
-        toast.error('File size must be less than 2MB');
+        toast.error('File size must be less than 2MB', {position: 'top-center'});
         return;
       }
       handleInputChange(field, file);
@@ -286,13 +286,13 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
   const handleSave = async () => {
   const customerErrors = validateCorporateCustomer(formData);
   if (customerErrors.length > 0) {
-    customerErrors.forEach(err => toast.error(err));
+    customerErrors.forEach(err => toast.error(err, {position: 'top-center'}));
     return;
   }
 
   const beneErrors = beneficiaries.flatMap(validateBeneficiary);
     if (beneErrors.length > 0) {
-      beneErrors.forEach(err => toast.error(err));
+      beneErrors.forEach(err => toast.error(err, {position: 'top-center'}));
       return;
     }
 
@@ -355,7 +355,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
       onSave(form);
       onClose();
     } catch (e) {
-      toast.error("Failed to save corporate customer");
+      toast.error("Failed to save corporate customer", {position: 'top-center'});
     }
   };
 
@@ -417,7 +417,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
   const handleSaveBene = async () => {
     const beneErrors = validateBeneficiary(beneFormData);
     if (beneErrors.length > 0) {
-      beneErrors.forEach(err => toast.error(err));
+      beneErrors.forEach(err => toast.error(err, {position: 'top-center'}));
       return; // stop save if invalid
     }
 
@@ -433,7 +433,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
       setIsAddingBene(false);
       setEditingBeneId(null);
     } catch (e) {
-      toast.error("Failed to save beneficiary");
+      toast.error("Failed to save beneficiary", {position: 'top-center'});
     }
   };
 
@@ -447,7 +447,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
 
         toast.success("Beneficiary deleted successfully");
       } catch (e) {
-        toast.error("Failed to delete beneficiary");
+        toast.error("Failed to delete beneficiary", {position: 'top-center'});
       }
     }
   };
