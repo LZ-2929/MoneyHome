@@ -158,6 +158,8 @@ class CurrencyRatesController extends Controller
             'currencies.*.rate_xe' => 'required|numeric',
             'currencies.*.rate_calc' => 'required|numeric',
             'currencies.*.rate' => 'required|numeric',
+            'currencies.*.rate_exchange' => 'nullable|numeric',
+            'currencies.*.rate_conversion' => 'nullable|numeric',            
         ]);
 
         DB::beginTransaction();
@@ -178,6 +180,8 @@ class CurrencyRatesController extends Controller
                     $currency->markup_value = $currencyData['markup_value'];
                     $currency->markup_type = $currencyData['markup_type'];
                     $currency->rate = $currencyData['rate'];
+                    $currency->rate_exchange = $currencyData['rate_exchange'] ?? null;
+                    $currency->rate_conversion = $currencyData['rate_conversion'] ?? null;                    
                     $currency->save(); // Save the updated currency record
                 }else{
                     return response()->json([

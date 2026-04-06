@@ -78,6 +78,8 @@ interface CurrencyRate {
   rate_xe: number;
   rate_calc: number;
   rate: number;
+  rate_exchange: number;
+  rate_conversion: number;  
   active: boolean;
   trend: number,
   markup_type : boolean,
@@ -191,30 +193,33 @@ export function DailyCurrencyRate() {
   };
 
 
-  useEffect(() => {
-    // On first load, recalc rate
-    const updatedCurrencyData = currencyData.map((currency: any) => {
-      let calc_rate = calculateRate(
-        Number(currency.rate_xe),
-        Number(currency.markup_value),
-        currency.markup_type,
-        false // For Calculated Rate
-      );
+  // useEffect(() => {
+  //   const updatedCurrencyData = currencyData.map((currency: any) => {
+  //     const baseRate = calculateBaseRate(
+  //       Number(currency.rate_xe),
+  //       Number(currency.markup_value),
+  //       Boolean(currency.markup_type)
+  //     );
 
-      if (calc_rate < 1) {
-        calc_rate = 1 / calc_rate; // Reverse when below 1
-      }
+  //     const displayRate = calculateDisplayRate(baseRate);
+  //     const derivedRates = calculateExchangeAndConversionFromDisplayRate(
+  //       Number(currency.rate_xe),
+  //       Number(displayRate)
+  //     );
 
-      return {
-        ...currency,
-        rate_calc: calc_rate.toFixed(8),
-      };
-    });
+  //     return {
+  //       ...currency,
+  //       rate_calc: baseRate,
+  //       rate: displayRate,
+  //       rate_exchange: derivedRates.rate_exchange,
+  //       rate_conversion: derivedRates.rate_conversion,
+  //     };
+  //   });
 
-    if (JSON.stringify(currencyData) !== JSON.stringify(updatedCurrencyData)) {
-      setCurrencyData(updatedCurrencyData);
-    }
-  }, [currencyData]); // Avoid re-running if currencyData is the same
+  //   if (JSON.stringify(currencyData) !== JSON.stringify(updatedCurrencyData)) {
+  //     setCurrencyData(updatedCurrencyData);
+  //   }
+  // }, [currencyData]);
 
 
   const calculateTrend = (currentRate: number, previousRate: number): number => {
@@ -334,28 +339,32 @@ export function DailyCurrencyRate() {
       let exceededCurrenciesMessage = `Our margin threshold should be +/- ${rateMargin}%. These currencies exceeded:\n`; 
 
       const updatedCurrencies = currencyData.map(currency => {
-        // Reverse XE rate if it's below 1
-        let calcRate = parseFloat(currency.rate_xe);
-        if (calcRate < 1) {
-          calcRate = 1 / calcRate;  // Reverse the rate if less than 1
-        }
+        const calcRate = calculateRate(
+          Number(currency.rate_xe),
+          Number(currency.markup_value),
+          Boolean(currency.markup_type),
+          false
+        );
 
-        // Calculate the margin between display rate and calculated rate
-        const margin = calculateMargin(parseFloat(currency.rate), calcRate);
+        const derivedRates = calculateExchangeAndConversionFromDisplayRate(
+          Number(currency.rate_xe),
+          Number(currency.rate)
+        );
 
-        // Calculate the margin percentage
-        const marginPercent = (Math.abs(margin) / calcRate) * 100;
+        const displayCalcRate = getDisplayOrientedCalculatedRate(Number(calcRate));
+        const margin = calculateMargin(Number(currency.rate), displayCalcRate);
+        const marginPercent = displayCalcRate > 0 ? (Math.abs(margin) / displayCalcRate) * 100 : 0;
 
-        // If margin percentage exceeds the rateMargin threshold, flag it and append message
         if (marginPercent > rateMargin) {
-          isMarginExceeded = true;  // Set flag to true if margin exceeded
+          isMarginExceeded = true;
           exceededCurrenciesMessage += `${currency.code} margin is ${marginPercent.toFixed(2)}%\n`;
         }
 
-        // Return updated currency object with calculated rate
         return {
           ...currency,
-          rate_calc: calcRate.toFixed(8), // Update the calculated rate
+          rate_calc: parseFloat(Number(calcRate).toFixed(10)),
+          rate_exchange: derivedRates.rate_exchange,
+          rate_conversion: derivedRates.rate_conversion,
         };
       });
      
@@ -374,6 +383,8 @@ export function DailyCurrencyRate() {
         rate_xe: currency.rate_xe,
         rate_calc: currency.rate_calc,
         rate: currency.rate,
+        rate_exchange: currency.rate_exchange,
+        rate_conversion: currency.rate_conversion,        
       }));
 
       const payload = {
@@ -418,7 +429,7 @@ export function DailyCurrencyRate() {
 
   const handleRateChange = (
     id: number,
-    field: 'rate_xe' | 'rate_calc' | 'markup_value' | 'markup_type',
+    field: 'rate_xe' | 'rate_calc' | 'rate' | 'markup_value' | 'markup_type',
     value: number | boolean
   ) => {
     setCurrencyData(prev =>
@@ -434,12 +445,31 @@ export function DailyCurrencyRate() {
             Boolean(updatedItem.markup_type),
             false
           );
+
           updatedItem.rate = calculateRate(
             Number(updatedItem.rate_xe),
             Number(updatedItem.markup_value),
             Boolean(updatedItem.markup_type),
             true
           );
+
+          const derivedRates = calculateExchangeAndConversionFromDisplayRate(
+            Number(updatedItem.rate_xe),
+            Number(updatedItem.rate)
+          );
+
+          updatedItem.rate_exchange = derivedRates.rate_exchange;
+          updatedItem.rate_conversion = derivedRates.rate_conversion;
+        }
+
+        if (field === 'rate') {
+          const derivedRates = calculateExchangeAndConversionFromDisplayRate(
+            Number(updatedItem.rate_xe),
+            Number(updatedItem.rate)
+          );
+
+          updatedItem.rate_exchange = derivedRates.rate_exchange;
+          updatedItem.rate_conversion = derivedRates.rate_conversion;
         }
 
         return updatedItem;
@@ -453,9 +483,9 @@ export function DailyCurrencyRate() {
     
     // Calculate rate_calc based on markup_type
     if (markupType) {
-      calc_rate = xeRate + (xeRate * markupValue / 100); // Percentage markup
+      calc_rate = xeRate - (xeRate * markupValue / 100); // Percentage markup
     } else {
-      calc_rate = xeRate + markupValue; // Flat value markup
+      calc_rate = xeRate - markupValue; // Flat value markup
     }
 
     // If it's for Display Rate, convert if below 1
@@ -464,9 +494,15 @@ export function DailyCurrencyRate() {
     }
 
     //return calc_rate;
-    return parseFloat(calc_rate.toFixed(8));
+    return parseFloat(calc_rate.toFixed(10));
   };
 
+
+
+  const getDisplayOrientedCalculatedRate = (rateCalc: number) => {
+    if (!rateCalc || isNaN(rateCalc) || rateCalc <= 0) return 0;
+    return rateCalc < 1 ? parseFloat((1 / rateCalc).toFixed(10)) : rateCalc;
+  };
 
   const calculateMargin = (display: number, calculated: number) => {
     if (isNaN(display) || isNaN(calculated)) return 0;
@@ -514,6 +550,36 @@ export function DailyCurrencyRate() {
       setDialogSyncRateStatus(false);
     }
   }  
+
+  const calculateExchangeAndConversionFromDisplayRate = (
+    xeRate: number,
+    displayRate: number
+  ) => {
+    const safeXeRate = Number(xeRate);
+    const safeDisplayRate = Number(displayRate);
+
+    if (!safeDisplayRate || isNaN(safeDisplayRate) || safeDisplayRate <= 0) {
+      return {
+        rate_exchange: 0,
+        rate_conversion: 0,
+      };
+    }
+
+    // USD-style / reversed display currencies
+    if (safeXeRate < 1) {
+      return {
+        rate_exchange: parseFloat(safeDisplayRate.toFixed(10)),
+        rate_conversion: parseFloat((1 / safeDisplayRate).toFixed(10)),
+      };
+    }
+
+    // Normal currencies
+    return {
+      rate_exchange: parseFloat((1 / safeDisplayRate).toFixed(10)),
+      rate_conversion: parseFloat(safeDisplayRate.toFixed(10)),
+    };
+  };
+
 
   return (
     <div className="min-h-screen bg-background p-8">
@@ -761,6 +827,37 @@ export function DailyCurrencyRate() {
                       </div>
                     </th>
 
+                    <th className="px-6 py-4 text-left text-sm">
+                      <div className="flex items-center gap-2">
+                        Exchange Rate
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger>
+                              <Info className="w-4 h-4" />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Inverse Rate</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </div>
+                    </th>
+
+                    <th className="px-6 py-4 text-left text-sm">
+                      <div className="flex items-center gap-2">
+                        Conversion Rate
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger>
+                              <Info className="w-4 h-4" />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Normal calculation rate</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </div>
+                    </th>
 
                     <th className="px-6 py-4 text-left text-sm">
                       Trend
@@ -838,7 +935,7 @@ export function DailyCurrencyRate() {
                         {(() => {
                           const margin = calculateMargin(
                             Number(currency.rate),
-                            Number(currency.rate_calc)
+                            getDisplayOrientedCalculatedRate(Number(currency.rate_calc))
                           );
 
                         const color =
@@ -871,6 +968,28 @@ export function DailyCurrencyRate() {
                               stripMoneyFormat(e.target.value)
                             );
                           }}
+                        />
+                      </td>
+
+                      {/* Exchange Rate */}
+                      <td className="px-6 py-4">
+                        <Input
+                          type="text"
+                          inputMode="decimal"
+                          value={formatMoney(currency.rate_exchange)}
+                          readOnly
+                          className="max-w-[150px] h-9 border-gray-300 bg-gray-50 text-right"
+                        />
+                      </td>
+
+                      {/* Conversion Rate */}
+                      <td className="px-6 py-4">
+                        <Input
+                          type="text"
+                          inputMode="decimal"
+                          value={formatMoney(currency.rate_conversion)}
+                          readOnly
+                          className="max-w-[150px] h-9 border-gray-300 bg-gray-50 text-right"
                         />
                       </td>
 

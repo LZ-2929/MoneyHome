@@ -14,8 +14,9 @@ class SettlementModeListingSeeder extends Seeder
     public function run(): void
     {
         $settlements = [
-            ['category'=>'SETTLEMENT','code'=>'BANK TRANSFER/PAYNOW','name'=>'BANK TRANSFER/PAYNOW','description'=>'Bank Transfer (include FAST and PayNow)','active'=>1,'country_id'=>null,'is_true'=>0],
+            ['category'=>'SETTLEMENT','code'=>'PAYNOW','name'=>'PAYNOW','description'=>'PAYNOW','active'=>1,'country_id'=>null,'is_true'=>0],
             ['category'=>'SETTLEMENT','code'=>'CASH','name'=>'CASH','description'=>'CASH','active'=>1,'country_id'=>null,'is_true'=>0],
+            ['category'=>'SETTLEMENT','code'=>'BANK TRANSFER','name'=>'BANK TRANSFER','description'=>'Bank Transfer (includes FAST)','active'=>1,'country_id'=>null,'is_true'=>0],
             ['category'=>'SETTLEMENT','code'=>'NETS','name'=>'NETS','description'=>'NETS','active'=>1,'country_id'=>null,'is_true'=>0],
         ];
 

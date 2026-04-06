@@ -18,6 +18,8 @@ class CurrencyRates extends Model
         'rate_xe',
         'rate_calc',
         'rate',
+        'rate_exchange',
+        'rate_conversion',        
         'use_xe',
         'active'       
     ];    
