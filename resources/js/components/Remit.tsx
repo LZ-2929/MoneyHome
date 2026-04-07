@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { CreditCard, Fingerprint, FileText, List, Plus, Users, IdCard, Search, Upload, ScanLine, Download, Camera, FileUp, Check, X, FileSpreadsheet, ArrowRight, ChevronsUpDown, FileImage, UserCircle2 } from 'lucide-react';
+import { CreditCard, Fingerprint, FileText, List, Plus, Users, IdCard, Search, Upload, ScanLine, Download, Camera, FileUp, Check, X, FileSpreadsheet, ArrowRight, ChevronsUpDown, FileImage, UserCircle2, PersonStanding, User, Building2 } from 'lucide-react';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -16,7 +16,32 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { countriesData } from './master/CountryMaster';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
+import Select2, { SingleValue } from 'react-select';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 import { TransactionListing } from './TransactionListing';
+import { getPermissionByModule } from '@/lib/utils'
+import { PermissionView } from '@/components/PermissionView'
+import { apiService } from '@/services/api';
+import { CorporateCustomerDetailsView } from './reports/CorporateCustomerDetailsView';
+import { CustomerDetailsView } from './reports/CustomerDetailsView';
+import { PaymentDetailsModal } from './PaymentDetailsView';
+
+interface Beneficiary {
+  id: number|null; // optional until saved
+  cash_customer_id: string; // link to parent customer
+  name: string;
+  mobile_no: string;
+  country: string;
+  address: string;
+  postalCode: string;
+  bankName: string;
+  swiftCode: string;
+  bankBranch: string;
+  bankAccountNumber: string;
+  relationship: string;
+  sourceOfFund: string;
+  screeningType: string;
+}
 
 interface Transaction {
   id: string;
@@ -29,7 +54,7 @@ interface Transaction {
   localAmount: number;
   foreignAmount: number;
   rate: string;
-  comm: number;
+  serviceFee: number;
   totalAmount: number;
   paidStatus: string;
 }
@@ -54,10 +79,12 @@ export function Remit({ initialView = null }: RemitProps) {
   const [selectedUnpostTransactions, setSelectedUnpostTransactions] = useState<string[]>([]);
   const [showAssignAgentDialog, setShowAssignAgentDialog] = useState(false);
   const [assignAgentData, setAssignAgentData] = useState({
+    assignType: '', 
     agentCode: '',
+    stock: '',
     currency: '',
     rates: '',
-    comm: ''
+    serviceFee: ''
   });
   const [uploadedDocuments, setUploadedDocuments] = useState<{
     nricFront: string | null;
@@ -132,7 +159,7 @@ export function Remit({ initialView = null }: RemitProps) {
   ]);
   
   // Mass Create states
-  const [receiverType, setReceiverType] = useState('individual');
+  const [senderType, setSenderType] = useState('individual');
   const [massCreateFile, setMassCreateFile] = useState<File | null>(null);
   
   const [transactionType, setTransactionType] = useState('outward');
@@ -140,8 +167,6 @@ export function Remit({ initialView = null }: RemitProps) {
   const [collectPayment, setCollectPayment] = useState('bank');
   const [beneficiaryScreening, setBeneficiaryScreening] = useState(false);
   const [beneficiaryType, setBeneficiaryType] = useState<'individual' | 'corporate'>('individual');
-  const [originatorScreening, setOriginatorScreening] = useState(false);
-  const [originatorSameAsCustomer, setOriginatorSameAsCustomer] = useState(false);
   const [provideIntermediateBank, setProvideIntermediateBank] = useState(false);
   const [sgdAmount, setSgdAmount] = useState(false);
   
@@ -154,7 +179,7 @@ export function Remit({ initialView = null }: RemitProps) {
     custCode: '',
     cashNricNo: '',
     user: '',
-    commissionMode: 'All',
+    ServiceFeeAmount: '0.00',
     amount: '',
     benName: '',
     beneBank: '',
@@ -175,9 +200,9 @@ export function Remit({ initialView = null }: RemitProps) {
       localAmount: 200.00,
       foreignAmount: 2560000.00,
       rate: 'IDR Ex.Rate :0.00007813 Conv.Rate:12,800.00',
-      comm: 10.00,
+      serviceFee: 10.00,
       totalAmount: 210.00,
-      paidStatus: 'Express'
+      paidStatus: 'Received'
     }
   ]);
   // Rebate state
@@ -262,12 +287,11 @@ export function Remit({ initialView = null }: RemitProps) {
     sourceOfFund: '',
     beneficiaryCountry: '',
     swiftCode: '',
-    bank: '',
-    branch: '',
-    accountNo: '',
-    ttClearingCode: '',
-    originator: '',
+    bankName: '',
+    bankBranch: '',
+    bankAccountNumber: '',
     beneficiaryRemarks: '',
+    screeningType: '',
     // Transaction Details
     purpose: '',
     purposeReason: '',
@@ -277,23 +301,9 @@ export function Remit({ initialView = null }: RemitProps) {
     exRate: '',
     convRate: '',
     sgdAmountValue: '',
-    comm: '5.00',
+    serviceFee: '5.00',
     total: '',
-    commissionMode: 'Normal',
-    // Agent Details
-    agentCode: '',
-    agentName: '',
-    agentType: '',
-    agentDetailsCode: '',
-    agentDetailsName: '',
-    agentCurrency: '',
-    agentAmount: '',
-    agentDetailsName2: '',
-    agentAddress1: '',
-    agentAddress2: '',
-    agentAddress3: '',
-    agentBank: '',
-    agentAccount: ''
+    serviceType: 'Normal',
   });
 
   const handleInputChange = (field: string, value: string) => {
@@ -438,14 +448,14 @@ export function Remit({ initialView = null }: RemitProps) {
       tranDate: formData.appDate,
       receiptNo: formData.receiptNo,
       fromAccount: `${formData.name} ${formData.customerCode}`,
-      payee: `${formData.beneficiaryName} ${formData.bank}`,
+      payee: `${formData.beneficiaryName} ${formData.bankName} ${formData.bankAccountNumber}`,
       currency: formData.currency || 'SGD',
       localAmount: parseFloat(formData.amount) || 0,
       foreignAmount: parseFloat(formData.sgdAmountValue) || 0,
       rate: `Ex.Rate: ${formData.exRate} Conv.Rate: ${formData.convRate}`,
-      comm: parseFloat(formData.comm) || 0,
+      serviceFee: parseFloat(formData.serviceFee) || 0,
       totalAmount: parseFloat(formData.total) || 0,
-      paidStatus: 'Express'
+      paidStatus: 'Received'
     };
     
     // If rebate is configured, log it for processing
@@ -498,7 +508,7 @@ export function Remit({ initialView = null }: RemitProps) {
 
   const handleConfirmAssignAgent = () => {
     // Validate required fields
-    if (!assignAgentData.agentCode || !assignAgentData.currency || !assignAgentData.rates || !assignAgentData.comm) {
+    if (!assignAgentData.agentCode || !assignAgentData.currency || !assignAgentData.rates || !assignAgentData.serviceFee) {
       alert('Please fill in all required fields');
       return;
     }
@@ -514,39 +524,474 @@ export function Remit({ initialView = null }: RemitProps) {
     setSelectedUnpostTransactions([]);
     setShowAssignAgentDialog(false);
     setAssignAgentData({
+      assignType:'',
       agentCode: '',
+      stock: '',
       currency: '',
       rates: '',
-      comm: ''
+      serviceFee: ''
     });
 
     alert(`Successfully converted ${selectedUnpostTransactions.length} transaction(s) to Posted`);
   };
 
+  //Service Type options
+  const serviceTypeOptions = [
+    { value: 'Normal', label: 'Normal' },
+    { value: 'Express', label: 'Express' },
+  ];
+
+  // Purpose options
+  const purposeOptions = [
+    { value: 'family_support', label: 'FAMILY SUPPORT' },
+    { value: 'education', label: 'EDUCATION' },
+    { value: 'medical', label: 'MEDICAL' },
+    { value: 'investment', label: 'INVESTMENT' },
+    { value: 'business', label: 'BUSINESS' },
+    { value: 'others', label: 'OTHERS' },
+  ];
+
+  //Screening Type options
+  const screeningTypeOptions = [
+    { value: 'individual', label: 'Individual' },
+    { value: 'corporate', label: 'Corporate' },
+  ];
+
+  const [customerList, setCustomerList] = React.useState<any[]>([]); // For searchable dropdown
+  const [currencies, setCurrencies] = React.useState<Currency[]>([]);
+  const [countries, setCountries] = React.useState<Country[]>([]);
+  const [relationships, setRelationships] = React.useState<Relationship[]>([]);
+  const [sourceOfFunds, setSourceOfFunds] = React.useState<sourceOfFund[]>([]);
+  const [swiftCodeList, setSwiftCodeList] = React.useState<string[]>([]);
+
+  const [filterCurrencies, setFilterCurrencies] = useState<FilterCurrencyOption[]>([]);
+
+  // Country type to fetch API
+  type Country = {
+    id: number;
+    name: string;
+  };
+
+  const countryOptions = countries.map(c => ({
+    value: c.id,
+    label: c.name
+  }));
+
+  type Relationship = {
+    id: number;
+    name: string;
+  }
+
+  const RelationshipOptions = relationships.map(c => ({
+    value: c.id,
+    label: c.name
+  }));
+
+  type sourceOfFund = {
+    id: number;
+    name: string;
+  }
+
+  const sourceOfFundOptions = sourceOfFunds.map(c => ({
+    value: c.id,
+    label: c.name
+  }));
+
+  type swiftCodeOption = {
+  value: string;
+  label: string;
+  }
+
+  const swiftCodeOptions = swiftCodeList.map(code => ({
+    value: code,
+    label: code
+  }));
+
+  // Currency options - fetched from API
+  type Currency = {
+    id: number;
+    code: string;
+    name: string;
+  };
+
+  const currencyOptions = currencies.map(c => ({
+    value: c.id, 
+    label: c.code,
+    name: c.name,
+  }));
+
+  const filterCurrencyOptions = [
+    { value: 'all', label: 'All Currencies' },
+    ...filterCurrencies.map((c) => ({ value: c.id, label: c.name })),
+  ];
+
+  //FOR FIRST LOAD OF DATA
+  useEffect(() => {
+    fetchCurrencyListing();
+
+  }, []);
+
+  const currencyMap = React.useMemo(() => {
+    const m = new Map<number, string>();
+    currencies.forEach((c) => m.set(c.id, c.name));
+    return m;
+  }, [currencies]);  
+
+  const fetchCurrencyListing = async () => {
+    try {
+
+      // setLoadingFilterCurrencies(true);
+      const res = await apiService.get('/currency-listing-detailed');
+      const list = Array.isArray(res.data) ? res.data : (res.data?.data ?? []);
+
+      setCurrencies(list);
+      setFilterCurrencies(list);
+
+    } catch (error) {
+      console.error('Error fetching currency listing:', error);
+      setCurrencies([]);
+    } finally {
+    }
+  }; 
+
+  //Customer search and selection states
+  const [searchValue, setSearchValue] = React.useState('');
+  const [searchResults, setSearchResults] = React.useState<any[]>([]);
+  const [customer, setCustomer] = React.useState<any | null>(null);
+  const [beneficiaries, setBeneficiaries] = React.useState<any[]>([]);
+  const [selectedBeneficiary, setSelectedBeneficiary] = React.useState<any | null>(null);
+
+  React.useEffect(() => {
+    const timeout = setTimeout(async () => {
+      if (searchValue.length >= 2) { // only search after 2+ chars
+        try {
+          const response = await apiService.get('/customer/search', {
+            params: { query: searchValue },
+          });
+          setSearchResults(response.data);
+        } catch (err) {
+          setSearchResults([]);
+        }
+      } else {
+        setSearchResults([]);
+      }
+    }, 400); // debounce 400ms
+
+    return () => clearTimeout(timeout);
+  }, [searchValue]);
+
+  React.useEffect(() => {
+    if (customer) {
+      (async () => {
+        try {
+          const beneResponse = await apiService.get(
+            `/customer/${customer.customer_id}/beneficiaries`,
+            { params: { type: customer.type } }
+          );
+          setBeneficiaries(beneResponse.data || []);
+        } catch (err) {
+          setBeneficiaries([]);
+        }
+      })();
+    } else {
+      // reset beneficiaries when customer is cleared
+      setBeneficiaries([]);
+      setSelectedBeneficiary(null);
+    }
+  }, [customer]);
+
+  const handleCustomerSearch = async () => {
+    if (!searchValue.trim()) return;
+
+    try {
+      const response = await apiService.get('/customer/search', {
+        params: { query: searchValue },
+      });
+
+      const data = response.data;
+      setCustomer(data);
+
+      // fetch beneficiaries immediately after customer is found
+      if (data.customer_id) {
+        const beneResponse = await apiService.get(`/customer/${data.customer_id}/beneficiaries`);
+        setBeneficiaries(beneResponse.data || []);
+      }
+    } catch (error) {
+      console.error('Error fetching customer:', error);
+      setCustomer(null);
+      setBeneficiaries([]);
+    }
+  };
+
+  const handleBeneficiarySelect = (beneId: string) => {
+    const bene = beneficiaries.find(b => b.id === beneId);
+    setSelectedBeneficiary(bene || null);
+  };
+
+  interface CashCustomer {
+    id: string;
+    customer_code: string;
+    ic: string;
+    name: string;
+    dob: string;
+    nationality: string;
+    id_type: string;
+    doe: string;
+    country: string;
+    address: string;
+    address_2: string;
+    postal_code: string;
+    unit: string;
+    telephone_no: string;
+    mobile_no: string;
+    MASType: string;
+    pendingRemarks: string;
+    employmentType: string;
+    sourceOfIncome: string;
+    occupation: string;
+    monthlyIncome: string;
+    companyName: string;
+    creditLimit: string;
+    employmentAddress: string;
+    active: boolean;
+    location: string;
+  }
+
+  interface CorporateCustomer {
+    id: string;
+
+    // General
+    customer_code: string;
+    agent: boolean;
+    bank: boolean;
+    tradingType: string;
+    masCustomerType: string;
+
+    // Company
+    name: string;
+    register_no: string;
+    type: string;
+    incorporateDate: string;
+    mc_license_no: string;
+    issuingAuthority: string;
+    validFrom: string;
+    validTill: string;
+    country: string;
+    address: string;
+    address_2: string;
+    postal_code: string;
+    unit: string;
+    notApplicableUnit: boolean;
+    phone1: string;
+    phone2: string;
+    mobile_no: string;
+    fax: string;
+    email: string;
+    remarks: string;
+
+    // Company Representative
+    repName: string;
+    repIc: string;
+    repNationality: string;
+    repDob: string;
+    repIdentifierType: string;
+    repDoe: string;
+    repPosition: string;
+    repCountry: string;
+    repAddress1: string;
+    repAddress2: string;
+    repPostalCode: string;
+    repUnitNo: string;
+    repNotApplicable: boolean;
+    repPhoneNumber: string;
+    repFax: string;
+    repEmail: string;
+
+    // File uploads
+    acraCopyFile: File | null;
+    companyMemorandumFile: File | null;
+    licenseCopyFile: File | null;
+    active: boolean;
+  };
+
+  const cashFormDefaultValue: CashCustomer = {
+    id: '',
+    customer_code: 'CASH',
+    ic: '',
+    name: '',
+    dob: '',
+    nationality: '',
+    id_type: '',
+    doe: '',
+    country: '',
+    address: '',
+    address_2: '',
+    postal_code: '',
+    unit: '',
+    telephone_no: '',
+    mobile_no: '',
+    MASType: 'Local Individual',
+    pendingRemarks: '',
+    employmentType: '',
+    sourceOfIncome: '',
+    occupation: '',
+    monthlyIncome: '0.00',
+    companyName: '',
+    creditLimit: '0.00',
+    employmentAddress: '',
+    active: true,
+    location: '',
+  };
+
+  const corporateFormDefaultValue: CorporateCustomer = {
+    id: '',
+    customer_code: 'CORP',
+    agent: false,
+    bank: false,
+    tradingType: '',
+    masCustomerType: '',
+
+    name: '',
+    register_no: '',
+    type: 'Private Limited',
+    incorporateDate: '',
+    mc_license_no: '',
+    issuingAuthority: '',
+    validFrom: '',
+    validTill: '',
+    country: 'SINGAPORE',
+    address: '',
+    address_2: '',
+    postal_code: '',
+    unit: '',
+    notApplicableUnit: false,
+    phone1: '',
+    phone2: '',
+    mobile_no: '',
+    fax: '',
+    email: '',
+    remarks: '',
+
+    repName: '',
+    repIc: '',
+    repNationality: '',
+    repDob: '',
+    repIdentifierType: '',
+    repDoe: '',
+    repPosition: '',
+    repCountry: '',
+    repAddress1: '',
+    repAddress2: '',
+    repPostalCode: '',
+    repUnitNo: '',
+    repNotApplicable: false,
+    repPhoneNumber: '',
+    repFax: '',
+    repEmail: '',
+
+    acraCopyFile: null,
+    companyMemorandumFile: null,
+    licenseCopyFile: null,
+    active: true,
+  };
+  
+  // Customer type selection for create form (Add Customer button)
+  const [customerType, setCustomerType] = useState<'none' | 'individual' | 'corporate'>('none');
+
+  // Download template state
+  const handleDownload = () => {
+    // Determine path based on state
+    const fileName = senderType === 'corporate' 
+      ? 'corporate_sender_template.xlsx' 
+      : 'individual_sender_template.xlsx';
+    
+    const filePath = `/templates/${fileName}`;
+
+    // Create a temporary link and trigger download
+    const link = document.createElement('a');
+    link.href = filePath;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+  //for mass create on Individual/Corporate toggle
+  const [selectedType, setSelectedType] = useState<'individual' | 'corporate'>('individual');
+  // Dynamic rows for Mass Create form on currency, rate, and fee inputs
+  const [rows, setRows] = useState([
+    { currency: "", rate: "", amountFilter: "", fee: "" }, // start with one row
+  ]);
+ 
+  type Row = { currency: string; rate: string; amountFilter: string; fee: string };
+  type RowKey = keyof Row; // "currency" | "rate" | "amountFilter" | "fee"
+
+  const handleRowChange = (index: number, field: RowKey, value: string) => {
+    const updated = [...rows];
+    updated[index][field] = value;
+    setRows(updated);
+  };
+
+  const addRow = () => {
+    setRows([...rows, { currency: "", rate: "", amountFilter: "", fee: "" }]);
+  };
+
+  const removeRow = (index: number) => {
+    const updated = [...rows];
+    updated.splice(index, 1);   // remove one row at position index
+    setRows(updated);
+  };
+
+  // State for selected corporate customer in mass-create
+  const [selectedCorporate, setSelectedCorporate] = useState<any | null>(null);
+
+  //Listing tab - Payment status
+  const [showPaymentDetailsModal, setShowPaymentDetailsModal] = useState(false);
+  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+
+  // Convert post
+  const assignTypeOptions = [
+    { value: "byAgent", label: "By Agent" },
+    { value: "byStock", label: "By Stock" },
+  ];
+
+  const agentCodeOptions = [
+    { value: "AG001", label: "Agent 001" },
+    { value: "AG002", label: "Agent 002" },
+    { value: "AG003", label: "Agent 003" },
+    // add more as needed
+  ];
+
+  const stockOptions = [
+    { value: "STOCK-001", label: "STOCK-001 - Main Stock SGD" },
+    { value: "STOCK-002", label: "STOCK-002 - Main Stock USD" },
+    { value: "STOCK-004", label: "STOCK-004 - Secondary Stock SGD" },
+    { value: "STOCK-005", label: "STOCK-005 - Agent Stock IDR" },
+  ];
+  
   return (
-    <div className="p-8 max-w-[1600px] mx-auto">
+    <div className="p-8 max-w-[1800px] mx-auto">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
           <div className="flex items-center gap-4">
             <h1 className="mb-1 text-2xl font-semibold">
-              {activeTab === 'listing' ? 'Transactions' : 'DD/TT Entry'}
+              {activeTab === 'listing' ? 'Transactions' : activeTab === 'mass-create' ? 'Mass Create' : 'DD/TT Entry'}
             </h1>
             <div className="flex gap-2">
-              <Button 
-                variant={activeTab === 'listing' ? 'default' : 'link'} 
-                className="h-auto p-2 text-sm"
-                onClick={() => setActiveTab('listing')}
-              >
-                Listing
-              </Button>
-              <span className="text-muted-foreground">|</span>
               <Button 
                 variant={activeTab === 'create' ? 'default' : 'link'}
                 className="h-auto p-2 text-sm"
                 onClick={() => setActiveTab('create')}
               >
                 Create
+              </Button>
+              <span className="text-muted-foreground">|</span>
+              <Button 
+                variant={activeTab === 'listing' ? 'default' : 'link'} 
+                className="h-auto p-2 text-sm"
+                onClick={() => setActiveTab('listing')}
+              >
+                Listing
               </Button>
               <span className="text-muted-foreground">|</span>
               <Button 
@@ -558,37 +1003,18 @@ export function Remit({ initialView = null }: RemitProps) {
               </Button>
             </div>
           </div>
+
+          {activeTab === 'create' && (
+            <p className="text-muted-foreground">Initiate a new remittance individual telegraphic transfer or demand draft entry.</p>
+          )}
+          {activeTab === 'listing' && (
+            <p className="text-muted-foreground">Listing of all DD/TT transaction entries with key details.</p>
+          )}
+          {activeTab === 'mass-create' && (
+            <p className="text-muted-foreground">Generate multiple transaction records quickly in bulk.</p>
+          )}
+
         </div>
-        
-        {/* Scan, Upload, and Add Customer buttons */}
-        {activeTab === 'create' && (
-          <div className="flex gap-3">
-            <Button 
-              onClick={() => setShowCustomerDialog(true)} 
-              className="bg-green-600 hover:bg-green-700"
-              title="Add New Customer"
-            >
-              <Users className="w-4 h-4 mr-2" />
-              Add Customer
-            </Button>
-            <Button 
-              onClick={handleScan} 
-              className="bg-blue-600 hover:bg-blue-700"
-              title="Scan IC/Document"
-            >
-              <ScanLine className="w-4 h-4 mr-2" />
-              Scan
-            </Button>
-            <Button 
-              onClick={handleUpload} 
-              className="bg-blue-600 hover:bg-blue-700"
-              title="Upload IC/KYC Documents"
-            >
-              <Upload className="w-4 h-4 mr-2" />
-              Upload
-            </Button>
-          </div>
-        )}
       </div>
 
       {/* Listing Tab */}
@@ -603,7 +1029,7 @@ export function Remit({ initialView = null }: RemitProps) {
           <TabsContent value="unpost" className="mt-0">
             {/* Search Filters */}
             <Card className="p-6 mb-6">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               {/* Row 1 */}
               <div>
                 <Label htmlFor="searchReceiptNo" className="text-sm">Receipt No</Label>
@@ -649,7 +1075,7 @@ export function Remit({ initialView = null }: RemitProps) {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               {/* Row 2 */}
               <div>
                 <Label htmlFor="currency" className="text-sm">Currency</Label>
@@ -693,7 +1119,7 @@ export function Remit({ initialView = null }: RemitProps) {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               {/* Row 3 */}
               <div>
                 <Label htmlFor="user" className="text-sm">User</Label>
@@ -710,11 +1136,11 @@ export function Remit({ initialView = null }: RemitProps) {
                 </select>
               </div>
               <div>
-                <Label htmlFor="commissionMode" className="text-sm">Commission Mode</Label>
+                <Label className="text-sm">Service Fee</Label>
                 <Input
-                  id="commissionMode"
-                  value={searchFilters.commissionMode}
-                  onChange={(e) => handleSearchFilterChange('commissionMode', e.target.value)}
+                  id="ServiceFeeAmount"
+                  value={searchFilters.ServiceFeeAmount}
+                  onChange={(e) => handleSearchFilterChange('serviceFeeAmount', e.target.value)}
                   placeholder="All"
                   className="mt-1"
                 />
@@ -742,7 +1168,7 @@ export function Remit({ initialView = null }: RemitProps) {
             </div>
 
             {/* Checkbox and Buttons */}
-            <div className="flex items-center justify-between mt-4">
+            <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
                 <Checkbox 
                   id="screeningUnapproved" 
@@ -827,7 +1253,7 @@ export function Remit({ initialView = null }: RemitProps) {
                   <TableHead>Payee</TableHead>
                   <TableHead>LAmount/FAmount</TableHead>
                   <TableHead>Rate</TableHead>
-                  <TableHead>Comm</TableHead>
+                  <TableHead>Service Fee</TableHead>
                   <TableHead>Total Amount</TableHead>
                   <TableHead>Paid Status</TableHead>
                   <TableHead>Receipt</TableHead>
@@ -888,15 +1314,45 @@ export function Remit({ initialView = null }: RemitProps) {
                       {transaction.rate}
                     </TableCell>
                     <TableCell>
-                      <div className="text-xs">{transaction.comm.toFixed(2)}</div>
+                      <div className="text-xs">{transaction.serviceFee.toFixed(2)}</div>
                     </TableCell>
                     <TableCell>
                       <div className="text-xs">{transaction.totalAmount.toFixed(2)}</div>
                     </TableCell>
                     <TableCell>
-                      <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200">
+                      <Badge 
+                        className={`cursor-pointer ${
+                          transaction.paidStatus === 'Received' 
+                            ? 'bg-green-100 text-green-800 hover:bg-green-200' 
+                            : 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200'
+                        }`}
+                        onClick={() => {
+                          setSelectedTransaction(transaction);
+                          setShowPaymentDetailsModal(true);
+                        }}
+                      >
                         {transaction.paidStatus}
                       </Badge>
+                      {/* Payment Details Modal */}
+                      {showPaymentDetailsModal && selectedTransaction && (
+                      <PaymentDetailsModal
+                        transaction={selectedTransaction}
+                        onClose={() => {
+                          setShowPaymentDetailsModal(false);
+                          setSelectedTransaction(null);
+                        }}
+                        onUpdate={(newStatus: 'Received' | 'Pending') => {
+                          // Update the transaction status
+                          setTransactions(prev => 
+                            prev.map(t => 
+                              t.id === selectedTransaction.id 
+                                ? { ...t, paidStatus: newStatus }
+                                : t
+                            )
+                          );
+                        }}
+                      />
+                    )}
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-2">
@@ -951,1306 +1407,752 @@ export function Remit({ initialView = null }: RemitProps) {
       {/* Create Tab */}
       {activeTab === 'create' && (
         <>
-          {/* Top Section with RefNo, Receipt No, Dates, and Radio Buttons */}
+          {/* Transaction Type */}
           <Card className="p-6 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-start">
-          <div>
-            <Label htmlFor="refNo" className="text-sm">RefNo</Label>
-            <Input
-              id="refNo"
-              value={formData.refNo}
-              onChange={(e) => handleInputChange('refNo', e.target.value)}
-              placeholder="ENTER REF NO"
-              className="mt-1"
-            />
-          </div>
-          <div>
-            <Label htmlFor="receiptNo" className="text-sm">Receipt No</Label>
-            <Input
-              id="receiptNo"
-              value={formData.receiptNo}
-              onChange={(e) => handleInputChange('receiptNo', e.target.value)}
-              className="mt-1"
-            />
-          </div>
-          <div>
-            <Label htmlFor="appDate" className="text-sm">App Date</Label>
-            <Input
-              id="appDate"
-              value={formData.appDate}
-              onChange={(e) => handleInputChange('appDate', e.target.value)}
-              className="mt-1"
-            />
-          </div>
-          <div>
-            <Label htmlFor="printDate" className="text-sm">Print Date</Label>
-            <Input
-              id="printDate"
-              value={formData.printDate}
-              onChange={(e) => handleInputChange('printDate', e.target.value)}
-              className="mt-1"
-            />
-          </div>
-          <div className="flex flex-col justify-center">
-            <RadioGroup value={transactionType} onValueChange={setTransactionType}>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="outward" id="outward" />
-                <Label htmlFor="outward" className="cursor-pointer">Outward</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="inward" id="inward" />
-                <Label htmlFor="inward" className="cursor-pointer">Inward</Label>
-              </div>
-            </RadioGroup>
-          </div>
-        </div>
-      </Card>
-
-      {/* Main Form - Two Column Layout */}
-      <Card className="p-6">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Left Column */}
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="customerCode" className="text-sm">
-                Customer Code <span className="text-red-500">*</span>
-              </Label>
-              <div className="flex gap-2 mt-1">
-                <Input
-                  id="customerCode"
-                  value={formData.customerCode}
-                  onChange={(e) => handleInputChange('customerCode', e.target.value)}
-                  className="flex-1"
-                />
-                <Button 
-                  variant="outline" 
-                  size="icon" 
-                  className="shrink-0"
-                  title="Customer Information"
-                >
-                  <CreditCard className="w-4 h-4" />
-                </Button>
-              </div>
+            <div className="flex gap-6 items-center">
+              <RadioGroup
+                value={transactionType}
+                onValueChange={setTransactionType}
+                className="flex flex-row gap-6"
+              >
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="outward" id="outward" />
+                  <Label htmlFor="outward" className="cursor-pointer text-lg font-medium">
+                    Outward
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="inward" id="inward" />
+                  <Label htmlFor="inward" className="cursor-pointer text-lg font-medium">
+                    Inward
+                  </Label>
+                </div>
+              </RadioGroup>
             </div>
+          </Card>
 
-            <div>
-              <Input
-                id="name"
-                value={formData.name}
-                onChange={(e) => handleInputChange('name', e.target.value)}
-                placeholder="ENTER NAME"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="pNoNric" className="text-sm">
-                P.No / Nric <span className="text-red-500">*</span>
-              </Label>
-              <div className="flex gap-2 mt-1">
-                <Input
-                  id="pNoNric"
-                  value={formData.pNoNric}
-                  onChange={(e) => handleInputChange('pNoNric', e.target.value)}
-                  placeholder="ENTER P.NO / NRIC"
-                  className="flex-1"
-                />
-                <Button 
-                  variant="outline" 
-                  size="icon" 
-                  className="shrink-0"
-                  title="View Transaction History"
-                >
-                  <FileText className="w-4 h-4" />
-                </Button>
-                <Button 
-                  variant="outline" 
-                  size="icon" 
-                  className="shrink-0"
-                  onClick={() => setShowDocumentDialog(true)}
-                  title="View/Upload Documents"
-                >
-                  <IdCard className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="birthDate" className="text-sm">
-                  Birth Date <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  id="birthDate"
-                  value={formData.birthDate}
-                  onChange={(e) => handleInputChange('birthDate', e.target.value)}
-                  placeholder="dd-mm-yyyy"
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="nationality" className="text-sm">
-                  Nationality <span className="text-red-500">*</span>
-                </Label>
-                <select
-                  id="nationality"
-                  value={formData.nationality}
-                  onChange={(e) => handleInputChange('nationality', e.target.value)}
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring mt-1"
-                >
-                  <option value="">Select Nationality</option>
-                  {countriesData
-                    .filter(country => country.status === 'Active')
-                    .map(country => (
-                      <option key={country.id} value={country.name.toLowerCase()}>
-                        {country.name}
-                      </option>
-                    ))
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Customer Section */}
+            <Card className="p-6 w-full">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                  <User className="w-5 h-5" /> Customer
+                </h2>
+                <Select2
+                  id="addCustomerSelect"
+                  classNamePrefix="select"
+                  options={[
+                    { value: 'individual', label: 'Individual Customer' },
+                    { value: 'corporate', label: 'Corporate Customer' },
+                  ]}
+                  placeholder="Add Customer"
+                  className="w-50 "
+                  isSearchable={false}
+                  components={{
+                    // Custom placeholder with icon
+                    Placeholder: (props) => (
+                      <div className="flex items-center gap-2 text-white">
+                        <User className="w-4 h-4" />
+                        <span>{props.children}</span>
+                      </div>
+                    ),
+                    // Custom selected value with icon
+                    SingleValue: (props) => (
+                      <div className="flex items-center gap-2 text-white">
+                        <User className="w-4 h-4" />
+                        <span>{props.children}</span>
+                      </div>
+                    ),
+                  }}
+                  styles={{
+                    control: (base, state) => ({
+                      ...base,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      background: 'linear-gradient(to right, #42A5F5, #1E88E5)',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '0.5rem',
+                      boxShadow: state.isFocused
+                        ? '0 4px 10px rgba(0,0,0,0.2)'
+                        : '0 2px 6px rgba(0,0,0,0.15)',
+                      transition: 'all 0.2s',
+                      cursor: 'pointer',
+                      minHeight: '40px',
+                      padding: '0 12px',
+                    }),
+                    singleValue: (base) => ({
+                      ...base,
+                      color: 'white',
+                      fontWeight: 500,
+                    }),
+                    placeholder: (base) => ({
+                      ...base,
+                      color: 'white',
+                      fontWeight: 500,
+                    }),
+                    dropdownIndicator: (base) => ({
+                      ...base,
+                      color: 'white',
+                      padding: 0,
+                      marginLeft: '8px',
+                    }),
+                    indicatorSeparator: () => ({
+                      display: 'none',
+                    }),
+                  }}
+                  value={
+                    customerType === 'none'
+                      ? null
+                      : {
+                          value: customerType,
+                          label: customerType === 'individual'
+                            ? 'Individual Customer'
+                            : 'Corporate Customer',
+                        }
                   }
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="identifierType" className="text-sm">Identifier Type</Label>
-                <select
-                  id="identifierType"
-                  value={formData.identifierType}
-                  onChange={(e) => handleInputChange('identifierType', e.target.value)}
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring mt-1"
-                >
-                  <option value="">Select Identifier Type</option>
-                  <option value="passport">Passport</option>
-                  <option value="national_id">National ID</option>
-                  <option value="driving_license">Driving License</option>
-                </select>
-              </div>
-              <div>
-                <Label htmlFor="doe" className="text-sm">DOE</Label>
-                <Input
-                  id="doe"
-                  value={formData.doe}
-                  onChange={(e) => handleInputChange('doe', e.target.value)}
-                  placeholder="dd-mm-yyyy"
-                  className="mt-1"
+                  onChange={(selected) => {
+                    if (selected) {
+                      setCustomerType(selected.value as 'individual' | 'corporate');
+                    } else {
+                      setCustomerType('none');
+                    }
+                  }}
                 />
-              </div>
-            </div>
-
-            <div>
-              <Label htmlFor="contacts" className="text-sm">
-                Contacts <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="contacts"
-                value={formData.contacts}
-                onChange={(e) => handleInputChange('contacts', e.target.value)}
-                placeholder="ENTER CONTACTS"
-                className="mt-1"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="remarks" className="text-sm">Remarks</Label>
-              <Textarea
-                id="remarks"
-                value={formData.remarks}
-                onChange={(e) => handleInputChange('remarks', e.target.value)}
-                placeholder="REMARKS"
-                className="mt-1 min-h-[100px]"
-              />
-            </div>
-          </div>
-
-          {/* Right Column */}
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="country" className="text-sm">
-                Country <span className="text-red-500">*</span>
-              </Label>
-              <select
-                id="country"
-                value={formData.country}
-                onChange={(e) => handleInputChange('country', e.target.value)}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring mt-1"
-              >
-                <option value="">Select Country</option>
-                {countriesData
-                  .filter(country => country.status === 'Active')
-                  .map(country => (
-                    <option key={country.id} value={country.name.toLowerCase()}>
-                      {country.name}
-                    </option>
-                  ))
-                }
-              </select>
-            </div>
-
-            <div>
-              <Label htmlFor="postalCode" className="text-sm">Postal Code</Label>
-              <Input
-                id="postalCode"
-                value={formData.postalCode}
-                onChange={(e) => handleInputChange('postalCode', e.target.value)}
-                placeholder="ENTER POSTAL CODE"
-                className="mt-1"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="address1" className="text-sm">Address1</Label>
-              <Input
-                id="address1"
-                value={formData.address1}
-                onChange={(e) => handleInputChange('address1', e.target.value)}
-                placeholder="ENTER ADDRESS1"
-                className="mt-1"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="address2" className="text-sm">Address2</Label>
-              <Input
-                id="address2"
-                value={formData.address2}
-                onChange={(e) => handleInputChange('address2', e.target.value)}
-                placeholder="ENTER ADDRESS2"
-                className="mt-1"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="unitNo" className="text-sm">
-                UnitNo <span className="text-red-500">*</span>
-              </Label>
-              <div className="flex gap-4 items-center mt-1">
-                <Input
-                  id="unitNo"
-                  value={formData.unitNo}
-                  onChange={(e) => handleInputChange('unitNo', e.target.value)}
-                  placeholder="ENTER UNIT NO"
-                  className="flex-1"
-                  disabled={notApplicable}
-                />
-                <div className="flex items-center space-x-2">
-                  <Checkbox 
-                    id="notApplicable" 
-                    checked={notApplicable}
-                    onCheckedChange={(checked) => setNotApplicable(checked as boolean)}
-                  />
-                  <Label htmlFor="notApplicable" className="cursor-pointer text-sm">
-                    Not Applicable
-                  </Label>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <Label htmlFor="phoneNo" className="text-sm">Phone No</Label>
-              <Input
-                id="phoneNo"
-                value={formData.phoneNo}
-                onChange={(e) => handleInputChange('phoneNo', e.target.value)}
-                placeholder="ENTER PHONE NO"
-                className="mt-1"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="customerType" className="text-sm">
-                Customer Type <span className="text-red-500">*</span>
-              </Label>
-              <select
-                id="customerType"
-                value={formData.customerType}
-                onChange={(e) => handleInputChange('customerType', e.target.value)}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring mt-1"
-              >
-                <option value="">Select Customer Type</option>
-                <option value="individual">Individual</option>
-                <option value="corporate">Corporate</option>
-                <option value="vip">VIP</option>
-              </select>
-            </div>
-
-            <div>
-              <Label htmlFor="threshold" className="text-sm">Threshold</Label>
-              <Input
-                id="threshold"
-                value={formData.threshold}
-                onChange={(e) => handleInputChange('threshold', e.target.value)}
-                className="mt-1"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Beneficiary Information and Transaction Details Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-          {/* Left Column - Beneficiary Information */}
-          <div className="space-y-6">
-            <Card className="p-6">
-              <h3 className="text-sidebar-foreground mb-4 pb-2 border-b">Beneficiary Information</h3>
-              
-              {/* Collect Payment */}
-              <div className="mb-4">
-                <Label className="text-sm mb-2 block">Collect Payment *</Label>
-                <RadioGroup value={collectPayment} onValueChange={setCollectPayment} className="flex gap-6">
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="bank" id="bankTransfer" />
-                    <Label htmlFor="bankTransfer" className="cursor-pointer">Bank Transfer</Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="cash" id="cashPickup" />
-                    <Label htmlFor="cashPickup" className="cursor-pointer">Cash Pickup</Label>
-                  </div>
-                </RadioGroup>
-              </div>
-
-              {/* Beneficiary Screening */}
-              <div className="mb-4 flex items-center gap-3">
-                <div className="flex items-center space-x-2">
-                  <Checkbox 
-                    id="beneficiaryScreening" 
-                    checked={beneficiaryScreening}
-                    onCheckedChange={(checked) => setBeneficiaryScreening(checked as boolean)}
-                  />
-                  <Label htmlFor="beneficiaryScreening" className="cursor-pointer text-sm">
-                    Beneficiary Screening
-                  </Label>
-                </div>
-                <div className="flex gap-2">
-                  <Button 
-                    variant={beneficiaryType === 'individual' ? 'default' : 'outline'} 
-                    size="sm" 
-                    className={beneficiaryType === 'individual' ? 'bg-blue-600 hover:bg-blue-700' : ''}
-                    onClick={() => setBeneficiaryType('individual')}
-                  >
-                    INDIVIDUAL
-                  </Button>
-                  <Button 
-                    variant={beneficiaryType === 'corporate' ? 'default' : 'outline'} 
-                    size="sm" 
-                    className={beneficiaryType === 'corporate' ? 'bg-blue-600 hover:bg-blue-700' : ''}
-                    onClick={() => setBeneficiaryType('corporate')}
-                  >
-                    CORPORATE
-                  </Button>
-                </div>
-              </div>
-
-              {/* Name with Icons */}
-              <div className="mb-4">
-                <Label htmlFor="beneficiaryName" className="text-sm">Name</Label>
-                <div className="flex gap-2 mt-1">
-                  <Input
-                    id="beneficiaryName"
-                    value={formData.beneficiaryName}
-                    onChange={(e) => handleInputChange('beneficiaryName', e.target.value)}
-                    placeholder="ENTER NAME"
-                    className="flex-1"
-                  />
-                  <Button 
-                    variant="outline" 
-                    size="icon"
-                    title="Beneficiary History"
-                    onClick={() => setShowBeneficiaryHistoryDialog(true)}
-                  >
-                    <CreditCard className="w-4 h-4" />
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="icon"
-                    title="View/Upload ID"
-                  >
-                    <IdCard className="w-4 h-4" />
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="icon"
-                    title="View Transaction History"
-                  >
-                    <FileText className="w-4 h-4" />
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="icon"
-                    title="Biometric Verification"
-                  >
-                    <Fingerprint className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
-
-              {/* Telephone */}
-              <div className="mb-4">
-                <Label htmlFor="beneficiaryTelephone" className="text-sm">Telephone</Label>
-                <Input
-                  id="beneficiaryTelephone"
-                  value={formData.beneficiaryTelephone}
-                  onChange={(e) => handleInputChange('beneficiaryTelephone', e.target.value)}
-                  placeholder="ENTER TELEPHONE"
-                  className="mt-1"
-                />
-              </div>
-
-              {/* Address */}
-              <div className="mb-4">
-                <Label htmlFor="beneficiaryAddress" className="text-sm">Address</Label>
-                <Input
-                  id="beneficiaryAddress"
-                  value={formData.beneficiaryAddress}
-                  onChange={(e) => handleInputChange('beneficiaryAddress', e.target.value)}
-                  placeholder="ENTER ADDRESS1"
-                  className="mt-1"
-                />
-              </div>
-
-              {/* Beneficiary Relation and Source of Fund */}
-              <div className="grid grid-cols-2 gap-4 mb-4">
-                <div>
-                  <Label htmlFor="beneficiaryRelation" className="text-sm">Beneficiary Relation *</Label>
-                  <select
-                    id="beneficiaryRelation"
-                    value={formData.beneficiaryRelation}
-                    onChange={(e) => handleInputChange('beneficiaryRelation', e.target.value)}
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring mt-1"
-                  >
-                    <option value="">Select Relation With Remitter</option>
-                    <option value="spouse">Spouse</option>
-                    <option value="parent">Parent</option>
-                    <option value="child">Child</option>
-                    <option value="sibling">Sibling</option>
-                    <option value="friend">Friend</option>
-                    <option value="business">Business</option>
-                  </select>
-                </div>
-                <div>
-                  <Label htmlFor="sourceOfFund" className="text-sm">Source of Fund *</Label>
-                  <select
-                    id="sourceOfFund"
-                    value={formData.sourceOfFund}
-                    onChange={(e) => handleInputChange('sourceOfFund', e.target.value)}
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring mt-1"
-                  >
-                    <option value="">Select Source Of Fund</option>
-                    <option value="salary">Salary</option>
-                    <option value="business">Business</option>
-                    <option value="savings">Savings</option>
-                    <option value="investment">Investment</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Country */}
-              <div className="mb-4">
-                <Label htmlFor="beneficiaryCountry" className="text-sm">Country *</Label>
-                <Input
-                  id="beneficiaryCountry"
-                  value={formData.beneficiaryCountry}
-                  onChange={(e) => handleInputChange('beneficiaryCountry', e.target.value)}
-                  placeholder="COUNTRY"
-                  className="mt-1"
-                />
-              </div>
-
-              {/* Swift Code */}
-              <div className="mb-4">
-                <Label htmlFor="swiftCode" className="text-sm">Swift Code</Label>
-                <div className="flex gap-2 mt-1">
-                  <Input
-                    id="swiftCode"
-                    value={formData.swiftCode}
-                    onChange={(e) => handleInputChange('swiftCode', e.target.value)}
-                    placeholder="SWIFT CODE"
-                    className="flex-1"
-                  />
-                  <Button variant="outline" size="icon">
-                    <Plus className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
-
-              {/* Bank */}
-              <div className="mb-4">
-                <Label htmlFor="bank" className="text-sm">Bank *</Label>
-                <Input
-                  id="bank"
-                  value={formData.bank}
-                  onChange={(e) => handleInputChange('bank', e.target.value)}
-                  placeholder="ENTER BANK"
-                  className="mt-1"
-                />
-              </div>
-
-              {/* Branch and Account No */}
-              <div className="grid grid-cols-2 gap-4 mb-4">
-                <div>
-                  <Label htmlFor="branch" className="text-sm">Branch *</Label>
-                  <Input
-                    id="branch"
-                    value={formData.branch}
-                    onChange={(e) => handleInputChange('branch', e.target.value)}
-                    placeholder="BRANCH ADDRESS"
-                    className="mt-1"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="accountNo" className="text-sm">Account No *</Label>
-                  <Input
-                    id="accountNo"
-                    value={formData.accountNo}
-                    onChange={(e) => handleInputChange('accountNo', e.target.value)}
-                    placeholder="ACCOUNT NO"
-                    className="mt-1"
-                  />
-                </div>
-              </div>
-
-              {/* Provide Intermediate Bank Details */}
-              <div className="mb-4 flex items-center space-x-2">
-                <Checkbox 
-                  id="provideIntermediateBank" 
-                  checked={provideIntermediateBank}
-                  onCheckedChange={(checked) => setProvideIntermediateBank(checked as boolean)}
-                />
-                <Label htmlFor="provideIntermediateBank" className="cursor-pointer text-sm">
-                  Provide Intermediate Bank Details
-                </Label>
-              </div>
-
-              {/* TT Clearing Code */}
-              <div className="mb-4">
-                <Label htmlFor="ttClearingCode" className="text-sm">TT Clearing Code</Label>
-                <Input
-                  id="ttClearingCode"
-                  value={formData.ttClearingCode}
-                  onChange={(e) => handleInputChange('ttClearingCode', e.target.value)}
-                  placeholder="ENTER TT CLEARING CODE"
-                  className="mt-1"
-                />
-              </div>
-
-              {/* Originator Screening */}
-              <div className="mb-4 flex items-center gap-3">
-                <div className="flex items-center space-x-2">
-                  <Checkbox 
-                    id="originatorScreening" 
-                    checked={originatorScreening}
-                    onCheckedChange={(checked) => setOriginatorScreening(checked as boolean)}
-                  />
-                  <Label htmlFor="originatorScreening" className="cursor-pointer text-sm">
-                    Originator Screening
-                  </Label>
-                </div>
-                <Button variant="default" size="sm" className="bg-blue-600 hover:bg-blue-700">
-                  CORPORATE
-                </Button>
-              </div>
-
-              {/* Originator same as customer */}
-              <div className="mb-4 flex items-center gap-3">
-                <div className="flex items-center space-x-2">
-                  <Checkbox 
-                    id="originatorSameAsCustomer" 
-                    checked={originatorSameAsCustomer}
-                    onCheckedChange={(checked) => setOriginatorSameAsCustomer(checked as boolean)}
-                  />
-                  <Label htmlFor="originatorSameAsCustomer" className="cursor-pointer text-sm">
-                    Originator same as customer
-                  </Label>
-                </div>
-                <div className="flex gap-2">
-                  <Button 
-                    variant="outline" 
-                    size="icon"
-                    title="Select Customer"
-                  >
-                    <Users className="w-4 h-4" />
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="icon"
-                    title="View/Upload ID"
-                  >
-                    <IdCard className="w-4 h-4" />
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="icon"
-                    title="Biometric Verification"
-                  >
-                    <Fingerprint className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
-
-              {/* Originator */}
-              <div className="mb-4">
-                <Label htmlFor="originator" className="text-sm">Originator</Label>
-                <Input
-                  id="originator"
-                  value={formData.originator}
-                  onChange={(e) => handleInputChange('originator', e.target.value)}
-                  placeholder="ENTER ORIGINATOR"
-                  className="mt-1"
-                />
-              </div>
-
-              {/* Remarks */}
-              <div>
-                <Label htmlFor="beneficiaryRemarks" className="text-sm">Remarks</Label>
-                <Input
-                  id="beneficiaryRemarks"
-                  value={formData.beneficiaryRemarks}
-                  onChange={(e) => handleInputChange('beneficiaryRemarks', e.target.value)}
-                  placeholder="REMARKS"
-                  className="mt-1"
-                />
-              </div>
-            </Card>
-          </div>
-
-          {/* Right Column - Purpose and Transaction Details */}
-          <div className="space-y-6">
-            {/* Purpose Section */}
-            <Card className="p-6">
-              <div className="grid grid-cols-2 gap-4 mb-4">
-                <div>
-                  <Label htmlFor="purpose" className="text-sm">Purpose *</Label>
-                  <select
-                    id="purpose"
-                    value={formData.purpose}
-                    onChange={(e) => handleInputChange('purpose', e.target.value)}
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring mt-1"
-                  >
-                    <option value="">Select Purpose</option>
-                    <option value="family_support">Family Support</option>
-                    <option value="education">Education</option>
-                    <option value="medical">Medical</option>
-                    <option value="investment">Investment</option>
-                    <option value="business">Business</option>
-                  </select>
-                </div>
-                <div>
-                  <Label htmlFor="purposeReason" className="text-sm">Purpose Reason</Label>
-                  <Input
-                    id="purposeReason"
-                    value={formData.purposeReason}
-                    onChange={(e) => handleInputChange('purposeReason', e.target.value)}
-                    className="mt-1"
-                  />
-                </div>
-              </div>
-
-              {/* Remarks */}
-              <div>
-                <Label htmlFor="transactionRemarks" className="text-sm">Remarks</Label>
-                <Textarea
-                  id="transactionRemarks"
-                  value={formData.transactionRemarks}
-                  onChange={(e) => handleInputChange('transactionRemarks', e.target.value)}
-                  placeholder="REMARKS"
-                  className="mt-1 min-h-[100px]"
-                />
-                <p className="text-xs text-muted-foreground mt-1 text-right">
-                  Remaining characters: {150 - formData.transactionRemarks.length}
-                </p>
-              </div>
-            </Card>
-
-            {/* Rebate Section */}
-            <Card className={`p-6 ${rebateToUpline === 'Yes' && rebateRecipients.length > 0 ? 'border-blue-500 border-2' : ''}`}>
-              <div className="flex items-center justify-between mb-4 pb-2 border-b">
-                <h3 className="text-sidebar-foreground">Rebate</h3>
-                {rebateToUpline === 'Yes' && rebateRecipients.length > 0 && (
-                  <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200">
-                    {rebateRecipients.length} Recipient{rebateRecipients.length > 1 ? 's' : ''} Configured
-                  </Badge>
-                )}
-              </div>
-              
-              {/* Rebate to Upline */}
-              <div className="mb-4">
-                <Label htmlFor="rebateToUpline" className="text-sm mb-2 block">Rebate to Upline</Label>
-                <select
-                  id="rebateToUpline"
-                  value={rebateToUpline}
-                  onChange={(e) => setRebateToUpline(e.target.value)}
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-                >
-                  <option value="No">No</option>
-                  <option value="Yes">Yes</option>
-                </select>
-              </div>
-
-              {/* Rebate Type - Only show if Yes is selected */}
-              {rebateToUpline === 'Yes' && (
-                <div className="mb-4">
-                  <Label htmlFor="rebateType" className="text-sm mb-2 block">Rebate Type</Label>
-                  <select
-                    id="rebateType"
-                    value={rebateType}
-                    onChange={(e) => {
-                      setRebateType(e.target.value);
-                      // Reset recipients when changing rebate type
-                      if (e.target.value && rebateRecipients.length === 0) {
-                        setRebateRecipients([{
-                          id: Date.now().toString(),
-                          rebateTo: '',
-                          sharesAmount: '',
-                          shareType: 'amount',
-                          currency: ''
-                        }]);
-                      }
-                    }}
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-                  >
-                    <option value="">- Select Rebate Type -</option>
-                    <option value="point_margin">Point & Margin (in %)</option>
-                    <option value="fixed_amount">Fixed Amount (per transaction)</option>
-                  </select>
-                </div>
-              )}
-
-              {/* Rebate Recipients - Only show if rebate type is selected */}
-              {rebateToUpline === 'Yes' && rebateType && (
-                <div className="space-y-4">
-                  {rebateRecipients.map((recipient, index) => (
-                    <div key={recipient.id} className="border rounded-lg p-4 bg-gray-50">
-                      <div className="flex items-center justify-between mb-3">
-                        <h4 className="text-sm">Rebate Recipient</h4>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
-                          onClick={() => {
-                            setRebateRecipients(prev => prev.filter(r => r.id !== recipient.id));
-                          }}
-                          title="Remove Recipient"
-                        >
-                          <X className="w-4 h-4" />
+                {customerType === 'individual' && (
+                  <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                    <div className="bg-background rounded-lg shadow-xl max-w-5xl w-full max-h-[90vh] overflow-y-auto">
+                      <div className="flex items-center justify-between p-6 border-b">
+                        <h2 className="text-2xl font-semibold">Add Customer Details</h2>
+                        <Button variant="ghost" size="icon" onClick={() => setCustomerType('none')}>
+                          <X className="w-5 h-5" />
                         </Button>
                       </div>
-                      
-                      <div className="space-y-3">
-                        {/* Rebate To - Searchable Customer Dropdown */}
-                        <div>
-                          <Label htmlFor={`rebateTo-${recipient.id}`} className="text-sm mb-2 block">Rebate To</Label>
-                          <Popover>
-                            <PopoverTrigger asChild>
-                              <Button
-                                variant="outline"
-                                role="combobox"
-                                className="w-full justify-between"
-                              >
-                                {recipient.rebateTo
-                                  ? allCustomers.find((customer) => customer.id === recipient.rebateTo)?.name
-                                  : "- Search Customer -"}
-                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                              </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-full p-0" align="start">
-                              <Command>
-                                <CommandInput placeholder="Search customer..." />
-                                <CommandList>
-                                  <CommandEmpty>No customer found.</CommandEmpty>
-                                  <CommandGroup heading="Cash Customers">
-                                    {allCustomers
-                                      .filter(customer => customer.type === 'Cash')
-                                      .map((customer) => (
-                                        <CommandItem
-                                          key={customer.id}
-                                          value={customer.name}
-                                          onSelect={() => {
-                                            setRebateRecipients(prev => prev.map(r => 
-                                              r.id === recipient.id ? { ...r, rebateTo: customer.id } : r
-                                            ));
-                                          }}
-                                        >
-                                          <Check
-                                            className={
-                                              recipient.rebateTo === customer.id
-                                                ? "mr-2 h-4 w-4 opacity-100"
-                                                : "mr-2 h-4 w-4 opacity-0"
-                                            }
-                                          />
-                                          <div className="flex flex-col">
-                                            <span>{customer.name}</span>
-                                            <span className="text-xs text-muted-foreground">{customer.id}</span>
-                                          </div>
-                                        </CommandItem>
-                                      ))}
-                                  </CommandGroup>
-                                  <CommandGroup heading="Corporate Customers">
-                                    {allCustomers
-                                      .filter(customer => customer.type === 'Corporate')
-                                      .map((customer) => (
-                                        <CommandItem
-                                          key={customer.id}
-                                          value={customer.name}
-                                          onSelect={() => {
-                                            setRebateRecipients(prev => prev.map(r => 
-                                              r.id === recipient.id ? { ...r, rebateTo: customer.id } : r
-                                            ));
-                                          }}
-                                        >
-                                          <Check
-                                            className={
-                                              recipient.rebateTo === customer.id
-                                                ? "mr-2 h-4 w-4 opacity-100"
-                                                : "mr-2 h-4 w-4 opacity-0"
-                                            }
-                                          />
-                                          <div className="flex flex-col">
-                                            <span>{customer.name}</span>
-                                            <span className="text-xs text-muted-foreground">{customer.id}</span>
-                                          </div>
-                                        </CommandItem>
-                                      ))}
-                                  </CommandGroup>
-                                </CommandList>
-                              </Command>
-                            </PopoverContent>
-                          </Popover>
-                        </div>
-
-                        {/* Recipient Shares Amount/% or Fixed Amount based on rebate type */}
-                        <div>
-                          <div className="flex items-center justify-between mb-2">
-                            <Label htmlFor={`sharesAmount-${recipient.id}`} className="text-sm">
-                              {rebateType === 'fixed_amount' 
-                                ? 'Fixed Amount' 
-                                : 'Recipient Shares Amount/%'}
-                            </Label>
-                            {/* Toggle for Point & Margin only */}
-                            {rebateType === 'point_margin' && (
-                              <div className="flex items-center gap-2 bg-white border rounded-md p-1">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setRebateRecipients(prev => prev.map(r => 
-                                      r.id === recipient.id ? { ...r, shareType: 'amount' } : r
-                                    ));
-                                  }}
-                                  className={`px-3 py-1 text-xs rounded transition-colors ${
-                                    recipient.shareType === 'amount'
-                                      ? 'bg-blue-600 text-white'
-                                      : 'text-gray-600 hover:bg-gray-100'
-                                  }`}
-                                >
-                                  Amount
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setRebateRecipients(prev => prev.map(r => 
-                                      r.id === recipient.id ? { ...r, shareType: 'percentage' } : r
-                                    ));
-                                  }}
-                                  className={`px-3 py-1 text-xs rounded transition-colors ${
-                                    recipient.shareType === 'percentage'
-                                      ? 'bg-blue-600 text-white'
-                                      : 'text-gray-600 hover:bg-gray-100'
-                                  }`}
-                                >
-                                  %
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                          <Input
-                            id={`sharesAmount-${recipient.id}`}
-                            value={recipient.sharesAmount}
-                            onChange={(e) => {
-                              setRebateRecipients(prev => prev.map(r => 
-                                r.id === recipient.id ? { ...r, sharesAmount: e.target.value } : r
-                              ));
-                            }}
-                            placeholder={
-                              rebateType === 'fixed_amount'
-                                ? 'Enter fixed amount'
-                                : recipient.shareType === 'percentage'
-                                  ? 'Enter percentage'
-                                  : 'Enter amount'
-                            }
-                            type="text"
-                          />
-                        </div>
-
-                        {/* Recipient Currency */}
-                        <div>
-                          <Label htmlFor={`currency-${recipient.id}`} className="text-sm mb-2 block">Recipient Currency</Label>
-                          <select
-                            id={`currency-${recipient.id}`}
-                            value={recipient.currency}
-                            onChange={(e) => {
-                              setRebateRecipients(prev => prev.map(r => 
-                                r.id === recipient.id ? { ...r, currency: e.target.value } : r
-                              ));
-                            }}
-                            className="flex h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-                          >
-                            <option value="">- Select Currency -</option>
-                            <option value="SGD">SGD - Singapore Dollar</option>
-                            <option value="USD">USD - US Dollar</option>
-                            <option value="EUR">EUR - Euro</option>
-                            <option value="GBP">GBP - British Pound</option>
-                            <option value="MYR">MYR - Malaysian Ringgit</option>
-                            <option value="IDR">IDR - Indonesian Rupiah</option>
-                          </select>
-                        </div>
-                      </div>
+                      <CustomerDetailsView
+                        customer={cashFormDefaultValue}
+                        editState={false as any}
+                        uploadedFiles={[]}
+                        onUpload={() => {}}
+                        onUploadDialog={() => {}}
+                        onSave={() => {}}
+                        onDelete={() => {}}
+                        onClose={() => setCustomerType('none')}
+                      />
                     </div>
-                  ))}
-                </div>
-              )}
+                  </div>
+                )}
+
+                {customerType === 'corporate' && (
+                  <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                    <div className="bg-background rounded-lg shadow-xl max-w-5xl w-full max-h-[90vh] overflow-y-auto">
+                      <div className="flex items-center justify-between p-6 border-b">
+                        <h2 className="text-2xl font-semibold">Add Customer Details</h2>
+                        <Button variant="ghost" size="icon" onClick={() => setCustomerType('none')}>
+                          <X className="w-5 h-5" />
+                        </Button>
+                      </div>
+                      <CorporateCustomerDetailsView
+                        customer={corporateFormDefaultValue}
+                        editState={false as any}
+                        uploadedFiles={[]}
+                        onUpload={() => {}}
+                        onUploadDialog={() => {}}
+                        onSave={() => {}}
+                        onDelete={() => {}}
+                        onClose={() => setCustomerType('none')}
+                        onKYCForm={() => {}}
+                        onSaveBeneficiary={() => {}}
+                        onDeleteBeneficiary={() => {}}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+              <table className="min-w-[800px] w-full text-sm">
+                <tbody>
+                  <tr>
+                    <td>
+                      <Label htmlFor="custCodeNric" style={{ fontSize: "14px!important" }}>
+                        Customer Code / NRIC No.
+                      </Label>
+                    </td>
+                    <td>
+                      <div className="relative w-full">
+                      <Select2
+                        id="custCodeNric"
+                        classNamePrefix="select"
+                        placeholder="e.g., CORP0001 or S1234567A"
+                        isSearchable={true} // allow typing to filter
+                        options={searchResults.map((cust) => ({
+                          value: cust.customer_id,
+                          label: `${cust.customer_code} - ${cust.name}`,
+                          data: cust,
+                        }))}
+                        value={
+                          customer
+                            ? {
+                                value: customer.customer_id,
+                                label: `${customer.customer_code} - ${customer.name}`,
+                                data: customer,
+                              }
+                            : null
+                        }
+                        onChange={(selected) => {
+                          if (selected) {
+                            setCustomer(selected.data);              // store full customer object
+                            setSearchValue(selected.label);          // update input display
+                          } else {
+                            setCustomer(null);
+                            setSearchValue(null);
+                          }
+                        }}
+                        styles={{
+                          control: (base) => ({
+                            ...base,
+                            fontSize: "14px",
+                          }),
+                        }}
+                      />
+                      </div>
+                    </td>
+                  </tr>
+
+                  {/* Display essential details (read-only) */}
+                  {customer && (
+                    <>
+                      <tr>
+                        <td>Code</td>
+                        <td>
+                          <Input 
+                            className="mt-2"
+                            value={customer.customer_code} readOnly />
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>Name</td>
+                        <td>
+                          <Input
+                            className="mt-2"
+                            value={customer.name} readOnly
+                          />
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>NRIC</td>
+                        <td>
+                          <Input
+                            className="mt-2"
+                            value={customer.ic}
+                            readOnly
+                          />
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>Mobile</td>
+                        <td>
+                          <Input
+                            className="mt-2"
+                            value={customer.mobile_no}
+                            readOnly
+                          />
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>Nationality</td>
+                        <td>
+                          <Input
+                            className="mt-2"
+                            value={customer.nationality}
+                            readOnly
+                          />
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>Address</td>
+                        <td>
+                          <Textarea
+                            value={`${customer.address1}, ${customer.address2}, ${customer.postal_code}, ${customer.country}`}
+                            readOnly
+                            className="mt-2 w-full resize-y"
+                            rows={3}
+                          />
+                        </td>
+                      </tr>
+                    </>
+                  )}
+                </tbody>
+              </table>
+              {/* Hidden customer_id */}
+              {customer && <input type="hidden" value={customer.customer_id} />}
             </Card>
 
-            {/* Transaction Details */}
-            <Card className="p-6">
-              <div className="flex items-center justify-between mb-4 pb-2 border-b">
-                <h3 className="text-sidebar-foreground">Transaction Details</h3>
-                <div className="flex items-center gap-2">
-                  <Label className="text-sm">Commission Mode</Label>
-                  <Input
-                    value={formData.commissionMode}
-                    onChange={(e) => handleInputChange('commissionMode', e.target.value)}
-                    className="w-32"
-                  />
-                </div>
-              </div>
-
-              {/* Currency */}
-              <div className="grid grid-cols-2 gap-4 mb-4">
+            {/* Beneficiary Section */}
+            <Card className="p-6 max-w-[800px]" style={{width: '100%', maxWidth: '800px'}}>
+              <div className="flex items-center justify-between mb-4">
                 <div>
-                  <Label htmlFor="currency" className="text-sm">Currency *</Label>
-                  <Input
-                    id="currency"
-                    value={formData.currency}
-                    onChange={(e) => handleInputChange('currency', e.target.value)}
-                    placeholder="ENTER CURRENCY CODE"
-                    className="mt-1"
-                  />
+                  <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                    <User className="w-5 h-5" />
+                    Beneficiary
+                  </h2>
+                </div> 
+                <Button 
+                    className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white shadow-lg hover:shadow-xl transition-all duration-200"
+                    title="Add New Beneficiary"
+                  >
+                    <Users className="w-4 h-4 mr-2" />
+                    Add Beneficiary
+                </Button>
                 </div>
-                <div>
-                  <Input
-                    value={formData.currency}
-                    onChange={(e) => handleInputChange('currency', e.target.value)}
-                    placeholder="ENTER CURRENCY NAME"
-                    className="mt-6"
-                  />
-                </div>
-              </div>
-
-              {/* Amount */}
-              <div className="mb-4">
-                <Label htmlFor="amount" className="text-sm">Amount *</Label>
-                <Input
-                  id="amount"
-                  type="number"
-                  value={formData.amount}
-                  onChange={(e) => handleInputChange('amount', e.target.value)}
-                  placeholder="0.00"
-                  className="mt-1"
-                />
-              </div>
-
-              {/* SGD Amount Checkbox */}
-              <div className="mb-4 flex items-center space-x-2">
-                <Checkbox 
-                  id="sgdAmount" 
-                  checked={sgdAmount}
-                  onCheckedChange={(checked) => setSgdAmount(checked as boolean)}
-                />
-                <Label htmlFor="sgdAmount" className="cursor-pointer text-sm">
-                  SGD Amount
-                </Label>
-              </div>
-
-              {/* Customer */}
-              <div className="mb-4">
-                <Label className="text-sm">Customer</Label>
-                <div className="h-10 border border-input rounded-md mt-1"></div>
-              </div>
-
-              {/* Ex.Rate */}
-              <div className="mb-4">
-                <Label htmlFor="exRate" className="text-sm">Ex.Rate *</Label>
-                <Input
-                  id="exRate"
-                  type="number"
-                  value={formData.exRate}
-                  onChange={(e) => handleInputChange('exRate', e.target.value)}
-                  placeholder="0.000000000"
-                  className="mt-1 text-right"
-                />
-              </div>
-
-              {/* Conv.Rate */}
-              <div className="mb-4">
-                <Label htmlFor="convRate" className="text-sm">Conv.Rate *</Label>
-                <Input
-                  id="convRate"
-                  type="number"
-                  value={formData.convRate}
-                  onChange={(e) => handleInputChange('convRate', e.target.value)}
-                  placeholder="0.00"
-                  className="mt-1 text-right"
-                />
-              </div>
-
-              {/* SGD Amount */}
-              <div className="mb-4">
-                <Label htmlFor="sgdAmountValue" className="text-sm">SGD Amount</Label>
-                <Input
-                  id="sgdAmountValue"
-                  type="number"
-                  value={formData.sgdAmountValue}
-                  onChange={(e) => handleInputChange('sgdAmountValue', e.target.value)}
-                  placeholder="Amount"
-                  className="mt-1"
-                />
-              </div>
-
-              {/* Comm */}
-              <div className="mb-4">
-                <Label htmlFor="comm" className="text-sm">Comm</Label>
-                <Input
-                  id="comm"
-                  type="number"
-                  value={formData.comm}
-                  onChange={(e) => handleInputChange('comm', e.target.value)}
-                  className="mt-1 text-right"
-                />
-              </div>
-
-              {/* Total */}
+                <table className="min-w-[800px] w-full text-sm">
+                  <tbody>
+                    <tr>
+                      <td colSpan={2}>
+                        <Select2
+                          id="beneficiarySelect"
+                          classNamePrefix="select"
+                          options={beneficiaries.map((b) => ({ value: b.id, label: b.name }))}
+                          placeholder="Select Beneficiary"
+                          className="mt-2 w-full"
+                          onChange={(value) => handleBeneficiarySelect(value)}
+                        />
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <Label className="text-sm mt-2">Beneficiary Name</Label>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td colSpan={2}>
+                        <Input
+                          id="beneName"
+                          type="text"
+                          inputMode="text"
+                          value={formData.beneficiaryName}
+                          onChange={(e) => handleInputChange('beneName', e.target.value.toUpperCase())}
+                          placeholder="Enter Name"
+                          className="mt-2 w-full"
+                        />
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <Label className="text-sm mt-2">
+                          Bank Details<span className="text-red-500">*</span>
+                        </Label>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="pr-2">
+                        <Input
+                          id="bankBranch"
+                          type="text"
+                          inputMode="text"
+                          value={formData.bankBranch}
+                          onChange={(e) => handleInputChange('bankBranch', e.target.value.toLocaleUpperCase())}
+                          placeholder="Enter Bank Branch"
+                          className="mt-2"
+                        />
+                      </td>
+                      <td>
+                        <Input
+                          id="bankName"
+                          type="text"
+                          inputMode="text"
+                          value={formData.bankName}
+                          onChange={(e) => handleInputChange('bankName', e.target.value.toLocaleUpperCase())}
+                          placeholder="Enter Bank Name"
+                          className="mt-2"
+                        />
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="pr-2">
+                        <Input
+                          id="bankAccountNumber"
+                          type="text"
+                          inputMode="numeric"
+                          value={formData.bankAccountNumber}
+                          onChange={(e) => handleInputChange('bankAccountNumber', e.target.value.toLocaleUpperCase())}
+                          placeholder="Enter Bank Account Number"
+                          className="mt-2"
+                        />
+                      </td>
+                      <td>
+                        <Select2
+                          id="swiftCode"
+                          classNamePrefix="select"
+                          options={swiftCodeOptions}
+                          placeholder="Select Swift Code"
+                          className="mt-2 w-full"
+                          value={swiftCodeOptions.find(opt => opt.value === formData.swiftCode) || null}
+                          onChange={(selected) =>
+                            handleInputChange('swiftCode', selected ? selected.value : '')
+                          }
+                        />
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <Label className="text-sm mt-2">
+                          Contact Details
+                        </Label>
+                      </td>
+                    </tr>
+                    <tr>
+                    <td className="pr-2">
+                      <Select2
+                        id="bene_country"
+                        classNamePrefix="select"
+                        options={countryOptions}
+                        placeholder="Select Country"
+                        className="mt-2"
+                      />
+                    </td>
+                    <td>
+                        <Input
+                          id="bene-address"
+                          type="text"
+                          inputMode="text"
+                          value={formData.beneficiaryAddress}
+                          onChange={(e) => handleInputChange('beneficiaryAddress', e.target.value.toUpperCase())}
+                          placeholder="Enter Address"
+                          className="mt-2 w-full"
+                        />
+                      </td>
+                    </tr>
+                    
+                    <tr className="w-full">
+                      <td className="pr-2">
+                       <Input
+                          id="mobile_no"
+                          type="tel"
+                          inputMode="tel"
+                          value={formData.beneficiaryTelephone}
+                          onChange={(e) => handleInputChange('beneficiaryTelephone', e.target.value)}
+                          placeholder="Enter Mobile Number"
+                          className="mt-2 w-full"
+                        />
+                      </td>
+                      <td>
+                      <Input
+                        id="bene-postalCode"
+                        type="text"
+                        inputMode="decimal"
+                        value={formData.postalCode}
+                        onChange={(e) => handleInputChange('beneficiaryPostalCode', e.target.value)}
+                        placeholder="Enter Postal Code"
+                        className="mt-2"
+                      />
+                    </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <Label className="text-sm mt-2">
+                          Other Details<span className="text-red-500">*</span>
+                        </Label>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="pr-2"> 
+                        <Select2
+                        id="screeningType"
+                        classNamePrefix="select"
+                        options={screeningTypeOptions}
+                        placeholder="Select Screening Type"
+                        className="mt-2 w-full"
+                        value={screeningTypeOptions.find(opt => opt.value === formData.screeningType) || null}
+                          onChange={(selected) =>
+                            handleInputChange('screeningType', selected ? selected.value : '')
+                          }
+                      />
+                      </td>
+                      <td >
+                        <Select2
+                        id="relationship"
+                        classNamePrefix="select"
+                        options={RelationshipOptions}
+                        placeholder="Select Relationship"
+                        className="mt-2"
+                      />
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="pr-2">
+                        <Select2
+                        id="sourceOfFund"
+                        classNamePrefix="select"
+                        options={sourceOfFundOptions}
+                        placeholder="Select Source of Fund"
+                        className="mt-2"
+                      />
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+            </Card>
+            <Card className="p-6 max-w-[500px]" style={{width: '100%', maxWidth: '550px'}}>
               <div>
-                <Label htmlFor="total" className="text-sm">Total (sS)</Label>
-                <Input
-                  id="total"
-                  type="number"
-                  value={formData.total}
-                  onChange={(e) => handleInputChange('total', e.target.value)}
-                  placeholder="Total"
-                  className="mt-1"
-                />
+                <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                  <User className="w-5 h-5" />
+                  Transaction Details
+                </h2>
+              </div> 
+              <div className="xoverflow-x-auto">
+                <table className="min-w-[800px] w-full text-sm">
+                  <tbody>
+                    <tr>
+                      <td>
+                        <Label htmlFor="purpose" className="text-sm">
+                          Purpose<span className="text-red-500">*</span></Label>
+                      </td>
+                      <td>
+                        <Select2
+                          className="mt-2 w-full"
+                          classNamePrefix="select"
+                          name="purpose"
+                          options={purposeOptions}
+                          value={purposeOptions.find(opt => opt.value === formData.purpose) || null}
+                          onChange={(selected) =>
+                            handleInputChange('purpose', selected ? selected.value : '')
+                          }
+                          placeholder="Select Purpose"
+                        />
+                      </td>
+                    </tr>
+
+                    {formData.purpose === 'others' && (
+                      <tr>
+                        <td>
+                          <Label htmlFor="transactionRemarks" className="text-sm">Remarks</Label>
+                        </td>
+                        <td>
+                          <Textarea
+                            id="transactionRemarks"
+                            value={formData.transactionRemarks}
+                            onChange={(e) => handleInputChange('transactionRemarks', e.target.value)}
+                            placeholder="REMARKS"
+                            className="mt-1 min-h-[50px]"
+                          />
+                          <p className="text-xs text-muted-foreground mt-1 text-right">
+                            Remaining characters: {100 - formData.transactionRemarks.length}
+                          </p>
+                        </td>
+                      </tr>
+                    )}
+
+                    <tr>
+                      <td>
+                        <Label className="text-sm">Service Type</Label>
+                      </td>
+                      <td>
+                        <Select2
+                          className="mt-2 w-full"
+                          classNamePrefix="select"
+                          name="serviceType"
+                          options={serviceTypeOptions}
+                          placeholder="Select Service Type"  
+                          value={
+                            formData.serviceType
+                              ? { value: formData.serviceType, label: formData.serviceType }
+                              : null
+                          }
+                          onChange={(selected) => {
+                            if (selected) {
+                              const type = selected.value;
+                              setFormData((prev) => ({
+                                ...prev,
+                                serviceType: type,
+                                serviceFee:
+                                  type === "Normal"
+                                    ? "5.00"
+                                    : type === "Express"
+                                    ? "10.00"
+                                    : prev.serviceFee, // keep previous if other type
+                              }));
+                            }
+                          }}               
+                        />
+
+                      </td>
+                    </tr>
+
+                    <tr>
+                    <td>
+                      <Label className="text-sm">Currency</Label>
+                    </td>
+                    <td className="flex gap-2">
+                      {/* Short code dropdown (1/3 width) */}
+                      <Select2
+                        className="mt-2 w-1/3"
+                        classNamePrefix="select"
+                        name="currencyCode"
+                        options={currencyOptions}
+                        value={currencyOptions.find(opt => opt.value === Number(formData.currency)) || null}
+                        onChange={(selected) => {
+                          handleInputChange('currency', selected ? String(selected.label) : '');     // code
+                        }}
+                        placeholder="CODE"
+                      />
+                      <Input
+                        id="currencyName"
+                        className="mt-2 w-2/3"
+                        value={
+                          currencyOptions.find(opt => opt.name === formData.currency)?.name || ''
+                        }
+                        readOnly
+                      />
+                    </td>
+                  </tr>
+                    <tr>
+                      <td>
+                        <Label htmlFor="amount" className="text-sm">
+                          Amount <span className="text-red-500">*</span>
+                        </Label>
+                      </td>
+                      <td className="flex items-center gap-2">
+                        {/* Input takes 2/3 */}
+                        <Input
+                          id="amount"
+                          type="number"
+                          value={formData.amount}
+                          onChange={(e) => handleInputChange('amount', e.target.value)}
+                          placeholder="0.00"
+                          className="mt-2 w-2/3"
+                        />
+
+                        {/* Radio takes 1/3, aligned with input */}
+                        <div className="flex items-center w-1/3">
+                          <Checkbox
+                            id="sgdAmount"
+                            checked={sgdAmount}
+                            onCheckedChange={(checked) => setSgdAmount(checked as boolean)}
+                          />
+                          <Label htmlFor="sgdAmount" className="cursor-pointer text-sm ml-2">
+                            Use SGD
+                          </Label>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <Label htmlFor="exRate" className="text-sm">
+                          Ex.Rate<span className="text-red-500">*</span>
+                        </Label>
+                      </td>
+                      <td>
+                        <Input
+                          id="exRate"
+                          type="number"
+                          value={formData.exRate}
+                          onChange={(e) => handleInputChange('exRate', e.target.value)}
+                          placeholder="0.000000000"
+                          className="mt-2 text-right"
+                        />
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <Label htmlFor="convRate" className="text-sm">
+                          Conv.Rate<span className="text-red-500">*</span>
+                        </Label>
+                      </td>
+                      <td>
+                        <Input
+                          id="convRate"
+                          type="number"
+                          value={formData.convRate}
+                          onChange={(e) => handleInputChange('convRate', e.target.value)}
+                          placeholder="0.00"
+                          className="mt-2 text-right"
+                        />
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <Label htmlFor="sgdAmountValue" className="text-sm">
+                          SGD Amount<span className="text-red-500">*</span>
+                        </Label>
+                      </td>
+                      <td>
+                        <Input
+                          id="sgdAmountValue"
+                          type="number"
+                          value={formData.sgdAmountValue}
+                          onChange={(e) => handleInputChange('sgdAmountValue', e.target.value)}
+                          placeholder="Amount"
+                          className="mt-2 text-right"
+                        />
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <Label htmlFor="serviceFee" className="text-sm">
+                          Service Fee<span className="text-red-500">*</span>
+                        </Label>
+                      </td>
+                      <td>
+                        <Input
+                          id="serviceFee"
+                          type="number"
+                          value={formData.serviceFee}
+                          placeholder="Amount"
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              serviceFee: e.target.value, // manual override
+                            }))
+                          }
+                          className="mt-2 text-right"
+                        />
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <Label htmlFor="total" className="text-sm">
+                          Total
+                        </Label>
+                      </td>
+                      <td>
+                        <Input
+                          id="total"
+                          type="number"
+                          value={formData.total}
+                          onChange={(e) => handleInputChange('total', e.target.value)}
+                          placeholder="Total"
+                          className="mt-2"
+                        />
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             </Card>
           </div>
-        </div>
-
-        {/* Agent Details Section */}
-        <div className="mt-6">
-          <h3 className="text-sidebar-foreground mb-4">Agent Details</h3>
-          
-          {/* Agent Code, Name, Type Row */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-            <div>
-              <Label htmlFor="agentCode" className="text-sm text-blue-600">Agent Code</Label>
-              <Input
-                id="agentCode"
-                value={formData.agentCode}
-                onChange={(e) => handleInputChange('agentCode', e.target.value)}
-                placeholder="PLEASE ENTER AGENT CODE"
-                className="mt-1"
-              />
+          {/* Action Buttons */}
+            <div className="flex justify-end gap-3 mt-6 pt-6 border-t">
+              <Button 
+                type="button" 
+                variant="outline"
+                title="Cancel Transaction"
+              >
+                Cancel
+              </Button>
+              <Button 
+                type="button" 
+                onClick={handleSaveTransaction}
+                title="Save Transaction"
+              >
+                Save Transaction
+              </Button>
             </div>
-            <div>
-              <Label htmlFor="agentName" className="text-sm">Agent Name</Label>
-              <Input
-                id="agentName"
-                value={formData.agentName}
-                onChange={(e) => handleInputChange('agentName', e.target.value)}
-                placeholder="PLEASE ENTER AGENT NAME"
-                className="mt-1"
-              />
-            </div>
-            <div>
-              <Label htmlFor="agentType" className="text-sm">Agent Type</Label>
-              <Input
-                id="agentType"
-                value={formData.agentType}
-                onChange={(e) => handleInputChange('agentType', e.target.value)}
-                placeholder="AGENT TYPE"
-                className="mt-1"
-              />
-            </div>
-          </div>
-
-          {/* Agent Details Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-6">
-            {/* Left Column */}
-            <div className="space-y-3">
-              <div className="flex items-center gap-4">
-                <Label className="text-sm w-24">Code</Label>
-                <span className="text-muted-foreground">:</span>
-                <Input
-                  value={formData.agentDetailsCode}
-                  onChange={(e) => handleInputChange('agentDetailsCode', e.target.value)}
-                  className="flex-1"
-                />
-              </div>
-              <div className="flex items-center gap-4">
-                <Label className="text-sm w-24">Name</Label>
-                <span className="text-muted-foreground">:</span>
-                <Input
-                  value={formData.agentDetailsName}
-                  onChange={(e) => handleInputChange('agentDetailsName', e.target.value)}
-                  className="flex-1"
-                />
-              </div>
-              <div className="flex items-center gap-4">
-                <Label className="text-sm w-24">Currency</Label>
-                <span className="text-muted-foreground">:</span>
-                <Input
-                  value={formData.agentCurrency}
-                  onChange={(e) => handleInputChange('agentCurrency', e.target.value)}
-                  className="flex-1"
-                />
-              </div>
-              <div className="flex items-center gap-4">
-                <Label className="text-sm w-24">Amount</Label>
-                <span className="text-muted-foreground">:</span>
-                <Input
-                  value={formData.agentAmount}
-                  onChange={(e) => handleInputChange('agentAmount', e.target.value)}
-                  className="flex-1"
-                />
-              </div>
-            </div>
-
-            {/* Right Column */}
-            <div className="space-y-3">
-              <div className="flex items-center gap-4">
-                <Label className="text-sm w-24">Name</Label>
-                <span className="text-muted-foreground">:</span>
-                <Input
-                  value={formData.agentDetailsName2}
-                  onChange={(e) => handleInputChange('agentDetailsName2', e.target.value)}
-                  className="flex-1"
-                />
-              </div>
-              <div className="flex items-center gap-4">
-                <Label className="text-sm w-24">Address 1</Label>
-                <span className="text-muted-foreground">:</span>
-                <Input
-                  value={formData.agentAddress1}
-                  onChange={(e) => handleInputChange('agentAddress1', e.target.value)}
-                  className="flex-1"
-                />
-              </div>
-              <div className="flex items-center gap-4">
-                <Label className="text-sm w-24">Address 2</Label>
-                <span className="text-muted-foreground">:</span>
-                <Input
-                  value={formData.agentAddress2}
-                  onChange={(e) => handleInputChange('agentAddress2', e.target.value)}
-                  className="flex-1"
-                />
-              </div>
-              <div className="flex items-center gap-4">
-                <Label className="text-sm w-24">Address 3</Label>
-                <span className="text-muted-foreground">:</span>
-                <Input
-                  value={formData.agentAddress3}
-                  onChange={(e) => handleInputChange('agentAddress3', e.target.value)}
-                  className="flex-1"
-                />
-              </div>
-              <div className="flex items-center gap-4">
-                <Label className="text-sm w-24">Bank</Label>
-                <span className="text-muted-foreground">:</span>
-                <Input
-                  value={formData.agentBank}
-                  onChange={(e) => handleInputChange('agentBank', e.target.value)}
-                  className="flex-1"
-                />
-              </div>
-              <div className="flex items-center gap-4">
-                <Label className="text-sm w-24">Account</Label>
-                <span className="text-muted-foreground">:</span>
-                <Input
-                  value={formData.agentAccount}
-                  onChange={(e) => handleInputChange('agentAccount', e.target.value)}
-                  className="flex-1"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Agent Details Action Buttons */}
-          <div className="flex justify-end gap-3 mb-6">
-            <Button 
-              type="button" 
-              className="bg-blue-500 hover:bg-blue-600"
-              title="Update Agent Details"
-            >
-              Update
-            </Button>
-            <Button 
-              type="button" 
-              className="bg-blue-500 hover:bg-blue-600"
-              title="Save Agent Details"
-            >
-              Save
-            </Button>
-            <Button 
-              type="button" 
-              className="bg-blue-500 hover:bg-blue-600"
-              title="Clear Agent Details"
-            >
-              Clear
-            </Button>
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex justify-end gap-3 mt-6 pt-6 border-t">
-          <Button 
-            type="button" 
-            variant="outline"
-            title="Cancel Transaction"
-          >
-            Cancel
-          </Button>
-          <Button 
-            type="button" 
-            variant="outline"
-            title="Reset Form"
-          >
-            Reset
-          </Button>
-          <Button 
-            type="button" 
-            onClick={handleSaveTransaction}
-            title="Save Transaction"
-          >
-            Save Transaction
-          </Button>
-        </div>
-      </Card>
         </>
       )}
 
       {/* Mass Create Tab */}
       {activeTab === 'mass-create' && (
         <div className="space-y-6">
-          {/* Header Card */}
-          <Card className="p-6 bg-gradient-to-r from-blue-50 to-white border-l-4 border-l-blue-600">
-            <div className="flex items-start gap-4">
-              <div className="p-3 bg-blue-600 rounded-lg">
-                <FileSpreadsheet className="w-6 h-6 text-white" />
-              </div>
-              <div className="flex-1">
-                <h2 className="text-lg mb-2">Bulk Customer Upload</h2>
-                <p className="text-muted-foreground text-sm">
-                  Upload multiple customers at once using our Excel template. This streamlined process allows you to add individual or corporate senders efficiently.
-                </p>
-              </div>
-            </div>
-          </Card>
 
           {/* Step 1: Download Template */}
           <Card className="p-6 hover:shadow-md transition-shadow">
@@ -2262,7 +2164,7 @@ export function Remit({ initialView = null }: RemitProps) {
                 <div>
                   <h3 className="mb-2">Download Template</h3>
                   <p className="text-sm text-muted-foreground">
-                    Select the appropriate template based on your receiver type and download it to get started.
+                    Select the appropriate template based on your Sender type and download it to get started.
                   </p>
                 </div>
                 
@@ -2270,11 +2172,11 @@ export function Remit({ initialView = null }: RemitProps) {
                 
                 <div className="flex items-center gap-3">
                   <div className="flex-1 max-w-md">
-                    <Label htmlFor="receiverType" className="text-sm mb-2 block">Receiver Type</Label>
+                    <Label htmlFor="senderType" className="text-sm mb-2 block">Sender Type</Label>
                     <select 
-                      id="receiverType"
-                      value={receiverType}
-                      onChange={(e) => setReceiverType(e.target.value)}
+                      id="senderType"
+                      value={senderType}
+                      onChange={(e) => setSenderType(e.target.value)}
                       className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <option value="individual">Individual Senders</option>
@@ -2282,32 +2184,15 @@ export function Remit({ initialView = null }: RemitProps) {
                     </select>
                   </div>
                   
-                  <div className="flex items-end">
-                    <Button 
-                      className="bg-blue-600 hover:bg-blue-700 text-white gap-2 h-11"
-                      onClick={() => {
-                        // Download template logic
-                        const link = document.createElement('a');
-                        link.href = '#'; // Replace with actual template URL
-                        link.download = `${receiverType}_senders_template.xlsx`;
-                        // link.click();
-                        console.log('Downloading template for:', receiverType);
-                      }}
-                      title="Download Excel Template"
+                  <div className="flex items-end mt-6">
+                    <Button
+                      onClick={handleDownload} // Added the click handler here
+                      className="gap-2 h-11 bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white shadow-lg hover:shadow-xl transition-all duration-200"
+                      title={`Download ${senderType} Template`}
                     >
                       <Download className="w-4 h-4" />
                       Download Template
                     </Button>
-                  </div>
-                </div>
-
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                  <div className="flex items-start gap-3">
-                    <FileText className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-                    <div className="text-sm space-y-1">
-                      <p className="text-blue-900">Template includes the following fields:</p>
-                      <p className="text-blue-700">Customer Name, NRIC/Passport, Contact Number, Address, Nationality, and more.</p>
-                    </div>
                   </div>
                 </div>
               </div>
@@ -2326,6 +2211,172 @@ export function Remit({ initialView = null }: RemitProps) {
                   <p className="text-sm text-muted-foreground">
                     Fill out the downloaded template with customer information and upload it here. Only one file can be processed at a time.
                   </p>
+                </div>
+                <div className="flex flex-col space-y-3 mb-8">
+                  <label className="text-xs font-bold uppercase text-gray-500">Sender Type</label>
+                  
+                  <div className="flex gap-4">
+                    {/* Customer Option */}
+                    <label className={`
+                      relative px-3 py-2 cursor-pointer transition-all
+                      ${selectedType === 'individual' 
+                        ? 'bg-blue-50/50 ring-1 ring-blue-600' 
+                        : 'bg-white'}
+                    `}>
+                      <input 
+                        type="radio" 
+                        name="category" 
+                        value="individual"
+                        className="sr-only" // Hides the default radio button
+                        onChange={() => setSelectedType('individual')}
+                        checked={selectedType === 'individual'}
+                      />
+                      <div className="flex gap-3 items-center">
+                        {/* Custom Radio Circle Replacement */}
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${selectedType === 'individual' ? 'border-blue-600' : 'border-gray-300'}`}>
+                          {selectedType === 'individual' && <div className="w-2.5 h-2.5 rounded-full bg-blue-600" />}
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className={`font-semibold ${selectedType === 'individual' ? 'text-blue-700' : 'text-gray-600'}`}>
+                            Individual
+                          </span>
+                        </div>
+                      </div>
+                    </label>
+
+                    {/* Corporate Option */}
+                    <label className={`
+                      relative px-3 py-2 cursor-pointer transition-all
+                      ${selectedType === 'corporate' 
+                        ? 'bg-blue-50/50 ring-1 ring-blue-600' 
+                        : 'bg-white'}
+                    `}>
+                      <input 
+                        type="radio" 
+                        name="category" 
+                        value="corporate"
+                        className="sr-only"
+                        onChange={() => setSelectedType('corporate')}
+                        checked={selectedType === 'corporate'}
+                      />
+                      <div className="flex gap-3 items-center ">
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${selectedType === 'corporate' ? 'border-blue-600' : 'border-gray-300'}`}>
+                          {selectedType === 'corporate' && <div className="w-2.5 h-2.5 rounded-full bg-blue-600" />}
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className={`font-semibold ${selectedType === 'corporate' ? 'text-blue-700' : 'text-gray-600'}`}>
+                            Corporate
+                          </span>
+                        </div>
+                      </div>
+                    </label>
+                  </div>
+                  {/* CONDITIONAL DROPDOWN: Shows only when Corporate is selected */}
+                  {selectedType === 'corporate' && (
+                    <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
+                      <div className="max-w-md">
+                      <Select2
+                        classNamePrefix="select"
+                        options={customer} // This should be your list from the database
+                        value={customer ? { value: customer.customer_id, label: `${customer.customer_code} - ${customer.name}`, data: customer } : null}
+                        onChange={(selected) => setSelectedCorporate(selected)}
+                        placeholder="Search for corporate customer..."
+                        isSearchable
+                        styles={{
+                          control: (base) => ({
+                            ...base,
+                            minHeight: '40px',
+                            borderRadius: '8px'
+                          })
+                        }}
+                      />
+                      </div>
+                      <p className="text-[8px] text-muted-foreground italic">
+                        * Uploaded templates will be linked to this specific corporate account.
+                      </p>
+                    </div>
+                  )}
+                </div>
+                <div className="space-y-4">
+                  {rows.map((row, index) => (
+                    <div
+                      key={index}
+                      className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end border-b pb-4 md:border-0 md:pb-0"
+                    >
+                      {/* 1. Currency */}
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-bold uppercase text-gray-500">Currency</label>
+                        <Select2
+                          classNamePrefix="select"
+                          options={currencyOptions}
+                          value={currencyOptions.find(opt => opt.label === row.currency) || null}
+                          onChange={(selected) => handleRowChange(index, "currency", selected?.label || "")}
+                          placeholder="Select"
+                        />
+                      </div>
+
+                      {/* 2. Rates */}
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-bold uppercase text-gray-500">Rates</label>
+                        <Input
+                          type="text"
+                          inputMode="decimal"
+                          placeholder="0.0000000"
+                          value={row.rate}
+                          onChange={(e) => handleRowChange(index, "rate", e.target.value)}
+                        />
+                      </div>
+
+                      {/* 3. Amount Filter (NEW) */}
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-bold uppercase text-gray-500">Amount Filter</label>
+                        <div className="relative">
+                          <Input
+                            type="text"
+                            placeholder="<1000"
+                            value={row.amountFilter}
+                            onChange={(e) => handleRowChange(index, "amountFilter", e.target.value)}
+                          />
+                        </div>
+                      </div>
+
+                      {/* 4. Service Fee */}
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-bold uppercase text-gray-500">Service Fee</label>
+                        <Input
+                          type="text"
+                          inputMode="decimal"
+                          placeholder="0.00"
+                          value={row.fee}
+                          onChange={(e) => handleRowChange(index, "fee", e.target.value)}
+                        />
+                      </div>
+
+                      {/* 5. Actions */}
+                      <div className="flex items-center gap-2 pb-[2px]">
+                        {rows.length > 1 && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-10 w-10 text-gray-400 hover:text-red-500 hover:bg-red-50 border border-gray-200"
+                            onClick={() => removeRow(index)}
+                          >
+                            <X className="w-4 h-4" />
+                          </Button>
+                        )}
+                        
+                        {index === rows.length - 1 && (
+                          <Button
+                            className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white shadow-lg hover:shadow-xl transition-all duration-200"
+                            onClick={addRow}
+                          >
+                            <Plus className="w-4 h-4 mr-1" />
+                            <span className="text-xs">Add Row</span>
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
                 </div>
                 
                 <Separator />
@@ -2420,7 +2471,7 @@ export function Remit({ initialView = null }: RemitProps) {
                 </p>
               </div>
               <Button 
-                className="bg-blue-600 hover:bg-blue-700 text-white px-8 gap-2"
+                className="px-8 gap-2 bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white shadow-lg hover:shadow-xl transition-all duration-200"
                 disabled={!massCreateFile}
                 onClick={() => {
                   if (massCreateFile) {
@@ -2504,7 +2555,7 @@ export function Remit({ initialView = null }: RemitProps) {
                 <Button 
                   variant="outline" 
                   onClick={handleDownloadTemplate}
-                  className="border-blue-600 text-blue-600 hover:bg-blue-50"
+                  className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white shadow-lg hover:shadow-xl transition-all duration-200"
                 >
                   <Download className="w-4 h-4 mr-2" />
                   Download Template
@@ -2908,61 +2959,109 @@ export function Remit({ initialView = null }: RemitProps) {
       <Dialog open={showAssignAgentDialog} onOpenChange={setShowAssignAgentDialog}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="text-xl">Assign Agent</DialogTitle>
+            <DialogTitle className="text-xl">Convert to Post</DialogTitle>
             <DialogDescription>
-              Assign agent details to convert {selectedUnpostTransactions.length} transaction(s) to Posted
+              Assign details to convert {selectedUnpostTransactions.length} transaction(s) to Posted
             </DialogDescription>
           </DialogHeader>
           
-          <div className="space-y-6 py-4">
+          <div className="space-y-2 py-2">
             {/* Selected Transactions Summary */}
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-              <div className="flex items-center gap-2 text-sm text-blue-900">
-                <FileText className="w-4 h-4" />
-                <span className="font-medium">
-                  {selectedUnpostTransactions.length} Transaction{selectedUnpostTransactions.length !== 1 ? 's' : ''} Selected
-                </span>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-sm text-blue-900">
+                    <FileText className="w-4 h-4" />
+                    <span className="font-medium">
+                      {selectedUnpostTransactions.length} Transaction{selectedUnpostTransactions.length !== 1 ? 's' : ''} Selected
+                    </span>
+                  </div>
+                  <span className="text-sm font-semibold text-blue-900">
+                    Total: SGD {transactions
+                      .filter(t => selectedUnpostTransactions.includes(t.id))
+                      .reduce((sum, t) => sum + t.totalAmount, 0)
+                      .toFixed(2)}
+                  </span>
+                </div>
               </div>
             </div>
 
-            {/* Agent Details Form */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="assignAgentCode" className="text-sm font-medium">
-                  Agent/Code <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  id="assignAgentCode"
-                  placeholder="Enter agent code"
-                  value={assignAgentData.agentCode}
-                  onChange={(e) => setAssignAgentData(prev => ({ ...prev, agentCode: e.target.value }))}
-                  className="h-10"
-                />
-              </div>
+            {/* Assign Type Dropdown */}
+            <div className="space-y-2">
+              <Label htmlFor="assignType" className="text-sm font-medium">
+                Assign Type <span className="text-red-500">*</span>
+              </Label>
+              <Select2
+                classNamePrefix="select"
+                name="assignType"
+                options={assignTypeOptions}
+                value={
+                  assignTypeOptions.find(
+                    (opt) => opt.value === assignAgentData.assignType
+                  ) || null
+                }
+                onChange={(selected) => {
+                  if (selected) {
+                    setAssignAgentData((prev) => ({
+                      ...prev,
+                      assignType: selected.value,
+                      agentCode: "",
+                      stock: "",
+                      currency: "",
+                      rates: "",
+                      comm: "",
+                    }));
+                  }
+                }}
+                placeholder="Select Assign Type"
+                className="h-10 w-full rounded-md border border-input bg-background text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+
+            {/* By Agent Form */}
+            {assignAgentData.assignType === 'byAgent' && (
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-2">
+                  <Label htmlFor="assignAgentCode" className="text-sm font-medium">
+                    Agent Code <span className="text-red-500">*</span>
+                  </Label>
+                  <Select2
+                    classNamePrefix="select"
+                    name="assignAgentCode"
+                    options={agentCodeOptions}
+                    value={
+                      agentCodeOptions.find(
+                        (opt) => opt.value === assignAgentData.agentCode
+                      ) || null
+                    }
+                    onChange={(selected) => {
+                      if (selected) {
+                        setAssignAgentData((prev) => ({
+                          ...prev,
+                          agentCode: selected.value,
+                        }));
+                      }
+                    }}
+                    placeholder="Select Agent Code"
+                    className="h-10 w-full rounded-md border border-input bg-background text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                </div>
 
               <div className="space-y-2">
                 <Label htmlFor="assignCurrency" className="text-sm font-medium">
                   Currency <span className="text-red-500">*</span>
                 </Label>
-                <select
-                  id="assignCurrency"
-                  value={assignAgentData.currency}
-                  onChange={(e) => setAssignAgentData(prev => ({ ...prev, currency: e.target.value }))}
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <option value="">Select currency</option>
-                  <option value="SGD">SGD - Singapore Dollar</option>
-                  <option value="USD">USD - US Dollar</option>
-                  <option value="EUR">EUR - Euro</option>
-                  <option value="GBP">GBP - British Pound</option>
-                  <option value="JPY">JPY - Japanese Yen</option>
-                  <option value="MYR">MYR - Malaysian Ringgit</option>
-                  <option value="IDR">IDR - Indonesian Rupiah</option>
-                  <option value="PHP">PHP - Philippine Peso</option>
-                  <option value="THB">THB - Thai Baht</option>
-                  <option value="INR">INR - Indian Rupee</option>
-                  <option value="CNY">CNY - Chinese Yuan</option>
-                </select>
+                <Select2
+                  classNamePrefix="select"
+                  name="assignCurrency"
+                  options={currencyOptions}
+                  value={currencyOptions.find(opt => opt.value === Number(formData.currency)) || null}
+                  onChange={(selected) => {
+                    handleInputChange('currency', selected ? String(selected.label) : '');     // code
+                  }}
+                  placeholder="Select Currency"
+                  className="h-10 w-full rounded-md border border-input bg-background text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
               </div>
 
               <div className="space-y-2">
@@ -2980,26 +3079,89 @@ export function Remit({ initialView = null }: RemitProps) {
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="assignComm" className="text-sm font-medium">
-                  Comm <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  id="assignComm"
-                  type="number"
-                  step="0.01"
-                  placeholder="0.00"
-                  value={assignAgentData.comm}
-                  onChange={(e) => setAssignAgentData(prev => ({ ...prev, comm: e.target.value }))}
-                  className="h-10"
-                />
+                <div className="space-y-2">
+                  <Label htmlFor="assignComm" className="text-sm font-medium">
+                    Service Fee <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="assignComm"
+                    type="number"
+                    step="0.01"
+                    placeholder="0.00"
+                    value={assignAgentData.serviceFee}
+                    onChange={(e) => setAssignAgentData(prev => ({ ...prev, comm: e.target.value }))}
+                    className="h-10"
+                  />
+                </div>
               </div>
-            </div>
+            )}
+
+            {/* By Stock Form */}
+            {assignAgentData.assignType === 'byStock' && (
+              <div>
+                <div className="space-y-2">
+                  <Label htmlFor="assignStock" className="text-sm font-medium">
+                    Stock <span className="text-red-500">*</span>
+                  </Label>
+                  <Select2
+                    classNamePrefix="select"
+                    name="assignStock"
+                    options={stockOptions}
+                    value={
+                      stockOptions.find(
+                        (opt) => opt.value === assignAgentData.stock
+                      ) || null
+                    }
+                    onChange={(selected) => {
+                      if (selected) {
+                        setAssignAgentData((prev) => ({
+                          ...prev,
+                          stock: selected.value,
+                        }));
+                      }
+                    }}
+                    placeholder="Select Stock"
+                    className="h-10 w-full rounded-md border border-input bg-background text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="assignRates" className="text-sm font-medium">
+                      Rates <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="assignRates"
+                      type="number"
+                      step="0.0001"
+                      placeholder="0.0000"
+                      value={assignAgentData.rates}
+                      onChange={(e) => setAssignAgentData(prev => ({ ...prev, rates: e.target.value }))}
+                      className="h-10"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="assignServiceFee" className="text-sm font-medium">
+                      Service Fee <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="assignServiceFee"
+                      type="number"
+                      step="0.01"
+                      placeholder="0.00"
+                      value={assignAgentData.serviceFee}
+                      onChange={(e) => setAssignAgentData(prev => ({ ...prev, serviceFee: e.target.value }))}
+                      className="h-10"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Info Message */}
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
               <p className="text-sm text-amber-900">
-                <span className="font-medium">Note:</span> These agent details will be applied to all selected transactions before converting them to Posted status.
+                <span className="font-medium">Note:</span> These details will be applied to all selected transactions before converting them to Posted status.
               </p>
             </div>
           </div>
@@ -3010,10 +3172,12 @@ export function Remit({ initialView = null }: RemitProps) {
               onClick={() => {
                 setShowAssignAgentDialog(false);
                 setAssignAgentData({
+                  assignType: '',
                   agentCode: '',
+                  stock: '',
                   currency: '',
                   rates: '',
-                  comm: ''
+                  serviceFee: ''
                 });
               }}
             >
@@ -3021,8 +3185,13 @@ export function Remit({ initialView = null }: RemitProps) {
             </Button>
             <Button
               onClick={handleConfirmAssignAgent}
-              className="bg-green-600 hover:bg-green-700"
-              disabled={!assignAgentData.agentCode || !assignAgentData.currency || !assignAgentData.rates || !assignAgentData.comm}
+              className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white shadow-lg hover:shadow-xl transition-all duration-200"
+              disabled={
+                !assignAgentData.assignType ||
+                (assignAgentData.assignType === 'byAgent'
+                  ? !assignAgentData.agentCode || !assignAgentData.currency || !assignAgentData.rates || !assignAgentData.serviceFee
+                  : !assignAgentData.stock || !assignAgentData.serviceFee)
+              }
             >
               <Check className="w-4 h-4 mr-2" />
               Confirm Post

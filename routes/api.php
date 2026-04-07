@@ -16,6 +16,7 @@ use App\Http\Controllers\CorporateCustomerListingController;
 use App\Http\Controllers\CurrencyRatesController;
 use App\Http\Controllers\CustomerListingController;
 use App\Http\Controllers\StockController;
+use App\Http\Controllers\CustomerLookupController;
 
 Route::post('login', [AuthController::class, 'login'])->middleware('web');
 Route::post('logout', [AuthController::class, 'logout'])->middleware('web');
@@ -40,6 +41,7 @@ Route::middleware('auth:api')->group(function () {
 	Route::get('branches-listing', [BranchController::class, 'getBranches']);
 	Route::get('currency-listing', [CategoryController::class, 'currencyOptionListing']);
 	Route::get('currency-listing-all', [CategoryController::class, 'currencyOptionListingAll']);
+	Route::get('currency-listing-detailed', [CategoryController::class, 'currencyOptionListingDetailed']);
 
 	Route::get('currencyRates/get-rate-margin', [CurrencyRatesController::class, 'getRateMargin']);
 	Route::get('currencyRates/get-sync-time', [CurrencyRatesController::class, 'getSyncTime']);
@@ -70,4 +72,8 @@ Route::middleware('auth:api')->group(function () {
 	Route::get('/stocks/export', [StockController::class, 'exportExcel']);
 	Route::get('/stocks/summary-open', [StockController::class, 'summaryOpenStock']);
 	Route::apiResource('stocks', StockController::class);
+	
+    Route::get('/customer/search', [CustomerLookupController::class, 'search']);
+    Route::get('/customer/{id}/beneficiaries', [CustomerLookupController::class, 'beneficiaries']);
+
 });

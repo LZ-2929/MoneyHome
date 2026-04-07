@@ -25,6 +25,22 @@ class CategoryController extends Controller
         return CurrencyListingResource::collection($r->get());
     }
 
+    // For detailed listing with id, code, and name in Remit Page
+    public function currencyOptionListingDetailed(Request $request)
+    {
+        $currencies = Category::where('active', true)
+            ->where('category', 'CURRENCY')
+            ->get();
+
+        return response()->json($currencies->map(function ($c) {
+            return [
+                'id'   => $c->id,
+                'code' => $c->code,   // short code like AED
+                'name' => $c->name,   // full name like Emirati Dirham
+            ];
+        }));
+    }
+
 
     public function index(Request $request)
     {
