@@ -36,7 +36,10 @@ Route::middleware('auth:api')->group(function () {
 	Route::post('/saveCompanySetting', [CompanyMasterController::class, 'update']);
 
 	Route::apiResource('company/branches', BranchController::class);
+
+	Route::get('/categories/options', [CategoryController::class, 'options']);
 	Route::apiResource('categories',  CategoryController::class);
+
 	// Route::get('branches-listing', [LocationController::class, 'getBranches']);
 	Route::get('branches-listing', [BranchController::class, 'getBranches']);
 	Route::get('currency-listing', [CategoryController::class, 'currencyOptionListing']);
@@ -72,8 +75,10 @@ Route::middleware('auth:api')->group(function () {
 	Route::get('/stocks/export', [StockController::class, 'exportExcel']);
 	Route::get('/stocks/summary-open', [StockController::class, 'summaryOpenStock']);
 	Route::apiResource('stocks', StockController::class);
-	
-    Route::get('/customer/search', [CustomerLookupController::class, 'search']);
-    Route::get('/customer/{id}/beneficiaries', [CustomerLookupController::class, 'beneficiaries']);
 
-});
+
+  Route::get('/customer/search', [CustomerLookupController::class, 'search']);
+  Route::get('/customer/multisearch', [CustomerLookupController::class, 'multiSearch']);
+  Route::get('/customer/{id}/beneficiaries', [CustomerLookupController::class, 'beneficiaries']);
+
+	});

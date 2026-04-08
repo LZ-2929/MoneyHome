@@ -26,6 +26,31 @@ import { CorporateCustomerDetailsView } from './reports/CorporateCustomerDetails
 import { CustomerDetailsView } from './reports/CustomerDetailsView';
 import { PaymentDetailsModal } from './PaymentDetailsView';
 
+import categoryService from '@/services/categoryServices';
+
+import Select from 'react-select';
+import AsyncSelect from 'react-select/async';
+
+
+type CustomerOption = {
+  value: string;
+  label: string;
+  data: {
+    id: number;
+    typ: 0 | 1;
+    name: string;
+    customer_code?: string;
+    ic?: string;
+    mobile_no?: string;
+    nationality?: string;
+    address1?: string;
+    address2?: string;
+    postal_code?: string;
+    country?: string;
+  };
+};
+
+
 interface Beneficiary {
   id: number|null; // optional until saved
   cash_customer_id: string; // link to parent customer
@@ -58,6 +83,7 @@ interface Transaction {
   totalAmount: number;
   paidStatus: string;
 }
+
 
 interface RemitProps {
   initialView?: 'scan' | 'upload' | null;
@@ -101,7 +127,31 @@ export function Remit({ initialView = null }: RemitProps) {
     momDoc: null,
     additionalDoc: null,
   });
-  
+
+  const [purposeOptions, setPurposeOptions] = useState([]);
+    
+  const loadCustomerOptions = async (inputValue: string): Promise<CustomerOption[]> => {
+    if (inputValue.trim().length < 2) return [];
+
+    try {
+      const response = await apiService.get('/customer/multisearch', {
+        params: { query: inputValue },
+      });
+
+      const rows = Array.isArray(response.data) ? response.data : (response.data?.data ?? []);
+
+      return rows.map((cust: any) => ({
+        value: `${cust.typ}-${cust.id}`,
+        label: cust.typ === 0 ? `[CASH] ${cust.name}` : `[CORP] ${cust.name}`,
+        data: cust,
+      }));
+    } catch (error) {
+      console.error('Error loading customers:', error);
+      return [];
+    }
+  };
+
+
   // Beneficiary history data - populated from previous transactions/rebates
   const [beneficiaryHistory] = useState([
     {
@@ -542,20 +592,35 @@ export function Remit({ initialView = null }: RemitProps) {
   ];
 
   // Purpose options
-  const purposeOptions = [
-    { value: 'family_support', label: 'FAMILY SUPPORT' },
-    { value: 'education', label: 'EDUCATION' },
-    { value: 'medical', label: 'MEDICAL' },
-    { value: 'investment', label: 'INVESTMENT' },
-    { value: 'business', label: 'BUSINESS' },
-    { value: 'others', label: 'OTHERS' },
-  ];
+  // const purposeOptions = [
+  //   { value: 'family_support', label: 'FAMILY SUPPORT' },
+  //   { value: 'education', label: 'EDUCATION' },
+  //   { value: 'medical', label: 'MEDICAL' },
+  //   { value: 'investment', label: 'INVESTMENT' },
+  //   { value: 'business', label: 'BUSINESS' },
+  //   { value: 'others', label: 'OTHERS' },
+  // ];
 
   //Screening Type options
   const screeningTypeOptions = [
     { value: 'individual', label: 'Individual' },
     { value: 'corporate', label: 'Corporate' },
   ];
+
+  useEffect(() => {
+    loadCategoryOptions('PURPOSE', setPurposeOptions);
+  }, []);
+
+  const loadCategoryOptions = async (category, setter) => {
+    try {
+      const response = await categoryService.getOptions(category);
+      const rows = Array.isArray(response.data) ? response.data : [];
+      setter(rows);
+    } catch (error) {
+      console.error(`Error loading ${category} options:`, error);
+      setter([]);
+    }
+  };
 
   const [customerList, setCustomerList] = React.useState<any[]>([]); // For searchable dropdown
   const [currencies, setCurrencies] = React.useState<Currency[]>([]);
@@ -655,30 +720,9 @@ export function Remit({ initialView = null }: RemitProps) {
   }; 
 
   //Customer search and selection states
-  const [searchValue, setSearchValue] = React.useState('');
-  const [searchResults, setSearchResults] = React.useState<any[]>([]);
   const [customer, setCustomer] = React.useState<any | null>(null);
   const [beneficiaries, setBeneficiaries] = React.useState<any[]>([]);
   const [selectedBeneficiary, setSelectedBeneficiary] = React.useState<any | null>(null);
-
-  React.useEffect(() => {
-    const timeout = setTimeout(async () => {
-      if (searchValue.length >= 2) { // only search after 2+ chars
-        try {
-          const response = await apiService.get('/customer/search', {
-            params: { query: searchValue },
-          });
-          setSearchResults(response.data);
-        } catch (err) {
-          setSearchResults([]);
-        }
-      } else {
-        setSearchResults([]);
-      }
-    }, 400); // debounce 400ms
-
-    return () => clearTimeout(timeout);
-  }, [searchValue]);
 
   React.useEffect(() => {
     if (customer) {
@@ -700,28 +744,6 @@ export function Remit({ initialView = null }: RemitProps) {
     }
   }, [customer]);
 
-  const handleCustomerSearch = async () => {
-    if (!searchValue.trim()) return;
-
-    try {
-      const response = await apiService.get('/customer/search', {
-        params: { query: searchValue },
-      });
-
-      const data = response.data;
-      setCustomer(data);
-
-      // fetch beneficiaries immediately after customer is found
-      if (data.customer_id) {
-        const beneResponse = await apiService.get(`/customer/${data.customer_id}/beneficiaries`);
-        setBeneficiaries(beneResponse.data || []);
-      }
-    } catch (error) {
-      console.error('Error fetching customer:', error);
-      setCustomer(null);
-      setBeneficiaries([]);
-    }
-  };
 
   const handleBeneficiarySelect = (beneId: string) => {
     const bene = beneficiaries.find(b => b.id === beneId);
@@ -1578,42 +1600,79 @@ export function Remit({ initialView = null }: RemitProps) {
                       </Label>
                     </td>
                     <td>
-                      <div className="relative w-full">
-                      <Select2
-                        id="custCodeNric"
-                        classNamePrefix="select"
-                        placeholder="e.g., CORP0001 or S1234567A"
-                        isSearchable={true} // allow typing to filter
-                        options={searchResults.map((cust) => ({
-                          value: cust.customer_id,
-                          label: `${cust.customer_code} - ${cust.name}`,
-                          data: cust,
-                        }))}
-                        value={
-                          customer
-                            ? {
-                                value: customer.customer_id,
-                                label: `${customer.customer_code} - ${customer.name}`,
-                                data: customer,
-                              }
-                            : null
-                        }
-                        onChange={(selected) => {
-                          if (selected) {
-                            setCustomer(selected.data);              // store full customer object
-                            setSearchValue(selected.label);          // update input display
-                          } else {
-                            setCustomer(null);
-                            setSearchValue(null);
+                      <div className="relative w-full min-w-[300px]">
+
+                        <AsyncSelect<CustomerOption, false>
+                          inputId="custCodeNric"
+                          className="w-full"
+                          classNamePrefix="select"
+                          cacheOptions
+                          defaultOptions={false}
+                          loadOptions={loadCustomerOptions}
+                          placeholder="e.g., CORP0001 or S1234567A"
+                          isClearable
+                          value={
+                            customer
+                              ? {
+                                  value: `${customer.typ}-${customer.id}`,
+                                  label: customer.typ === 0 ? `[CASH] ${customer.name}` : `[CORP] ${customer.name}`,
+                                  data: customer,
+                                }
+                              : null
                           }
-                        }}
-                        styles={{
-                          control: (base) => ({
-                            ...base,
-                            fontSize: "14px",
-                          }),
-                        }}
-                      />
+                          onChange={(selected) => {
+                            if (selected) {
+                              setCustomer(selected.data);
+                            } else {
+                              setCustomer(null);
+                            }
+                          }}
+                          noOptionsMessage={({ inputValue }) =>
+                            inputValue.length < 2 ? 'At least 2 chars by Name, IC, Mobile and Code' : 'No customer found'
+                          }
+                          loadingMessage={() => 'Searching...'}
+                          styles={{
+                            container: (base) => ({
+                              ...base,
+                              width: '100%',
+                            }),
+                            control: (base, state) => ({
+                              ...base,
+                              width: '100%',
+                              minWidth: '300px',
+                              minHeight: '40px',
+                              fontSize: '14px',
+                              borderColor: state.isFocused ? '#3b82f6' : base.borderColor,
+                              boxShadow: state.isFocused ? '0 0 0 1px #3b82f6' : base.boxShadow,
+                              '&:hover': {
+                                borderColor: '#3b82f6',
+                              },
+                            }),
+                            valueContainer: (base) => ({
+                              ...base,
+                              width: '100%',
+                              minWidth: 0,
+                              paddingLeft: '8px',
+                              paddingRight: '8px',
+                            }),
+                            input: (base) => ({
+                              ...base,
+                              width: '100% !important',
+                              minWidth: '2px',
+                              margin: 0,
+                              padding: 0,
+                            }),
+                            indicatorsContainer: (base) => ({
+                              ...base,
+                              flexShrink: 0,
+                            }),
+                            menu: (base) => ({
+                              ...base,
+                              zIndex: 9999,
+                            }),
+                          }}
+                        />
+
                       </div>
                     </td>
                   </tr>
@@ -1684,7 +1743,7 @@ export function Remit({ initialView = null }: RemitProps) {
                 </tbody>
               </table>
               {/* Hidden customer_id */}
-              {customer && <input type="hidden" value={customer.customer_id} />}
+              {customer && <input type="hidden" value={customer.id} />}
             </Card>
 
             {/* Beneficiary Section */}
@@ -1903,7 +1962,7 @@ export function Remit({ initialView = null }: RemitProps) {
                 <table className="min-w-[800px] w-full text-sm">
                   <tbody>
                     <tr>
-                      <td>
+                      <td className="w-[120px] min-w-[120px]">
                         <Label htmlFor="purpose" className="text-sm">
                           Purpose<span className="text-red-500">*</span></Label>
                       </td>

@@ -8,8 +8,79 @@ use App\Models\CorporateCustomer;
 use App\Models\CashCustomerBeneficiary;
 use App\Models\CorporateCustomerBeneficiary;
 
+use Illuminate\Support\Facades\DB;
+
 class CustomerLookupController extends Controller
 {
+
+    public function multiSearch(Request $request)
+    {
+        $keyword = trim($request->query('query', ''));
+
+        // prevent empty / 1-char search
+        if ($keyword === '' || strlen($keyword) < 2) {
+            return response()->json([]);
+        }
+
+        $like = '%' . $keyword . '%';
+
+        $sql = "
+            SELECT typ, id, name, customer_code, ic, mobile_no, nationality, address1, address2, postal_code, country
+            FROM
+            (
+                SELECT 
+                    0 AS typ,
+                    id,
+                    name,
+                    customer_code,
+                    ic,
+                    mobile_no AS mobile_no,
+                    nationality,
+                    address AS address1,
+                    address_2 AS address2,
+                    postal_code,
+                    country,
+                    CONCAT(
+                        IFNULL(name, ''), ' ',
+                        IFNULL(customer_code, ''), ' ',
+                        IFNULL(ic, ''), ' ',
+                        IFNULL(mobile_no, '')
+                    ) AS search_text
+                FROM cash_customers
+                WHERE active = 1
+
+                UNION ALL
+
+                SELECT 
+                    1 AS typ,
+                    id,
+                    name,
+                    customer_code,
+                    repIc AS ic,
+                    phone1 AS mobile_no,
+                    '' AS nationality,
+                    address AS address1,
+                    address_2 AS address2,
+                    postal_code,
+                    country,
+                    CONCAT(
+                        IFNULL(customer_code, ''), ' ',
+                        IFNULL(name, ''), ' ',
+                        IFNULL(repIc, ''), ' ',
+                        IFNULL(phone1, '')
+                    ) AS search_text
+                FROM corporate_customers
+                WHERE active = 1
+            ) x
+            WHERE search_text LIKE ?
+            ORDER BY name
+        ";
+
+        $rows = DB::select($sql, [$like]);
+
+        return response()->json($rows);
+    }
+
     // Search by customer code or NRIC
    public function search(Request $request)
     {

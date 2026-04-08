@@ -12,6 +12,34 @@ class CategoryController extends Controller
      * Display a listing of the resource.
      */
 
+
+    public function options(Request $request)
+    {
+        $category = trim((string) $request->query('category', ''));
+
+        if ($category === '') {
+            return response()->json([]);
+        }
+
+        $rows = Category::query()
+            ->select('id', 'code', 'name', 'display_order')
+            ->where('active', 1)
+            ->where('category', strtoupper($category))
+            ->orderBy('display_order', 'asc')
+            ->orderBy('name', 'asc')
+            ->get()
+            ->map(function ($row) {
+                return [
+                    'value' => $row->id,
+                    'label' => $row->name,
+                    'code' => $row->code,
+                ];
+            })
+            ->values();
+
+        return response()->json($rows);
+    }
+
     public function currencyOptionListing(Request $request)
     {
         $r = Category::where('active', true)
