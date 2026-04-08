@@ -49,7 +49,7 @@ interface CorporateCustomerDetailsViewProps {
   onDelete: (id: string) => void;
   onSaveBeneficiary: (bene: Beneficiary) => void;
   onDeleteBeneficiary: (id: number) => void;
-  lastId: number
+  lastId: number | string | null
 
 }
 
@@ -89,7 +89,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
     }
   }
   
-  const runningNumber = (num: string|number)  => {
+  const runningNumber = (num: string|number|null)  => {
     if(num != undefined)
       return String(num).padStart(5, '0');
     else
@@ -100,7 +100,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
     id: customer.id || '',
 
     // General
-    customer_code: `CORP${runningNumber(lastId)}`,
+    customer_code: lastId ? `CORP${runningNumber(lastId)}` : customer.customer_code, 
     agent: customer.agent ?? false,
     bank: customer.bank ?? false,
     tradingType: customer.tradingType || '',
@@ -300,7 +300,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
       const payload = { ...formData, beneficiaries };
       const form = new FormData();
       Object.keys(payload).forEach(key => {
-
         if(key == 'active' || key == 'agent' || key == 'bank' || key == 'notApplicableUnit' || key == 'repNotApplicable' || key == 'contact_as_rep' || key == 'contactNotApplicable') {
           form.append(key, payload[key] ? 1 : 0);
         }
@@ -2018,7 +2017,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
+                      {/* <div>
                         <Label htmlFor="bene-sourceOfFund" className="text-sm">
                           Source of Funds
                         </Label>
@@ -2040,7 +2039,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                             <SelectItem value="OTHERS">OTHERS</SelectItem>
                           </SelectContent>
                         </Select>
-                      </div>
+                      </div> */}
                       <div>
                         <Label htmlFor="bene-screeningType" className="text-sm">
                           Screening Type <span className="text-red-500">*</span>

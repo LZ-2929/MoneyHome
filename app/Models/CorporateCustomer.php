@@ -75,7 +75,10 @@ class CorporateCustomer extends Model
         'agent',
         'bank',
         'tradingType', 
-        'masCustomerType'
+        'masCustomerType',
+        'repNotApplicable', 
+        'contactNotApplicable',
+        'notApplicableUnit'
     ];
 
     protected $casts = [

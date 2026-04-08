@@ -21,13 +21,18 @@ class CorporateCustomerController extends Controller
         $r = CorporateCustomer::query()->with(['location', 'additionalDocs']);
         
         $this->applySearchFilter($r, $request, 'nameQuery', ['name']);
-        $this->applySearchFilter($r, $request, 'phoneQuery', ['phone1', 'phone2', 'mobile_no']);
+        $this->applySearchFilter($r, $request, 'phoneQuery', ['phone1', 'phone2']);
         $this->applyGeneralFilter($r, $request);
         if(isset($request->locationQuery)) {
             $r->whereHas('location', function($q) use($request) {
                 $q->where('name', 'like', "%{$request->locationQuery}%");
             });
         }
+
+        if(isset($request->type) && $request->type !== 'all') {
+            $r->where($request->type, true);
+        }
+
         $r->orderBy('id', 'desc');
         return CorporateCustomerResource::collection($r->paginate($request->pageSize))->additional([
                     'meta' => [
