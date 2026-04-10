@@ -323,6 +323,7 @@ export function CustomerList() {
   const debouncedCashLocationSearch = useDebounce(cashLocation, 500);
   const debouncedCashNameSearch = useDebounce(cashNameFilter, 500);
   const debouncedCashPhoneSearch = useDebounce(cashPhoneFilter, 500);
+  const debouncedcashNricSearch = useDebounce(cashNricFilter, 500);
   const debouncedCorpLocationSearch = useDebounce(corpLocation, 500);
   const debouncedCorpPhoneSearch = useDebounce(corpPhoneFilter, 500);
 
@@ -335,6 +336,7 @@ export function CustomerList() {
           locationQuery: debouncedCashLocationSearch,
           nameQuery: debouncedCashNameSearch,
           phoneQuery: debouncedCashPhoneSearch,
+          nricQuery: debouncedcashNricSearch,
           ...(statusFilter !== 'all' && { active: statusFilter === 'active' }),
         };
         const cashCustomer = await executeCashCustomer(params);
@@ -347,13 +349,14 @@ export function CustomerList() {
           page: corpCurrentPage,
           locationQuery: debouncedCorpLocationSearch,
           phoneQuery: debouncedCorpPhoneSearch,
+          type: corpCustomerTypeFilter,
           ...(corpStatus !== 'all' && { active: corpStatus === 'active' }),
         };
         const corporateCustomer = await executeCorporateCustomer(params);
         setCorporateCustomer(corporateCustomer.data ?? []);
       })();
     }
-  },[debouncedCashLocationSearch, debouncedCashNameSearch, debouncedCashPhoneSearch, statusFilter, cashEntriesPerPage, cashCurrentPage, corpEntriesPerPage, corpCurrentPage, debouncedCorpLocationSearch, debouncedCorpPhoneSearch, corpStatus, activeTab]);
+  },[debouncedCashLocationSearch, debouncedcashNricSearch, debouncedCashNameSearch, debouncedCashPhoneSearch, statusFilter, cashEntriesPerPage, cashCurrentPage, corpEntriesPerPage, corpCurrentPage, debouncedCorpLocationSearch, debouncedCorpPhoneSearch, corpStatus, activeTab, corpCustomerTypeFilter]);
 
   const handleCashPrint = () => {
     const printWindow = window.open('', '', 'height=600,width=800');
@@ -686,6 +689,7 @@ export function CustomerList() {
                         setCashPhoneFilter('');
                         setStatusFilter('all');
                         setCashCurrentPage(1);
+                        setCashNricFilter('');
                       }}
                     >
                       Clear
@@ -1235,6 +1239,7 @@ export function CustomerList() {
                     onKYCForm={() => {}}
                     onSaveBeneficiary={() => {}}
                     onDeleteBeneficiary={() => {}}
+                    lastId={null}
                   />
                 )
               )}

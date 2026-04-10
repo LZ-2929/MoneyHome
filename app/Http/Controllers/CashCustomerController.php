@@ -24,6 +24,7 @@ class CashCustomerController extends Controller
         
         $this->applySearchFilter($r, $request, 'nameQuery', ['name']);
         $this->applySearchFilter($r, $request, 'phoneQuery', ['telephone_no', 'mobile_no']);
+        $this->applySearchFilter($r, $request, 'nricQuery', ['ic']);
         $this->applyGeneralFilter($r, $request);
         if(isset($request->locationQuery)) {
             $r->whereHas('location', function($q) use($request) {

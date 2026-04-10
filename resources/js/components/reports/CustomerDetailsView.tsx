@@ -167,7 +167,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
     if (!data.postal_code.trim()) errors.push("Postal Code is required");
     if (!data.address.trim()) errors.push("Address is required");
 
-    if (!data.telephone_no.trim()) errors.push("Telephone number is required");
+    if (!data.mobile_no.trim()) errors.push("Mobile number is required");
 
     return errors;
   };
@@ -657,7 +657,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="telephone_no" className="text-sm">Telephone No <span className="text-red-500">*</span></Label>
+                    <Label htmlFor="telephone_no" className="text-sm">Telephone No</Label>
                     <Input
                       id="telephone_no"
                       type="tel"
@@ -669,7 +669,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                     />
                   </div>
                   <div>
-                    <Label htmlFor="mobile_no" className="text-sm">Mobile No</Label>
+                    <Label htmlFor="mobile_no" className="text-sm">Mobile No <span className="text-red-500">*</span></Label>
                     <Input
                       id="mobile_no"
                       type="tel"
@@ -1347,7 +1347,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
+                      {/* <div>
                         <Label htmlFor="bene-sourceOfFund" className="text-sm">
                           Source of Funds <span className="text-red-500">*</span>
                         </Label>
@@ -1369,7 +1369,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                             <SelectItem value="OTHERS">OTHERS</SelectItem>
                           </SelectContent>
                         </Select>
-                      </div>
+                      </div> */}
                       <div>
                         <Label htmlFor="bene-screeningType" className="text-sm">
                           Screening Type <span className="text-red-500">*</span>
