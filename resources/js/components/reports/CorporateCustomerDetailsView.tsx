@@ -538,22 +538,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                   Upload KYC Form
                 </Button>
               )}
-
-              {/* Upload Documents */}
-              <label className="cursor-pointer">
-                <input
-                  className="hidden"
-                  onChange={(e) => e.target.files?.[0] && onUpload(e.target.files[0])}
-                />
-                <Button
-                  variant="default"
-                  className="bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-2"
-                  onClick={onUploadDialog}
-                >
-                  <Upload className="w-4 h-4" />
-                  Upload Documents
-                </Button>
-              </label>
             </div>
           </div>
             <div className="grid grid-cols-12 gap-6 items-start">
@@ -1490,7 +1474,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
         </Card>
 
         {/* Referral Section */}
-          <Card className="p-6">
+          <Card className="p-6 mb-6">
             <h3 className="text-lg font-medium mb-6 pb-3 border-b flex items-center gap-2">
               <User2 className="w-5 h-5 text-blue-600" />
               Referral
@@ -1565,7 +1549,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
           </Card>
 
         {/* Documents Upload */}
-          <Card className="p-6">
+          <Card className="p-6 mb-6">
             <h3 className="text-lg font-medium mb-6 pb-3 border-b flex items-center gap-2">
               <Upload className="w-5 h-5 text-blue-600" />
               Upload Documents

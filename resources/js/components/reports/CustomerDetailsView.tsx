@@ -446,22 +446,6 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
               <ScanLine className="w-4 h-4" />
               Scan
             </Button> */}
-
-            {/* Upload Documents */}
-            <label className="cursor-pointer">
-              <input
-                className="hidden"
-                onChange={(e) => e.target.files?.[0] && onUpload(e.target.files[0])}
-              />
-              <Button
-                variant="default"
-                className="bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-2"
-                onClick={onUploadDialog}
-              >
-                <Upload className="w-4 h-4" />
-                Upload Documents
-              </Button>
-            </label>
           </div>
         </div>
         <div className="space-y-6 max-w-6xl">

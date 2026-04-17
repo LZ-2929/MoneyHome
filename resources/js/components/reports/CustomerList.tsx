@@ -699,15 +699,6 @@ export function CustomerList() {
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={handleCashPrint}
-                      className="gap-2"
-                    >
-                      <Printer className="h-4 w-4" />
-                      Print
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
                       onClick={() => handleExport('pdf', 'cash')}
                       className="gap-2"
                     >
@@ -721,7 +712,7 @@ export function CustomerList() {
                       className="gap-2"
                     >
                       <Download className="h-4 w-4" />
-                      CSV
+                      Excel
                     </Button>
                   </div>
                 </div>
@@ -975,7 +966,7 @@ export function CustomerList() {
                       className="gap-2"
                     >
                       <Download className="h-4 w-4" />
-                      CSV
+                      Excel
                     </Button>
                   </div>
                 </div>
