@@ -98,23 +98,6 @@ type StockEntry = {
 };
 
 
-const mockAgentOptions = [
-  { value : '1', label : 'ONEXC'}, 
-  { value : '2', label : 'MIDPOINT'} , 
-  { value : '3', label : 'LOCAL BANK'}, 
-  { value : '4', label : 'AGENT A'} , 
-  { value : '5', label: 'AGENT B'},
-  { value : '6', label : 'DBS'}, 
-  { value : '7', label : 'UOB'}, 
-  { value : '8', label : 'OCBC'},
-
-];
-
-const MyComponent = () => (
-  <Select options={mockAgentOptions} />
-)
-
-
 type CurrencyOption = {
   id: number;
   name: string; // from your CurrencyListingResource: name = code
@@ -141,14 +124,15 @@ type FormData = {
 };
 
 // Generate Lot ID: Currency-agentId-Date-Sequence@Rate
-const generateLotId = (buyCurrency: string, agentId: string, date: string, sequence: number, rate: number): string => {
+const generateLotId = (buyCurrency: string, agentLabel: string, date: string, sequence: number, rate: number): string => {
   const dateFormatted = date.replace(/-/g, '');
   const sequenceStr = String(sequence).padStart(2, '0');
   const rateFormatted = Math.round(rate * 1000);
-  return `${buyCurrency}-${agentId}-${dateFormatted}-${sequenceStr}@${rateFormatted}`;
+  return `${buyCurrency}-${agentLabel}-${dateFormatted}-${sequenceStr}@${rateFormatted}`;
 };
 
 export function CurrencyStock() {
+
   // PAGING NEEDS //
   const [stockEntries, setStockEntries] = useState<StockEntry[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -336,6 +320,28 @@ export function CurrencyStock() {
     buyRate: '',
     status: 1 as 0 | 1 | 2, // 0 = Pending, 1 = Open, 2 = Closed
   });
+
+  const [agentOptions, setAgentOptions] = useState<{ value: string, label: string }[]>([]);
+  const [loadingAgents, setLoadingAgents] = useState(false);
+  const agentLabel = agentOptions.find(opt => String(opt.value) === formData.agentId)?.label ?? formData.agentId;
+
+  const fetchAgents = async () => {
+    try {
+      setLoadingAgents(true);
+      const res = await apiService.get('/agents');
+      const list = res.data?.data ?? [];
+      setAgentOptions(list);
+    } catch (error) {
+      console.error('Error fetching agents:', error);
+      setAgentOptions([]);
+    } finally {
+      setLoadingAgents(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAgents();
+  }, []);
 
 
   const fetchStock = async () => {
@@ -685,7 +691,7 @@ export function CurrencyStock() {
                       isClearable={isAGClearable}
                       isSearchable={isAGSearchable}
                       name="agentId"
-                      options={mockAgentOptions}
+                      options={agentOptions}
                       placeholder="Select Source"
                       onChange={(selected) =>
                         handleInputChange('agentId', selected ? selected.value : '')
@@ -884,7 +890,13 @@ export function CurrencyStock() {
                           <div>
                             <p className="text-xs text-muted-foreground">Lot ID (Preview)</p>
                             <p className="text-sm font-mono text-blue-600">
-                              Auto generated
+                              {generateLotId(
+                                buyCurrencyCode,
+                                agentLabel,
+                                formData.date,
+                                1, // sequence placeholder
+                                parseFloat(formData.buyRate || '0')
+                              )}
                             </p>
                           </div>
                         </div>
@@ -1015,9 +1027,9 @@ export function CurrencyStock() {
               isClearable={isFilterAGClearable}
               isSearchable={isFilterAGSearchable}
               name="filterAgent"
-              options={[{ value: 'all', label: 'All Sources' }, ...mockAgentOptions]}
+              options={[{ value: 'all', label: 'All Sources' }, ...agentOptions]}
               value={
-                ([{ value: 'all', label: 'All Sources' }, ...mockAgentOptions]).find(
+                ([{ value: 'all', label: 'All Sources' }, ...agentOptions]).find(
                   (opt) => String(opt.value) === String(filterAgent)
                 ) || null
               }              
@@ -1116,9 +1128,9 @@ export function CurrencyStock() {
                   <tr key={entry.id} className="hover:bg-gray-50">
                     <td className="p-3 text-center border-b">{(currentPage - 1) * itemsPerPage + index + 1}</td>
                     <td className="p-3 border-b">
-                      <span className="font-mono text-xs">{entry.stock_code}</span>
+                      <span className="font-mono text-xs">{entry.stock_code.replace(`-${entry.agent_id}-`,`-${entry.agent_name}-`)}</span>
                     </td>
-                    <td className="p-3 border-b">{entry.agent_id}</td>
+                    <td className="p-3 border-b">{entry.agent_name}</td>
                     <td className="p-3 border-b">
                       <span className="bg-green-50 text-green-700 border border-blue-200 px-2 py-1 rounded text-xs">
                         {entry.sell_currency_code}

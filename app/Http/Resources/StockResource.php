@@ -19,6 +19,7 @@ class StockResource extends JsonResource
             'stock_code' => $this->stock_code,
 
             'agent_id' => $this->agent_id,
+            'agent_name' => $this->agent->name ?? null, 
             
             'buy_curr' => $this->buy_curr,
             'buy_currency_code' => $this->buyCurrency->code ?? null,

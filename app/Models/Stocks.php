@@ -59,4 +59,9 @@ class Stocks extends Model
 			return $this->belongsTo(Category::class, 'sell_curr');
 		}
 
+		public function agent()
+		{
+			return $this->belongsTo(\App\Models\CorporateCustomer::class, 'agent_id');
+		}
+
 }

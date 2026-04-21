@@ -48,7 +48,7 @@ class StockExport implements FromQuery, WithMapping, WithChunkReading, WithHeadi
             $this->rowNo, //$data['id'],
             $data['purchased_date'],
             $data['stock_code'],
-            $data['agent_id'],
+            $data['agent_name'],
             $data['sell_currency_code'] ?? '',
             $data['sell_amount'],
             $data['buy_currency_code'] ?? '',

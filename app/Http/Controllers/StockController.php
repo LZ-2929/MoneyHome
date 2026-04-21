@@ -119,7 +119,7 @@ class StockController extends Controller
             ->orderByDesc('stocks.id');
 
         // ===== PAGINATION =====
-        $stocks = $query->paginate($itemsPerPage, ['*'], 'page', $currentPage);
+        $stocks = $query->with('agent')->paginate($itemsPerPage, ['*'], 'page', $currentPage);
                 
         return StockResource::collection($stocks);
     }

@@ -17,6 +17,7 @@ use App\Http\Controllers\CurrencyRatesController;
 use App\Http\Controllers\CustomerListingController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\CustomerLookupController;
+use App\Http\Controllers\AgentController;
 
 Route::post('login', [AuthController::class, 'login'])->middleware('web');
 Route::post('logout', [AuthController::class, 'logout'])->middleware('web');
@@ -76,9 +77,11 @@ Route::middleware('auth:api')->group(function () {
 	Route::get('/stocks/summary-open', [StockController::class, 'summaryOpenStock']);
 	Route::apiResource('stocks', StockController::class);
 
+	// Agent listing for dropdowns in Currency Stock
+	Route::get('/agents', [AgentController::class, 'index']);
 
   Route::get('/customer/search', [CustomerLookupController::class, 'search']);
   Route::get('/customer/multisearch', [CustomerLookupController::class, 'multiSearch']);
   Route::get('/customer/{id}/beneficiaries', [CustomerLookupController::class, 'beneficiaries']);
 
-	});
+});
