@@ -53,7 +53,7 @@ export function CustomerList() {
     unit: string;
     telephone_no: string;
     mobile_no: string;
-    MASType: string;
+    MASType: number;
     pendingRemarks: string;
     employmentType: string;
     sourceOfIncome: string;
@@ -164,7 +164,7 @@ export function CustomerList() {
     unit: '',
     telephone_no: '',
     mobile_no: '',
-    MASType: 'Local Individual',
+    MASType: 0,
     pendingRemarks: '',
     employmentType: '',
     sourceOfIncome: '',
@@ -187,7 +187,7 @@ export function CustomerList() {
 
     name: '',
     register_no: '',
-    type: 'Private Limited',
+    type: '',
     incorporateDate: '',
     mc_license_no: '',
     issuingAuthority: '',
@@ -314,7 +314,7 @@ export function CustomerList() {
   const [licenseFilter, setLicenseFilter] = useState('');
   const [corpStatus, setCorpStatus] = useState<'all' | 'active' | 'inactive'>('all');
   const [corpCustomerTypeFilter, setCorpCustomerTypeFilter] = useState<'all' | 'agent' | 'bank'>('all');
-  const [tradingTypeFilter, setTradingTypeFilter] = useState<'all' | 'Local' | 'Overseas'>('all');
+  const [tradingTypeFilter, setTradingTypeFilter] = useState('all');
   const [masCustomerTypeFilter, setMasCustomerTypeFilter] = useState('all');
   const [corpEntriesPerPage, setCorpEntriesPerPage] = useState('10');
   const [corpCurrentPage, setCorpCurrentPage] = useState(1);
@@ -755,8 +755,9 @@ export function CustomerList() {
                       <TableHead>Cust Code</TableHead>
                       <TableHead>Name</TableHead>
                       <TableHead>Mobile No</TableHead>
-                      <TableHead>Telephone No</TableHead>
+                      {/*<TableHead>Telephone No</TableHead>*/}
                       <TableHead>DOB</TableHead>
+                      <TableHead>Identifier Type</TableHead>
                       <TableHead>NRIC No</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Actions</TableHead>
@@ -779,9 +780,12 @@ export function CustomerList() {
                           </TableCell>
                           <TableCell>{customer.name}</TableCell>
                           <TableCell>{customer.mobile_no}</TableCell>
-                          <TableCell>{customer.telephone_no}</TableCell>
+                          {/*<TableCell>{customer.telephone_no}</TableCell>*/}
                           <TableCell className="text-muted-foreground">
                             {customer.dob}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {customer.id_type}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
                             {customer.ic}

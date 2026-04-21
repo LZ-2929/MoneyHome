@@ -12,6 +12,10 @@ class CashCustomerBeneficiary extends Model
         'relationship','sourceOfFund','screeningType'
     ];
 
+    protected $casts = [
+        'screeningType' => 'integer',
+    ];
+
     public function customer()
     {
         return $this->belongsTo(CashCustomer::class, 'cash_customer_id');

@@ -252,7 +252,7 @@ class CorporateCustomerController extends Controller
             'bankBranch' => 'nullable|string|max:255',
             'relationship' => 'nullable|string|max:100',
             'sourceOfFund' => 'nullable|string|max:255',
-            'screeningType' => 'nullable|string|max:100',
+            'screeningType' => 'nullable|in:0,1',
         ]);
 
         if (!empty($data['id'])) {

@@ -19,6 +19,8 @@ import { toast } from 'sonner';
 import cashCustomerService from '@/services/cashCustomerService';
 import ImageComponent from '../ui/image';
 import PDFViewer from '../ui/pdf-view';
+import categoryService from '@/services/categoryServices';
+import Select2 from 'react-select';
 
 
 interface Beneficiary {
@@ -35,7 +37,7 @@ interface Beneficiary {
   bankAccountNumber: string;
   relationship: string;
   sourceOfFund: string;
-  screeningType: string;
+  screeningType: number;
 }
 
 interface CustomerDetailsViewProps {
@@ -49,7 +51,67 @@ interface CustomerDetailsViewProps {
   onDelete: (id: string) => void;
 }
 
+// Define a type for category options
+interface CategoryOption {
+  value: number;
+  label: string;
+  code: string;
+}
+
 export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles, onUpload, onUploadDialog, onSave, onDelete }: CustomerDetailsViewProps) {
+
+  // Personal Details options
+  const [nationalityOptions, setNationalityOptions] = useState<CategoryOption[]>([]);
+  const [identifierOptions, setIdentifierOptions] = useState<CategoryOption[]>([]);
+  const [countryOptions, setCountryOptions] = useState<CategoryOption[]>([]);
+
+  // Employment Details options
+  const [employmentOptions, setEmploymentOptions] = useState<CategoryOption[]>([]);
+  const [sourceOfIncomeOptions, setSourceOfIncomeOptions] = useState<CategoryOption[]>([]);
+
+  // Beneficiary Details options
+  const [relationshipOptions, setRelationshipOptions] = useState<CategoryOption[]>([]);
+  const [bankOptions, setBankOptions] = useState<CategoryOption[]>([]);
+  const [swiftCodeOptions, setSwiftCodeOptions] = useState<CategoryOption[]>([]);
+
+  useEffect(() => {
+    loadCategoryOptions('NATIONALITY', setNationalityOptions);
+    loadCategoryOptions('IDENTIFIER', setIdentifierOptions);
+    loadCategoryOptions('COUNTRY', setCountryOptions);
+    loadCategoryOptions('EMPLOYMENT', setEmploymentOptions);
+    loadCategoryOptions('SOURCE OF INCOME', setSourceOfIncomeOptions);
+    loadCategoryOptions('RELATIONSHIP', setRelationshipOptions);
+    loadCategoryOptions('BANK', setBankOptions);
+    loadCategoryOptions('SWIFT', setSwiftCodeOptions);
+  }, []);
+
+  const loadCategoryOptions = async (category: string, setter: React.Dispatch<React.SetStateAction<CategoryOption[]>>) => {
+    try {
+      const response = await categoryService.getOptions(category);
+      const rows = Array.isArray(response.data) ? response.data : [];
+      setter(rows);
+    } catch (error) {
+      console.error(`Error loading ${category} options:`, error);
+      setter([]);
+    }
+  };
+
+  const screeningTypeOptions = [
+    { value: 0, label: "INDIVIDUAL" },
+    { value: 1, label: "CORPORATE" },
+  ];
+
+  const screeningTypeLabels: Record<number, string> = {
+    0: "INDIVIDUAL",
+    1: "CORPORATE",
+  };
+
+  const MASTypeOptions = [
+  { value: 0, label: "LOCAL INDIVIDUAL" }, 
+  { value: 1, label: "OVERSEAS INDIVIDUAL" },
+  ];
+
+  {/* CUSTOMER DETAILS*/}
   const [isAddingBene, setIsAddingBene] = useState(false);
   const [editingBeneId, setEditingBeneId] = useState<number | null>(null);
   const [docPreview, setDocPreview] = useState<{ visible: boolean; url: string | undefined, isPdf: boolean }>({visible: false, url: undefined, isPdf: false});
@@ -70,7 +132,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
     unit: customer.unit || '',
     telephone_no: customer.telephone_no || '',
     mobile_no: customer.mobile_no || '',
-    MASType: customer.MASType || 'Local Individual',
+    MASType: customer.MASType || 0,
     pendingRemarks: customer.pendingRemarks || '',
     employmentType: customer.employmentType || '',
     sourceOfIncome: customer.sourceOfIncome || '',
@@ -106,7 +168,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
     bankAccountNumber: '',
     relationship: '',
     sourceOfFund: '',
-    screeningType: '',
+    screeningType: 0,
   });
 
   const [documents, setDocuments] = useState({
@@ -150,20 +212,25 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
 
   const validateCustomer = (data: any) => {
     const errors: string[] = [];
+    const country = (data.country ?? "").toString().trim();
+    const IdentifierType = (data.id_type ?? "").toString().trim();
+    const nationality = (data.nationality ?? "").toString().trim();
 
     if (!data.name.trim()) errors.push("Name is required");
     if (!data.ic.trim()) errors.push("NRIC No. is required");
     if (!data.dob.trim()) errors.push("Date of Birth is required");
-    if (!data.nationality.trim()) errors.push("Nationality is required");
-    if (!data.id_type.trim()) errors.push("Identifier Type is required");
+    if (!IdentifierType) {errors.push("Identifier Type is required");}
+    if (!nationality) {errors.push("Nationality is required");}
+    //if (!data.nationality.trim()) errors.push("Nationality is required");
+    //if (!data.id_type.trim()) errors.push("Identifier Type is required");
 
     const exemptTypes = [  "singaporean", "drivingLicense", "malaysianIC", "others"];
     if (!exemptTypes.includes(data.id_type) && !data.doe.trim()) {
       errors.push("Date of Expiry is required for this ID type");
     }
 
-    if (!data.MASType.trim()) errors.push("MAS Customer Type is required");
-    if (!data.country.trim()) errors.push("Country is required");
+    if (!country) {errors.push("Country is required");}
+    //if (!data.country.trim()) errors.push("Country is required");
     if (!data.postal_code.trim()) errors.push("Postal Code is required");
     if (!data.address.trim()) errors.push("Address is required");
 
@@ -174,13 +241,15 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
 
   const validateBeneficiary = (bene: any) => {
     const errors: string[] = [];
+    const bankName = (bene.bankName ?? "").toString().trim();
 
     if (!bene.name.trim()) errors.push("Beneficiary Name is required");
     if (!bene.country.trim()) errors.push("Beneficiary Country is required");
-    if (!bene.bankName.trim()) errors.push("Bank Name is required");
+    if (!bankName) {errors.push("Bank Name is required");}
+    //if (!bene.bankName.trim()) errors.push("Bank Name is required");
     if (!bene.bankBranch.trim()) errors.push("Bank Branch is required");
     if (!bene.bankAccountNumber.trim()) errors.push("Bank Account Number is required");
-    if (!bene.screeningType.trim()) errors.push("Screening Type is required");
+    if (bene.screeningType === null || bene.screeningType === undefined) {errors.push("Screening Type is required");}
 
     return errors;
   };
@@ -281,7 +350,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
     }
   };
 
-  const handleBeneInputChange = (field: string, value: string) => {
+  const handleBeneInputChange = (field: string, value: string|number) => {
     setBeneFormData(prev => ({ ...prev, [field]: value }));
   };
 
@@ -302,7 +371,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
       bankAccountNumber: '',
       relationship: '',
       sourceOfFund: '',
-      screeningType: '',
+      screeningType: 0,
     });
   };
 
@@ -380,7 +449,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
       bankAccountNumber: '',
       relationship: '',
       sourceOfFund: '',
-      screeningType: '',
+      screeningType: 0,
     });
   };
 
@@ -506,39 +575,31 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                 </div>
 
                 <div>
-                  <Label htmlFor="nationality" className="text-sm">Nationality <span className="text-red-500">*</span></Label>
-                  <Input
-                    id="nationality"
-                    type="text"
-                    inputMode="text"
-                    value={formData.nationality}
-                    onChange={(e) => handleInputChange('nationality', e.target.value.toUpperCase())}
-                    placeholder="ENTER NATIONALITY"
-                    className="mt-1.5 uppercase"
-                  />
+                <Label htmlFor="nationality" className="text-sm">
+                  Nationality <span className="text-red-500">*</span>
+                </Label>
+                <Select2
+                  id="nationality"
+                  classNamePrefix="select"
+                  options={nationalityOptions}
+                  value={nationalityOptions.find(opt => opt.label === formData.nationality)}
+                  onChange={(selected) => handleInputChange("nationality", selected?.label)}
+                  placeholder="SELECT NATIONALITY"
+                  className="mt-1.5 uppercase"
+                />
                 </div>
 
                 <div>
                   <Label htmlFor="id_type" className="text-sm">Identifier Type <span className="text-red-500">*</span></Label>
-                  <Select
-                    value={formData.id_type}
-                    onValueChange={(value) => handleInputChange('id_type', value)}
-                  >
-                    <SelectTrigger className="mt-1.5">
-                      <SelectValue placeholder="SELECT IDENTIFIER TYPE" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="singaporean">SINGAPOREAN</SelectItem>
-                      <SelectItem value="permanentResidence">PREMANENT RESIDENCE</SelectItem>
-                      <SelectItem value="employmentPass">EMPOLYMENT PASS</SelectItem>
-                      <SelectItem value="sPass">S PASS</SelectItem>
-                      <SelectItem value="workPass">WORK PASS</SelectItem>
-                      <SelectItem value="passport">PASSPORT</SelectItem>
-                      <SelectItem value="drivingLicense">DRIVING LICENSE</SelectItem>
-                      <SelectItem value="malaysianIC">MALAYSIAN IC</SelectItem>
-                      <SelectItem value="others">OTHERS</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Select2
+                    id="id_type"
+                    classNamePrefix="select"
+                    options={identifierOptions}
+                    value={identifierOptions.find(opt => opt.label === formData.id_type)}
+                    onChange={(selected) => handleInputChange("id_type", selected?.label)}
+                    placeholder="SELECT IDENTIFIER TYPE"
+                    className="mt-1.5 uppercase"
+                  />
                 </div>
 
                 <div>
@@ -575,15 +636,15 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
               <div className="space-y-4">
                 <div>
                   <Label htmlFor="country" className="text-sm">Country <span className="text-red-500">*</span></Label>
-                  <Input
-                    id="country"
-                    type="text"
-                    inputMode="text"
-                    value={formData.country}
-                    onChange={(e) => handleInputChange('country', e.target.value.toUpperCase())}
-                    placeholder="ENTER COUNTRY"
-                    className="mt-1.5 uppercase"
-                  />
+                  <Select2
+                  id="country"
+                  classNamePrefix="select"
+                  options={countryOptions}
+                  value={countryOptions.find(opt => opt.label === formData.country)}
+                  onChange={(selected) => handleInputChange("country", selected?.label)}
+                  placeholder="SELECT COUNTRY"
+                  className="mt-1.5 uppercase"
+                />
                 </div>
 
                 <div>
@@ -667,19 +728,16 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                 </div>
 
                 <div>
-                  <Label htmlFor="MASType" className="text-sm">MAS Customer Type <span className="text-red-500">*</span></Label>
-                  <Select
-                    value={formData.MASType}
-                    onValueChange={(value) => handleInputChange('MASType', value)}
-                  >
-                    <SelectTrigger className="mt-1.5">
-                      <SelectValue placeholder="SELECT MAS CUSTOMER TYPE" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="localIndividual">LOCAL INDIVIDUAL</SelectItem>
-                      <SelectItem value="overseasIndividual">OVERSEAS INDIVIDUAL</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Label htmlFor="MASType" className="text-sm">MC Type</Label>
+                  <Select2
+                    id="MASType" 
+                    classNamePrefix="select"
+                    options={MASTypeOptions}
+                    value={MASTypeOptions.find(opt => opt.value === formData.MASType)}
+                    onChange={(selected) => handleInputChange("MASType", selected?.value)}
+                    placeholder="SELECT MAS CUSTOMER TYPE"
+                    className="mt-1.5 uppercase"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="pendingRemarks" className="text-sm">Pending Remarks</Label>
@@ -706,38 +764,28 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
             <div className="grid grid-cols-2 gap-6">
               <div>
                 <Label htmlFor="employmentType" className="text-sm">Employment Type</Label>
-                <Select
-                  value={formData.employmentType}
-                  onValueChange={(value) => handleInputChange('employmentType', value)}
-                >
-                  <SelectTrigger className="mt-1.5 uppercase">
-                    <SelectValue placeholder="SELECT EMPLOYMENT TYPE" />
-                  </SelectTrigger>
-                  <SelectContent className="uppercase">
-                    <SelectItem value="FULL-TIME">FULL-TIME</SelectItem>
-                    <SelectItem value="PART-TIME">PART-TIME</SelectItem>
-                    <SelectItem value="SELF-EMPLOYED">SELF-EMPLOYED</SelectItem>
-                    <SelectItem value="UNEMPLOYED">UNEMPLOYED</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Select2
+                  id="employmentType"
+                  classNamePrefix="select"
+                  options={employmentOptions}
+                  value={employmentOptions.find(opt => opt.label === formData.employmentType)}
+                  onChange={(selected) => handleInputChange("employmentType", selected?.label)}
+                  placeholder="SELECT EMPLOYMENT TYPE"
+                  className="mt-1.5 uppercase"
+                />
               </div>
 
               <div>
                 <Label htmlFor="sourceOfIncome" className="text-sm">Source of Income</Label>
-                <Select
-                  value={formData.sourceOfIncome}
-                  onValueChange={(value) => handleInputChange('sourceOfIncome', value)}
-                >
-                  <SelectTrigger className="mt-1.5 uppercase">
-                    <SelectValue placeholder="SELECT INCOME TYPE" />
-                  </SelectTrigger>
-                  <SelectContent className="uppercase">
-                    <SelectItem value="SALARY">SALARY</SelectItem>
-                    <SelectItem value="BUSINESS">BUSINESS</SelectItem>
-                    <SelectItem value="INVESTMENT">INVESTMENT</SelectItem>
-                    <SelectItem value="SAVINGS">SAVINGS</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Select2
+                  id="sourceOfIncome"
+                  classNamePrefix="select"
+                  options={sourceOfIncomeOptions}
+                  value={sourceOfIncomeOptions.find(opt => opt.label === formData.sourceOfIncome)}
+                  onChange={(selected) => handleInputChange("sourceOfIncome", selected?.label)}
+                  placeholder="SELECT INCOME TYPE"
+                  className="mt-1.5 uppercase"
+                />
               </div>
 
               <div>
@@ -1200,48 +1248,6 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                         />
                       </div>
 
-                      <div>
-                        <Label htmlFor="bene-country" className="text-sm">
-                          Country <span className="text-red-500">*</span>
-                        </Label>
-                        <Input
-                          id="bene-country"
-                          type="text"
-                          inputMode="text"
-                          value={beneFormData.country}
-                          onChange={(e) => handleBeneInputChange('country', e.target.value.toUpperCase())}
-                          placeholder="COUNTRY"
-                          className="mt-1.5 uppercase"
-                        />
-                      </div>
-
-                      <div>
-                        <Label htmlFor="bene-relationship" className="text-sm">
-                          Relationship <span className="text-red-500">*</span>
-                        </Label>
-                        <Select
-                          value={beneFormData.relationship}
-                          onValueChange={(value) => handleBeneInputChange('relationship', value)}
-                        >
-                          <SelectTrigger className="mt-1.5 uppercase">
-                            <SelectValue placeholder="SELECT RELATION" />
-                          </SelectTrigger>
-                          <SelectContent className="uppercase">
-                            <SelectItem value="FATHER">FATHER</SelectItem>
-                            <SelectItem value="MOTHER">MOTHER</SelectItem>
-                            <SelectItem value="SPOUSE">SPOUSE</SelectItem>
-                            <SelectItem value="PARENT">PARENT</SelectItem>
-                            <SelectItem value="CHILD">CHILD</SelectItem>
-                            <SelectItem value="SIBLING">SIBLING</SelectItem>
-                            <SelectItem value="BROTHER">BROTHER</SelectItem>
-                            <SelectItem value="SISTER">SISTER</SelectItem>
-                            <SelectItem value="FRIEND">FRIEND</SelectItem>
-                            <SelectItem value="BUSINESS">BUSINESS</SelectItem>
-                            <SelectItem value="OTHER">OTHER</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-
                       <div className="grid grid-cols-3 gap-4 items-center">
                         <div className="col-span-2">
                           <Label htmlFor="bene-address" className="text-sm">Address</Label>
@@ -1271,16 +1277,45 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                          <Label htmlFor="bene-bankName" className="text-sm">
-                            Bank Name <span className="text-red-500">*</span>
+                          <Label htmlFor="bene-relationship" className="text-sm">
+                            Relationship <span className="text-red-500">*</span>
                           </Label>
-                          <Input
-                            id="bene-bankName"
-                            type="text"
-                            inputMode="text"
-                            value={beneFormData.bankName}
-                            onChange={(e) => handleBeneInputChange('bankName', e.target.value.toUpperCase())}
-                            placeholder="ENTER BANK"
+                          <Select2
+                            id="bene-relationship"
+                            classNamePrefix="select"
+                            options={relationshipOptions}
+                            value={relationshipOptions.find(opt => opt.label === beneFormData.relationship)}
+                            onChange={(selected) => handleBeneInputChange("relationship", selected?.label)}
+                            placeholder="SELECT RELATION"
+                            className="mt-1.5 uppercase"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="bene-screeningType" className="text-sm">
+                            Screening Type <span className="text-red-500">*</span>
+                          </Label>
+                          <Select2
+                            id="bene-screeningType"
+                            classNamePrefix="select"
+                            options={screeningTypeOptions}
+                            value={screeningTypeOptions.find(opt => opt.value === beneFormData.screeningType)}
+                            onChange={(selected) => handleBeneInputChange("screeningType", selected?.value)} // stores 0 or 1
+                            placeholder="SELECT SCREENING TYPE"
+                            className="mt-1.5 uppercase"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="bene-swiftCode" className="text-sm">Swift Code</Label>
+                          <Select2
+                            id="bene-swiftCode"
+                            classNamePrefix="select"
+                            options={swiftCodeOptions}
+                            value={swiftCodeOptions.find(opt => opt.code === beneFormData.swiftCode)}
+                            onChange={(selected) => handleBeneInputChange("swiftCode", selected?.code)}
+                            placeholder="SELECT SWIFT CODE"
                             className="mt-1.5 uppercase"
                           />
                         </div>
@@ -1299,24 +1334,25 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                           />
                         </div>
                       </div>
-                    </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <Label htmlFor="bene-swiftCode" className="text-sm">Swift Code</Label>
-                        <Input
-                          id="bene-swiftCode"
-                          type="text"
-                          inputMode="text"
-                          value={beneFormData.swiftCode}
-                          onChange={(e) => handleBeneInputChange('swiftCode', e.target.value.toUpperCase())}
-                          placeholder="SWIFT CODE"
-                          className="mt-1.5 uppercase"
+                        <Label htmlFor="bene-bankName" className="text-sm">
+                          Bank Name <span className="text-red-500">*</span>
+                        </Label>
+                        <Select2
+                          id="bene-bankName"
+                          classNamePrefix="select"
+                          options={bankOptions}
+                          value={bankOptions.find(opt => opt.label === beneFormData.bankName)}
+                          onChange={(selected) => handleBeneInputChange("bankName", selected?.label)}
+                          placeholder="SELECT BANK NAME"
+                          className="mt-1.5"
                         />
                       </div>
+
                       <div>
                         <Label htmlFor="bene-bankBranch" className="text-sm">
-                          Bank Branch <span className="text-red-500">*</span>
+                          Bank Branch Address <span className="text-red-500">*</span>
                         </Label>
                         <Input
                           id="bene-bankBranch"
@@ -1328,48 +1364,45 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                           className="mt-1.5 uppercase"
                         />
                       </div>
-                    </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {/* <div>
-                        <Label htmlFor="bene-sourceOfFund" className="text-sm">
-                          Source of Funds <span className="text-red-500">*</span>
-                        </Label>
-                        <Select
-                          value={beneFormData.sourceOfFund}
-                          onValueChange={(value) => handleBeneInputChange('sourceOfFund', value)}
-                        >
-                          <SelectTrigger className="mt-1.5 uppercase">
-                            <SelectValue placeholder="SELECT SOURCE OF FUNDS" />
-                          </SelectTrigger>
-                          <SelectContent className="uppercase">
-                            <SelectItem value="COMPANY FUNDS">COMPANY FUNDS</SelectItem>
-                            <SelectItem value="INVESTMENTS">INVESTMENTS</SelectItem>
-                            <SelectItem value="LOAN">LOAN</SelectItem>
-                            <SelectItem value="PROPERTY">PROPERTY</SelectItem>
-                            <SelectItem value="SAVINGS">SAVINGS</SelectItem>
-                            <SelectItem value="SALARY">SALARY</SelectItem>
-                            <SelectItem value="PERSONAL FUNDS">PERSONAL FUNDS</SelectItem>
-                            <SelectItem value="OTHERS">OTHERS</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div> */}
-                      <div>
-                        <Label htmlFor="bene-screeningType" className="text-sm">
-                          Screening Type <span className="text-red-500">*</span>
-                        </Label>
-                        <Select
-                          value={beneFormData.screeningType.toUpperCase()}
-                          onValueChange={(value) => handleBeneInputChange('screeningType', value.toUpperCase())}
-                        >
-                          <SelectTrigger className="mt-1.5 uppercase">
-                            <SelectValue placeholder="SELECT SCREENING TYPE" />
-                          </SelectTrigger>
-                          <SelectContent className="uppercase">
-                            <SelectItem value="INDIVIDUAL">INDIVIDUAL</SelectItem>
-                            <SelectItem value="CORPORATE">CORPORATE</SelectItem>
-                          </SelectContent>
-                        </Select>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="bene-country" className="text-sm">
+                            Country <span className="text-red-500">*</span>
+                          </Label>
+                          <Select2
+                            id="bene-country"
+                            classNamePrefix="select"
+                            options={countryOptions}
+                            value={countryOptions.find(opt => opt.label === beneFormData.country)}
+                            onChange={(selected) => handleBeneInputChange("country", selected?.label)}
+                            placeholder="SELECT COUNTRY"
+                            className="mt-1.5 uppercase"
+                          />
+                        </div>
+                        {/* <div>
+                          <Label htmlFor="bene-sourceOfFund" className="text-sm">
+                            Source of Funds <span className="text-red-500">*</span>
+                          </Label>
+                          <Select
+                            value={beneFormData.sourceOfFund}
+                            onValueChange={(value) => handleBeneInputChange('sourceOfFund', value)}
+                          >
+                            <SelectTrigger className="mt-1.5 uppercase">
+                              <SelectValue placeholder="SELECT SOURCE OF FUNDS" />
+                            </SelectTrigger>
+                            <SelectContent className="uppercase">
+                              <SelectItem value="COMPANY FUNDS">COMPANY FUNDS</SelectItem>
+                              <SelectItem value="INVESTMENTS">INVESTMENTS</SelectItem>
+                              <SelectItem value="LOAN">LOAN</SelectItem>
+                              <SelectItem value="PROPERTY">PROPERTY</SelectItem>
+                              <SelectItem value="SAVINGS">SAVINGS</SelectItem>
+                              <SelectItem value="SALARY">SALARY</SelectItem>
+                              <SelectItem value="PERSONAL FUNDS">PERSONAL FUNDS</SelectItem>
+                              <SelectItem value="OTHERS">OTHERS</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div> */}
                       </div>
                     </div>
                   </div>
@@ -1409,8 +1442,8 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                         <TableHead>Name</TableHead>
                         <TableHead>Mobile Number</TableHead>
                         <TableHead>Country</TableHead>
-                        <TableHead>Address</TableHead>
-                        <TableHead>Postal Code</TableHead>
+                        {/*<TableHead>Address</TableHead>
+                        <TableHead>Postal Code</TableHead> */}
                         <TableHead>Bank Name</TableHead>
                         <TableHead>Account Number</TableHead>
                         <TableHead>Swift Code</TableHead>
@@ -1434,16 +1467,16 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                             <TableCell className="font-medium">{bene.name}</TableCell>
                             <TableCell>{bene.mobile_no}</TableCell>
                             <TableCell>{bene.country}</TableCell>
-                            <TableCell className="max-w-xs truncate">{bene.address}</TableCell>
-                            <TableCell>{bene.postalCode || '-'}</TableCell>
+                            {/**<TableCell className="max-w-xs truncate">{bene.address}</TableCell>
+                            <TableCell>{bene.postalCode || '-'}</TableCell>*/}
                             <TableCell>{bene.bankName}</TableCell>
                             <TableCell className="font-mono text-sm">{bene.bankAccountNumber}</TableCell>
                             <TableCell className="font-mono text-sm">{bene.swiftCode || '-'}</TableCell>
                             <TableCell>{bene.bankBranch}</TableCell>
                             <TableCell>{bene.relationship}</TableCell>
                             <TableCell>
-                              <Badge variant={bene.screeningType === 'Individual' ? 'default' : 'secondary'}>
-                                {bene.screeningType}
+                              <Badge variant={bene.screeningType === 0 ? "default" : 1}>
+                                {screeningTypeLabels[bene.screeningType]}
                               </Badge>
                             </TableCell>
                             <TableCell>

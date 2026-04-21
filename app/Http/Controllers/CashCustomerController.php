@@ -209,8 +209,13 @@ class CashCustomerController extends Controller
             'bankBranch' => 'nullable|string|max:255',
             'relationship' => 'nullable|string|max:100',
             'sourceOfFund' => 'nullable|string|max:255',
-            'screeningType' => 'nullable|string|max:100',
+            'screeningType' => 'nullable|in:0,1',
         ]);
+
+        // Force cast screeningType to integer before saving
+        if (isset($data['screeningType'])) {
+            $data['screeningType'] = (int) $data['screeningType'];
+        }
 
         if (!empty($data['id'])) {
             // Update existing beneficiary
@@ -276,4 +281,5 @@ class CashCustomerController extends Controller
             'CashCustomer.xlsx'
         );
     }
+
 }

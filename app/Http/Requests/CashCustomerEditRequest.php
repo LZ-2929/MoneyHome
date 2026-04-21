@@ -40,7 +40,7 @@ class CashCustomerEditRequest extends FormRequest
             'unit' => 'nullable|string|max:50',
             'telephone_no' => 'nullable|string|max:50',
             'mobile_no' => 'required|string|max:50',
-            'MASType' => 'nullable|string|max:255',
+            'MASType' => 'nullable|in:0,1',
             'pendingRemarks' => 'nullable|string|max:500',
             'employmentType' => 'nullable|string|max:255',
             'sourceOfIncome' => 'nullable|string|max:255',
@@ -65,7 +65,7 @@ class CashCustomerEditRequest extends FormRequest
             'beneficiaries.*.bankBranch' => 'nullable|string|max:255',
             'beneficiaries.*.relationship' => 'nullable|string|max:100',
             'beneficiaries.*.sourceOfFund' => 'nullable|string|max:255',
-            'beneficiaries.*.screeningType' => 'nullable|string|max:100',
+            'beneficiaries.*.screeningType' => 'nullable|in:0,1',
 
             'nricFront'       => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
             'nricBack'        => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
