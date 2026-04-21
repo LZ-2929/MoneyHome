@@ -129,7 +129,9 @@ export function Remit({ initialView = null }: RemitProps) {
   });
 
   const [purposeOptions, setPurposeOptions] = useState([]);
-    
+  const [relationshipOptions, setRelationshipOptions] = useState([]);
+  const [sourceOfFundOptions, setSourceOfFundOptions] = useState([]);
+
   const loadCustomerOptions = async (inputValue: string): Promise<CustomerOption[]> => {
     if (inputValue.trim().length < 2) return [];
 
@@ -336,6 +338,7 @@ export function Remit({ initialView = null }: RemitProps) {
     beneficiaryRelation: '',
     sourceOfFund: '',
     beneficiaryCountry: '',
+    beneficiaryPostalCode: '',
     swiftCode: '',
     bankName: '',
     bankBranch: '',
@@ -591,15 +594,6 @@ export function Remit({ initialView = null }: RemitProps) {
     { value: 'Express', label: 'Express' },
   ];
 
-  // Purpose options
-  // const purposeOptions = [
-  //   { value: 'family_support', label: 'FAMILY SUPPORT' },
-  //   { value: 'education', label: 'EDUCATION' },
-  //   { value: 'medical', label: 'MEDICAL' },
-  //   { value: 'investment', label: 'INVESTMENT' },
-  //   { value: 'business', label: 'BUSINESS' },
-  //   { value: 'others', label: 'OTHERS' },
-  // ];
 
   //Screening Type options
   const screeningTypeOptions = [
@@ -609,6 +603,9 @@ export function Remit({ initialView = null }: RemitProps) {
 
   useEffect(() => {
     loadCategoryOptions('PURPOSE', setPurposeOptions);
+    loadCategoryOptions('RELATIONSHIP', setRelationshipOptions);
+    loadCategoryOptions('SOURCE OF INCOME', setSourceOfFundOptions); 
+    loadCountries();     
   }, []);
 
   const loadCategoryOptions = async (category, setter) => {
@@ -622,11 +619,28 @@ export function Remit({ initialView = null }: RemitProps) {
     }
   };
 
+  const loadCountries = async () => {
+    try {
+      const response = await categoryService.getOptions('COUNTRY');
+      const rows = Array.isArray(response.data) ? response.data : [];
+
+      setCountries(
+        rows.map((row: any) => ({
+          id: Number(row.value),
+          name: row.label,
+        }))
+      );
+    } catch (error) {
+      console.error('Error loading countries:', error);
+      setCountries([]);
+    }
+  };
+
   const [customerList, setCustomerList] = React.useState<any[]>([]); // For searchable dropdown
   const [currencies, setCurrencies] = React.useState<Currency[]>([]);
   const [countries, setCountries] = React.useState<Country[]>([]);
-  const [relationships, setRelationships] = React.useState<Relationship[]>([]);
-  const [sourceOfFunds, setSourceOfFunds] = React.useState<sourceOfFund[]>([]);
+  // const [relationships, setRelationships] = React.useState<Relationship[]>([]);
+  // const [sourceOfFunds, setSourceOfFunds] = React.useState<sourceOfFund[]>([]);
   const [swiftCodeList, setSwiftCodeList] = React.useState<string[]>([]);
 
   const [filterCurrencies, setFilterCurrencies] = useState<FilterCurrencyOption[]>([]);
@@ -638,26 +652,6 @@ export function Remit({ initialView = null }: RemitProps) {
   };
 
   const countryOptions = countries.map(c => ({
-    value: c.id,
-    label: c.name
-  }));
-
-  type Relationship = {
-    id: number;
-    name: string;
-  }
-
-  const RelationshipOptions = relationships.map(c => ({
-    value: c.id,
-    label: c.name
-  }));
-
-  type sourceOfFund = {
-    id: number;
-    name: string;
-  }
-
-  const sourceOfFundOptions = sourceOfFunds.map(c => ({
     value: c.id,
     label: c.name
   }));
@@ -729,25 +723,81 @@ export function Remit({ initialView = null }: RemitProps) {
       (async () => {
         try {
           const beneResponse = await apiService.get(
-            `/customer/${customer.customer_id}/beneficiaries`,
-            { params: { type: customer.type } }
+            `/customer/${customer.id}/beneficiaries`,
+            { params: { type: customer.typ } }
           );
-          setBeneficiaries(beneResponse.data || []);
+
+          const rows = Array.isArray(beneResponse.data)
+            ? beneResponse.data
+             : (beneResponse.data?.data ?? []);
+
+          setBeneficiaries(rows);
+          setSelectedBeneficiary(null);
+          setSelectedSwiftOption(null);
+          setSelectedCountryOption(null);          
+            //  setBeneficiaries(beneResponse.data || []);
+
         } catch (err) {
           setBeneficiaries([]);
+          setSelectedBeneficiary(null);
+          setSelectedSwiftOption(null);
+          setSelectedCountryOption(null);          
         }
       })();
     } else {
       // reset beneficiaries when customer is cleared
       setBeneficiaries([]);
       setSelectedBeneficiary(null);
+      setSelectedSwiftOption(null);
+      setSelectedCountryOption(null);
+
     }
   }, [customer]);
 
 
-  const handleBeneficiarySelect = (beneId: string) => {
-    const bene = beneficiaries.find(b => b.id === beneId);
+  // const handleBeneficiarySelect = (beneId: string) => {
+  //   const bene = beneficiaries.find(b => b.id === beneId);
+  //   setSelectedBeneficiary(bene || null);
+  // };
+
+  const handleBeneficiarySelect = (beneId: number | string | null) => {
+    if (!beneId) {
+      setSelectedBeneficiary(null);
+      return;
+    }
+
+    const bene = beneficiaries.find(b => String(b.id) === String(beneId));
     setSelectedBeneficiary(bene || null);
+
+    if (bene) {
+      handleInputChange('beneficiaryName', bene.name || '');
+      handleInputChange('beneficiaryTelephone', bene.mobile_no || '');
+      handleInputChange('beneficiaryAddress', bene.address || '');
+      handleInputChange('beneficiaryPostalCode', bene.postalCode || '');
+      handleInputChange('swiftCode', bene.swiftCode || '');
+      handleInputChange('bankName', bene.bankName || '');
+      handleInputChange('bankBranch', bene.bankBranch || '');
+      handleInputChange('bankAccountNumber', bene.bankAccountNumber || '');
+      handleInputChange('screeningType', bene.beneType || '');
+      handleInputChange('beneRelationship', bene.relationship || '');
+      handleInputChange('beneSourceOfFund', bene.sourceOfFund || '');
+      handleInputChange('beneficiaryCountry', bene.country || '');
+
+      setSelectedSwiftOption(
+        bene.swiftCode
+          ? { value: bene.swiftCode, label: bene.swiftCode + (bene.bankName ? ` - ${bene.bankName}` : '') }
+          : null
+      );
+
+      setSelectedCountryOption(
+        bene.country
+          ? countryOptions.find((opt) => String(opt.label) === String(bene.country)) || null
+          : null
+      );      
+    }else{
+      setSelectedSwiftOption(null);
+      setSelectedCountryOption(null);      
+    }
   };
 
   interface CashCustomer {
@@ -990,6 +1040,34 @@ export function Remit({ initialView = null }: RemitProps) {
     { value: "STOCK-005", label: "STOCK-005 - Agent Stock IDR" },
   ];
   
+
+  const [selectedSwiftOption, setSelectedSwiftOption] = useState<any | null>(null);
+  const [selectedCountryOption, setSelectedCountryOption] = useState<any | null>(null);  
+
+  const loadSwiftOptions = async (inputValue: string) => {
+    if (inputValue.trim().length < 2) return [];
+
+    try {
+      const response = await apiService.get('/swift/search', {
+        params: { query: inputValue },
+      });
+
+      const rows = Array.isArray(response.data)
+        ? response.data
+        : (response.data?.data ?? []);
+
+      return rows.map((row: any) => ({
+        value: row.code,
+        label: row.code,
+        data: row,
+      }));
+    } catch (error) {
+      console.error('Error loading swift codes:', error);
+      return [];
+    }
+  };
+
+
   return (
     <div className="p-8 max-w-[1800px] mx-auto">
       {/* Header */}
@@ -1429,8 +1507,8 @@ export function Remit({ initialView = null }: RemitProps) {
       {/* Create Tab */}
       {activeTab === 'create' && (
         <>
-          {/* Transaction Type */}
-          <Card className="p-6 mb-6">
+          {/* Remit Type */}
+          <Card className="p-4 mb-4" style={{ background: "rgb(247 245 245)" }}>
             <div className="flex gap-6 items-center">
               <RadioGroup
                 value={transactionType}
@@ -1455,8 +1533,8 @@ export function Remit({ initialView = null }: RemitProps) {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Customer Section */}
-            <Card className="p-6 w-full">
-              <div className="flex items-center justify-between mb-4">
+            <Card className="p-4 w-full gap-4">
+              <div className="flex items-center justify-between mb-1">
                 <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
                   <User className="w-5 h-5" /> Customer
                 </h2>
@@ -1681,15 +1759,15 @@ export function Remit({ initialView = null }: RemitProps) {
                   {customer && (
                     <>
                       <tr>
-                        <td>Code</td>
-                        <td>
+                        <td className='pt-6'><Label>Code</Label></td>
+                        <td className='pt-6'>
                           <Input 
                             className="mt-2"
                             value={customer.customer_code} readOnly />
                         </td>
                       </tr>
                       <tr>
-                        <td>Name</td>
+                        <td><Label>Name</Label></td>
                         <td>
                           <Input
                             className="mt-2"
@@ -1698,7 +1776,7 @@ export function Remit({ initialView = null }: RemitProps) {
                         </td>
                       </tr>
                       <tr>
-                        <td>NRIC</td>
+                        <td><Label>NRIC</Label></td>
                         <td>
                           <Input
                             className="mt-2"
@@ -1708,7 +1786,7 @@ export function Remit({ initialView = null }: RemitProps) {
                         </td>
                       </tr>
                       <tr>
-                        <td>Mobile</td>
+                        <td><Label>Mobile</Label></td>
                         <td>
                           <Input
                             className="mt-2"
@@ -1718,7 +1796,7 @@ export function Remit({ initialView = null }: RemitProps) {
                         </td>
                       </tr>
                       <tr>
-                        <td>Nationality</td>
+                        <td><Label>Nationality</Label></td>
                         <td>
                           <Input
                             className="mt-2"
@@ -1728,10 +1806,12 @@ export function Remit({ initialView = null }: RemitProps) {
                         </td>
                       </tr>
                       <tr>
-                        <td>Address</td>
+                        <td><Label>Address</Label></td>
                         <td>
                           <Textarea
-                            value={`${customer.address1}, ${customer.address2}, ${customer.postal_code}, ${customer.country}`}
+                            value={[customer.address1, customer.address2, customer.postal_code, customer.country]
+                              .filter((v) => v !== null && v !== undefined && String(v).trim() !== '')
+                              .join(', ')}
                             readOnly
                             className="mt-2 w-full resize-y"
                             rows={3}
@@ -1747,21 +1827,21 @@ export function Remit({ initialView = null }: RemitProps) {
             </Card>
 
             {/* Beneficiary Section */}
-            <Card className="p-6 max-w-[800px]" style={{width: '100%', maxWidth: '800px'}}>
-              <div className="flex items-center justify-between mb-4">
+            <Card className="p-4 max-w-[800px] gap-4" style={{width: '100%', maxWidth: '800px'}}>
+              <div className="flex items-center justify-between mb-1">
                 <div>
                   <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
                     <User className="w-5 h-5" />
                     Beneficiary
                   </h2>
                 </div> 
-                <Button 
+                {/* <Button 
                     className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white shadow-lg hover:shadow-xl transition-all duration-200"
                     title="Add New Beneficiary"
                   >
                     <Users className="w-4 h-4 mr-2" />
                     Add Beneficiary
-                </Button>
+                </Button> */}
                 </div>
                 <table className="min-w-[800px] w-full text-sm">
                   <tbody>
@@ -1772,14 +1852,14 @@ export function Remit({ initialView = null }: RemitProps) {
                           classNamePrefix="select"
                           options={beneficiaries.map((b) => ({ value: b.id, label: b.name }))}
                           placeholder="Select Beneficiary"
-                          className="mt-2 w-full"
-                          onChange={(value) => handleBeneficiarySelect(value)}
+                          className="w-full"
+                          onChange={(selected) => handleBeneficiarySelect(selected ? selected.value : null)}
                         />
                       </td>
                     </tr>
                     <tr>
                       <td>
-                        <Label className="text-sm mt-2">Beneficiary Name</Label>
+                        <Label className="text-sm mt-4">Beneficiary Name</Label>
                       </td>
                     </tr>
                     <tr>
@@ -1789,9 +1869,9 @@ export function Remit({ initialView = null }: RemitProps) {
                           type="text"
                           inputMode="text"
                           value={formData.beneficiaryName}
-                          onChange={(e) => handleInputChange('beneName', e.target.value.toUpperCase())}
-                          placeholder="Enter Name"
-                          className="mt-2 w-full"
+                          onChange={(e) => handleInputChange('beneficiaryName', e.target.value.toUpperCase())}
+                          placeholder="Full Name"
+                          className="w-full"
                         />
                       </td>
                     </tr>
@@ -1804,54 +1884,89 @@ export function Remit({ initialView = null }: RemitProps) {
                     </tr>
                     <tr>
                       <td className="pr-2">
-                        <Input
-                          id="bankBranch"
-                          type="text"
-                          inputMode="text"
-                          value={formData.bankBranch}
-                          onChange={(e) => handleInputChange('bankBranch', e.target.value.toLocaleUpperCase())}
-                          placeholder="Enter Bank Branch"
-                          className="mt-2"
+                        <AsyncSelect
+                          inputId="swiftCode"
+                          classNamePrefix="select"
+                          cacheOptions
+                          defaultOptions={false}
+                          loadOptions={loadSwiftOptions}
+                          placeholder="Select Swift Code"
+                          className="w-full"
+                          value={selectedSwiftOption}
+                          onChange={(selected) => {
+                            setSelectedSwiftOption(selected || null);
+                            handleInputChange('swiftCode', selected ? selected.value : '');
+                            handleInputChange('bankName', selected?.data?.bank_name || '');
+                            handleInputChange('bankBranch', selected?.data?.bank_branch || '');
+                          }}
                         />
                       </td>
                       <td>
-                        <Input
-                          id="bankName"
-                          type="text"
-                          inputMode="text"
-                          value={formData.bankName}
-                          onChange={(e) => handleInputChange('bankName', e.target.value.toLocaleUpperCase())}
-                          placeholder="Enter Bank Name"
-                          className="mt-2"
+
+                        <Select2
+                          id="bene_country"
+                          className=""
+                          classNamePrefix="select"
+                          options={countryOptions}
+                          placeholder="Select Country"
+                          value={selectedCountryOption}
+                          onChange={(selected) => {
+                            setSelectedCountryOption(selected || null);
+                            handleInputChange('beneficiaryCountry', selected ? selected.label : '');
+                          }}
                         />
+
+
                       </td>
                     </tr>
                     <tr>
                       <td className="pr-2">
+
+                        <Input
+                          id="bankName"
+                          className="mt-2"
+                          type="text"
+                          inputMode="text"
+                          value={formData.bankName}
+                          onChange={(e) => handleInputChange('bankName', e.target.value.toLocaleUpperCase())}
+                          placeholder="Bank Name"
+                        />
+
+                      </td>
+                      <td>
+
                         <Input
                           id="bankAccountNumber"
+                          className="mt-2"
                           type="text"
                           inputMode="numeric"
                           value={formData.bankAccountNumber}
                           onChange={(e) => handleInputChange('bankAccountNumber', e.target.value.toLocaleUpperCase())}
-                          placeholder="Enter Bank Account Number"
-                          className="mt-2"
+                          placeholder="Bank Account Number"
                         />
-                      </td>
-                      <td>
-                        <Select2
-                          id="swiftCode"
-                          classNamePrefix="select"
-                          options={swiftCodeOptions}
-                          placeholder="Select Swift Code"
-                          className="mt-2 w-full"
-                          value={swiftCodeOptions.find(opt => opt.value === formData.swiftCode) || null}
-                          onChange={(selected) =>
-                            handleInputChange('swiftCode', selected ? selected.value : '')
-                          }
-                        />
+
+
                       </td>
                     </tr>
+                    
+                    <tr>
+                      <td colSpan={2}>
+
+                        <Input
+                          id="bankBranch"
+                          className="mt-2"
+                          type="text"
+                          inputMode="text"
+                          value={formData.bankBranch}
+                          onChange={(e) => handleInputChange('bankBranch', e.target.value.toLocaleUpperCase())}
+                          placeholder="Bank Branch"
+                        />
+
+
+                      </td>
+
+                    </tr>
+
                     <tr>
                       <td>
                         <Label className="text-sm mt-2">
@@ -1860,24 +1975,16 @@ export function Remit({ initialView = null }: RemitProps) {
                       </td>
                     </tr>
                     <tr>
-                    <td className="pr-2">
-                      <Select2
-                        id="bene_country"
-                        classNamePrefix="select"
-                        options={countryOptions}
-                        placeholder="Select Country"
-                        className="mt-2"
-                      />
-                    </td>
-                    <td>
+                    <td className="" colSpan={2}>
+
                         <Input
                           id="bene-address"
+                          className="w-full"
                           type="text"
                           inputMode="text"
                           value={formData.beneficiaryAddress}
                           onChange={(e) => handleInputChange('beneficiaryAddress', e.target.value.toUpperCase())}
-                          placeholder="Enter Address"
-                          className="mt-2 w-full"
+                          placeholder="Address"
                         />
                       </td>
                     </tr>
@@ -1890,7 +1997,7 @@ export function Remit({ initialView = null }: RemitProps) {
                           inputMode="tel"
                           value={formData.beneficiaryTelephone}
                           onChange={(e) => handleInputChange('beneficiaryTelephone', e.target.value)}
-                          placeholder="Enter Mobile Number"
+                          placeholder="Mobile Number"
                           className="mt-2 w-full"
                         />
                       </td>
@@ -1899,9 +2006,9 @@ export function Remit({ initialView = null }: RemitProps) {
                         id="bene-postalCode"
                         type="text"
                         inputMode="decimal"
-                        value={formData.postalCode}
+                        value={formData.beneficiaryPostalCode}
                         onChange={(e) => handleInputChange('beneficiaryPostalCode', e.target.value)}
-                        placeholder="Enter Postal Code"
+                        placeholder="Postal Code"
                         className="mt-2"
                       />
                     </td>
@@ -1920,7 +2027,7 @@ export function Remit({ initialView = null }: RemitProps) {
                         classNamePrefix="select"
                         options={screeningTypeOptions}
                         placeholder="Select Screening Type"
-                        className="mt-2 w-full"
+                        className="w-full"
                         value={screeningTypeOptions.find(opt => opt.value === formData.screeningType) || null}
                           onChange={(selected) =>
                             handleInputChange('screeningType', selected ? selected.value : '')
@@ -1929,31 +2036,41 @@ export function Remit({ initialView = null }: RemitProps) {
                       </td>
                       <td >
                         <Select2
-                        id="relationship"
+                        id="beneRelationship"
                         classNamePrefix="select"
-                        options={RelationshipOptions}
+                        className=""
                         placeholder="Select Relationship"
-                        className="mt-2"
+                        options={relationshipOptions}
+                        value={relationshipOptions.find(opt => String(opt.value) === String(formData.beneRelationship)) || null}
+                        onChange={(selected) =>
+                          handleInputChange('beneRelationship', selected ? selected.value : '')
+                        }                           
                       />
                       </td>
                     </tr>
                     <tr>
                       <td className="pr-2">
                         <Select2
-                        id="sourceOfFund"
+                        id="beneSourceOfFund"
                         classNamePrefix="select"
-                        options={sourceOfFundOptions}
-                        placeholder="Select Source of Fund"
                         className="mt-2"
+                        placeholder="Select Source of Fund"
+                        options={sourceOfFundOptions}
+                        value={sourceOfFundOptions.find(opt => String(opt.value) === String(formData.beneSourceOfFund)) || null}
+                        onChange={(selected) =>
+                          handleInputChange('beneSourceOfFund', selected ? selected.value : '')
+                        }                        
                       />
                       </td>
                     </tr>
                   </tbody>
                 </table>
             </Card>
-            <Card className="p-6 max-w-[500px]" style={{width: '100%', maxWidth: '550px'}}>
+
+            {/* Transactions Section */}
+            <Card className="p-4 max-w-[500px] gap-4" style={{width: '100%', maxWidth: '550px'}}>
               <div>
-                <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                <h2 className="text-lg font-semibold mb-1 flex items-center gap-2">
                   <User className="w-5 h-5" />
                   Transaction Details
                 </h2>
@@ -2003,6 +2120,119 @@ export function Remit({ initialView = null }: RemitProps) {
 
                     <tr>
                       <td>
+                        <Label className="text-sm">Currency</Label>
+                      </td>
+                      <td className="flex gap-2">
+                        {/* Short code dropdown (1/3 width) */}
+                        <Select2
+                          className="mt-2 w-[110px] min-w-[110px]"
+                          classNamePrefix="select"
+                          name="currencyCode"
+                          options={currencyOptions}
+                          value={currencyOptions.find(opt => opt.value === Number(formData.currency)) || null}
+                          onChange={(selected) => {
+                            handleInputChange('currency', selected ? String(selected.label) : '');     // code
+                          }}
+                          placeholder="CODE"
+                        />
+                        <Input
+                          id="currencyName"
+                          className="mt-2 w-full"
+                          value={
+                            currencyOptions.find(opt => opt.name === formData.currency)?.name || ''
+                          }
+                          readOnly
+                        />
+                      </td>
+                    </tr>
+
+                    <tr>
+                      <td>
+                        <Label htmlFor="amount" className="text-sm">
+                          Amount <span className="text-red-500">*</span>
+                        </Label>
+                      </td>
+                      <td className="flex items-center gap-2">
+                        {/* Input takes 2/3 */}
+                        <Input
+                          id="amount"
+                          type="number"
+                          value={formData.amount}
+                          onChange={(e) => handleInputChange('amount', e.target.value)}
+                          placeholder="0.00"
+                          className="mt-2 w-2/3"
+                        />
+
+                        {/* Radio takes 1/3, aligned with input */}
+                        <div className="flex items-center w-1/3">
+                          <Checkbox
+                            id="sgdAmount"
+                            checked={sgdAmount}
+                            onCheckedChange={(checked) => setSgdAmount(checked as boolean)}
+                          />
+                          <Label htmlFor="sgdAmount" className="cursor-pointer text-sm ml-2">
+                            Use SGD
+                          </Label>
+                        </div>
+                      </td>
+                    </tr>
+
+                    <tr>
+                      <td>
+                        <Label htmlFor="exRate" className="text-sm">
+                          Ex.Rate<span className="text-red-500">*</span>
+                        </Label>
+                      </td>
+                      <td>
+                        <Input
+                          id="exRate"
+                          type="number"
+                          value={formData.exRate}
+                          onChange={(e) => handleInputChange('exRate', e.target.value)}
+                          placeholder="0.000000000"
+                          className="mt-2 text-right"
+                        />
+                      </td>
+                    </tr>
+
+                    <tr>
+                      <td>
+                        <Label htmlFor="convRate" className="text-sm">
+                          Conv.Rate<span className="text-red-500">*</span>
+                        </Label>
+                      </td>
+                      <td>
+                        <Input
+                          id="convRate"
+                          type="number"
+                          value={formData.convRate}
+                          onChange={(e) => handleInputChange('convRate', e.target.value)}
+                          placeholder="0.00"
+                          className="mt-2 text-right"
+                        />
+                      </td>
+                    </tr>
+
+                    <tr>
+                      <td>
+                        <Label htmlFor="sgdAmountValue" className="text-sm">
+                          SGD Amount<span className="text-red-500">*</span>
+                        </Label>
+                      </td>
+                      <td>
+                        <Input
+                          id="sgdAmountValue"
+                          type="number"
+                          value={formData.sgdAmountValue}
+                          onChange={(e) => handleInputChange('sgdAmountValue', e.target.value)}
+                          placeholder="Amount"
+                          className="mt-2 text-right"
+                        />
+                      </td>
+                    </tr>
+
+                    <tr>
+                      <td>
                         <Label className="text-sm">Service Type</Label>
                       </td>
                       <td>
@@ -2038,114 +2268,6 @@ export function Remit({ initialView = null }: RemitProps) {
                     </tr>
 
                     <tr>
-                    <td>
-                      <Label className="text-sm">Currency</Label>
-                    </td>
-                    <td className="flex gap-2">
-                      {/* Short code dropdown (1/3 width) */}
-                      <Select2
-                        className="mt-2 w-1/3"
-                        classNamePrefix="select"
-                        name="currencyCode"
-                        options={currencyOptions}
-                        value={currencyOptions.find(opt => opt.value === Number(formData.currency)) || null}
-                        onChange={(selected) => {
-                          handleInputChange('currency', selected ? String(selected.label) : '');     // code
-                        }}
-                        placeholder="CODE"
-                      />
-                      <Input
-                        id="currencyName"
-                        className="mt-2 w-2/3"
-                        value={
-                          currencyOptions.find(opt => opt.name === formData.currency)?.name || ''
-                        }
-                        readOnly
-                      />
-                    </td>
-                  </tr>
-                    <tr>
-                      <td>
-                        <Label htmlFor="amount" className="text-sm">
-                          Amount <span className="text-red-500">*</span>
-                        </Label>
-                      </td>
-                      <td className="flex items-center gap-2">
-                        {/* Input takes 2/3 */}
-                        <Input
-                          id="amount"
-                          type="number"
-                          value={formData.amount}
-                          onChange={(e) => handleInputChange('amount', e.target.value)}
-                          placeholder="0.00"
-                          className="mt-2 w-2/3"
-                        />
-
-                        {/* Radio takes 1/3, aligned with input */}
-                        <div className="flex items-center w-1/3">
-                          <Checkbox
-                            id="sgdAmount"
-                            checked={sgdAmount}
-                            onCheckedChange={(checked) => setSgdAmount(checked as boolean)}
-                          />
-                          <Label htmlFor="sgdAmount" className="cursor-pointer text-sm ml-2">
-                            Use SGD
-                          </Label>
-                        </div>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <Label htmlFor="exRate" className="text-sm">
-                          Ex.Rate<span className="text-red-500">*</span>
-                        </Label>
-                      </td>
-                      <td>
-                        <Input
-                          id="exRate"
-                          type="number"
-                          value={formData.exRate}
-                          onChange={(e) => handleInputChange('exRate', e.target.value)}
-                          placeholder="0.000000000"
-                          className="mt-2 text-right"
-                        />
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <Label htmlFor="convRate" className="text-sm">
-                          Conv.Rate<span className="text-red-500">*</span>
-                        </Label>
-                      </td>
-                      <td>
-                        <Input
-                          id="convRate"
-                          type="number"
-                          value={formData.convRate}
-                          onChange={(e) => handleInputChange('convRate', e.target.value)}
-                          placeholder="0.00"
-                          className="mt-2 text-right"
-                        />
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <Label htmlFor="sgdAmountValue" className="text-sm">
-                          SGD Amount<span className="text-red-500">*</span>
-                        </Label>
-                      </td>
-                      <td>
-                        <Input
-                          id="sgdAmountValue"
-                          type="number"
-                          value={formData.sgdAmountValue}
-                          onChange={(e) => handleInputChange('sgdAmountValue', e.target.value)}
-                          placeholder="Amount"
-                          className="mt-2 text-right"
-                        />
-                      </td>
-                    </tr>
-                    <tr>
                       <td>
                         <Label htmlFor="serviceFee" className="text-sm">
                           Service Fee<span className="text-red-500">*</span>
@@ -2167,6 +2289,7 @@ export function Remit({ initialView = null }: RemitProps) {
                         />
                       </td>
                     </tr>
+
                     <tr>
                       <td>
                         <Label htmlFor="total" className="text-sm">
@@ -2184,6 +2307,26 @@ export function Remit({ initialView = null }: RemitProps) {
                         />
                       </td>
                     </tr>
+
+                    <tr>
+                      <td className='align-top'>
+                        <Label htmlFor="transactionRemarks" className="text-sm mt-2">Remarks</Label>
+                      </td>
+                      <td>
+                        <Textarea
+                          id="transactionRemarks"
+                          value={formData.transactionRemarks}
+                          onChange={(e) => handleInputChange('transactionRemarks', e.target.value)}
+                          placeholder="REMARKS"
+                          className="mt-2 min-h-[50px]"
+                          style={{height: "64px"}}
+                        />
+                        <p className="text-xs text-muted-foreground mt-1 text-right">
+                          Remaining characters: {100 - formData.transactionRemarks.length}
+                        </p>
+                      </td>
+                    </tr>
+
                   </tbody>
                 </table>
               </div>

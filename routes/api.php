@@ -17,6 +17,7 @@ use App\Http\Controllers\CurrencyRatesController;
 use App\Http\Controllers\CustomerListingController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\CustomerLookupController;
+use App\Http\Controllers\AgentController;
 
 Route::post('login', [AuthController::class, 'login'])->middleware('web');
 Route::post('logout', [AuthController::class, 'logout'])->middleware('web');
@@ -81,4 +82,6 @@ Route::middleware('auth:api')->group(function () {
   Route::get('/customer/multisearch', [CustomerLookupController::class, 'multiSearch']);
   Route::get('/customer/{id}/beneficiaries', [CustomerLookupController::class, 'beneficiaries']);
 
+	Route::get('/swift/search', [CategoryController::class, 'swiftSearch']);
+	
 	});
