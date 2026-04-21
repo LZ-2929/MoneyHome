@@ -77,11 +77,11 @@ Route::middleware('auth:api')->group(function () {
 	Route::get('/stocks/summary-open', [StockController::class, 'summaryOpenStock']);
 	Route::apiResource('stocks', StockController::class);
 
-	// Agent listing for dropdowns in Currency Stock
-	Route::get('/agents', [AgentController::class, 'index']);
 
   Route::get('/customer/search', [CustomerLookupController::class, 'search']);
   Route::get('/customer/multisearch', [CustomerLookupController::class, 'multiSearch']);
   Route::get('/customer/{id}/beneficiaries', [CustomerLookupController::class, 'beneficiaries']);
 
-});
+	Route::get('/swift/search', [CategoryController::class, 'swiftSearch']);
+	
+	});

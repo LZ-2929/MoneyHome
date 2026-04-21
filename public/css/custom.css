@@ -389,4 +389,7 @@ button[data-slot="popover-trigger"] {
   border-color: #2563eb; /* blue-600 */
 }
 
-
+.bg-input-background{
+  background-color: #ffffff;
+  border-color: #ccc;  
+}

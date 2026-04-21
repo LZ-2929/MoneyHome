@@ -141,6 +141,8 @@ class CustomerLookupController extends Controller
     {
         $type = $request->input('type');
 
+        if ($type == 0) $type = 'individual';
+        
         if ($type === 'individual') {
             $bene = CashCustomerBeneficiary::where('cash_customer_id', $id)->get();
         } else {

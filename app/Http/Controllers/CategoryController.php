@@ -6,27 +6,74 @@ use App\Http\Resources\CurrencyListingResource;
 use Illuminate\Http\Request;
 use App\Models\Category;
 
+use Illuminate\Support\Facades\DB;
+
 class CategoryController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
 
+    public function swiftSearch(Request $request)
+    {
+        $keyword = trim((string) $request->query('query', ''));
+
+        if ($keyword === '' || strlen($keyword) < 2) {
+            return response()->json([]);
+        }
+
+        $rows = DB::table('categories as s')
+            ->leftJoin('categories as b', function ($join) {
+                $join->on('b.id', '=', 's.name')
+                    ->where('b.category', '=', 'BANK')
+                    ->where('b.active', '=', 1);
+            })
+            ->where('s.category', 'SWIFT')
+            ->where('s.active', 1)
+            ->where(function ($q) use ($keyword) {
+                $q->where('s.code', 'like', '%' . $keyword . '%')
+                ->orWhere('s.description', 'like', '%' . $keyword . '%')
+                ->orWhere('b.name', 'like', '%' . $keyword . '%');
+            })
+            ->orderBy('s.code', 'asc')
+            ->limit(20)
+            ->get([
+                's.id',
+                's.code',
+                's.name as bank_id',
+                's.description as bank_branch',
+                'b.name as bank_name',
+            ]);
+
+        return response()->json($rows);
+    }
+
 
     public function options(Request $request)
     {
         $category = trim((string) $request->query('category', ''));
+        $search = trim((string) $request->query('search', ''));
 
         if ($category === '') {
             return response()->json([]);
         }
 
-        $rows = Category::query()
+        $query = Category::query()
             ->select('id', 'code', 'name', 'display_order')
             ->where('active', 1)
-            ->where('category', strtoupper($category))
+            ->where('category', strtoupper($category));
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('code', 'like', '%' . $search . '%')
+                ->orWhere('name', 'like', '%' . $search . '%');
+            });
+        }
+
+        $rows = $query
             ->orderBy('display_order', 'asc')
             ->orderBy('name', 'asc')
+            // ->limit(20)
             ->get()
             ->map(function ($row) {
                 return [
