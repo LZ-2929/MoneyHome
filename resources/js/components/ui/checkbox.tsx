@@ -23,7 +23,7 @@ function Checkbox({
         data-slot="checkbox-indicator"
         className="flex items-center justify-center text-current transition-none"
       >
-        <Check className="size-3.5" />
+        <Check className="size-4 stroke-[4]" />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   );

@@ -36,13 +36,14 @@ class CategoryController extends Controller
                 ->orWhere('b.name', 'like', '%' . $keyword . '%');
             })
             ->orderBy('s.code', 'asc')
-            ->limit(20)
+            // ->limit(20)
             ->get([
                 's.id',
                 's.code',
                 's.name as bank_id',
                 's.description as bank_branch',
                 'b.name as bank_name',
+                's.country_id',
             ]);
 
         return response()->json($rows);

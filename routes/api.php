@@ -17,6 +17,7 @@ use App\Http\Controllers\CurrencyRatesController;
 use App\Http\Controllers\CustomerListingController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\CustomerLookupController;
+use App\Http\Controllers\RemitController;
 use App\Http\Controllers\AgentController;
 
 Route::post('login', [AuthController::class, 'login'])->middleware('web');
@@ -77,6 +78,7 @@ Route::middleware('auth:api')->group(function () {
 	Route::get('/stocks/summary-open', [StockController::class, 'summaryOpenStock']);
 	Route::apiResource('stocks', StockController::class);
 
+	Route::get('getCurrencyRates', [CurrencyRatesController::class, 'getCurrencyRate']);
 
   Route::get('/customer/search', [CustomerLookupController::class, 'search']);
   Route::get('/customer/multisearch', [CustomerLookupController::class, 'multiSearch']);
@@ -84,4 +86,5 @@ Route::middleware('auth:api')->group(function () {
 
 	Route::get('/swift/search', [CategoryController::class, 'swiftSearch']);
 	
+	Route::post('Remit/get-commission-rate', [RemitController::class, 'getCommissionRate']);
 	});

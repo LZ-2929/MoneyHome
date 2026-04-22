@@ -16,6 +16,33 @@ use Illuminate\Support\Facades\DB; //FOR RAW SQL
 class CurrencyRatesController extends Controller
 {
     /**
+     * GET RATES
+     */
+    public function getCurrencyRate(Request $request){
+        $currencyId = $request->query('currencyId');
+
+        $rates = DB::table('currency_rates')
+            ->where('branch_id', auth()->user()->location_id)
+            ->where('currency_id', $currencyId)
+            ->orderByDesc('created_at')
+            ->first();        
+
+        if ($rates) {
+            return response()->json([
+                'rateExchange' => $rates->rate_exchange,  // exchange rate
+                'rateConversion' => $rates->rate_conversion,  // conversion rate
+                'mathType' => (int) $rates->math_type,
+            ]);
+        }
+
+        return response()->json([
+            'rateExchange' => null,
+            'rateConversion' => null,
+            'mathType' => null,
+        ]);        
+    }
+
+    /**
      * Display a listing of the resource.
      */
     public function index(Request $request)

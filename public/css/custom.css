@@ -393,3 +393,9 @@ button[data-slot="popover-trigger"] {
   background-color: #ffffff;
   border-color: #ccc;  
 }
+
+[data-state="checked"] svg {
+    color: #2563eb !important;
+    stroke: #2563eb !important;
+}
+
