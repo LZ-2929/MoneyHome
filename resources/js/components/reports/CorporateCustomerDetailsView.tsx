@@ -21,6 +21,8 @@ import PDFViewer from '../ui/pdf-view';
 import ImageComponent from '../ui/image';
 import categoryService from '@/services/categoryServices';
 import Select2 from 'react-select';
+import { apiService } from '@/services/api';
+import AsyncSelect from 'react-select/async';
 
 interface Beneficiary {
   id: number|null; 
@@ -95,6 +97,32 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
       setter([]);
     }
   };
+
+  const [selectedSwiftOption, setSelectedSwiftOption] = useState<any | null>(null);
+  const [selectedCountryOption, setSelectedCountryOption] = useState<any | null>(null); 
+
+  const loadSwiftOptions = async (inputValue: string) => {
+      if (inputValue.trim().length < 2) return [];
+  
+      try {
+        const response = await apiService.get('/swift/search', {
+          params: { query: inputValue },
+        });
+  
+        const rows = Array.isArray(response.data)
+          ? response.data
+          : (response.data?.data ?? []);
+  
+        return rows.map((row: any) => ({
+          value: row.code,
+          label: row.code,
+          data: row,
+        }));
+      } catch (error) {
+        console.error('Error loading swift codes:', error);
+        return [];
+      }
+    };
 
   // Screening Type options
   const screeningTypeOptions = [
@@ -1996,7 +2024,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <Label htmlFor="bene-relationship" className="text-sm">
-                          Relationship
+                          Relationship <span className="text-red-500">*</span>
                         </Label>
                         <Select2
                             id="bene-relationship"
@@ -2028,14 +2056,34 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <Label htmlFor="bene-swiftCode" className="text-sm">Swift Code</Label>
-                        <Select2
-                            id="bene-swiftCode"
+                        <AsyncSelect
+                            inputId="swiftCode"
+                            className="w-full"
                             classNamePrefix="select"
-                            options={swiftCodeOptions}
-                            value={swiftCodeOptions.find(opt => opt.code === beneFormData.swiftCode)}
-                            onChange={(selected) => handleBeneInputChange("swiftCode", selected?.code)}
-                            placeholder="SELECT SWIFT CODE"
-                            className="mt-1.5 uppercase"
+                            cacheOptions
+                            defaultOptions={false}
+                            loadOptions={loadSwiftOptions}
+                            placeholder="Select Swift Code"
+                            value={selectedSwiftOption}
+                            onChange={(selected) => {
+                              setSelectedSwiftOption(selected || null);
+                              handleBeneInputChange('swiftCode', selected ? selected.value : '');
+                              handleBeneInputChange('bankName', selected?.data?.bank_name || '');
+                              handleBeneInputChange('bankBranch', selected?.data?.bank_branch || '');
+
+                              //Below part is autro select country
+                              if (selected?.data?.country_id && !selectedCountryOption) {
+                                const found = countryOptions.find(
+                                  (c) => Number(c.value) === Number(selected.data.country_id)
+                                );
+
+                                if (found) {
+                                  setSelectedCountryOption(found);
+                                  handleBeneInputChange('country', found.label);
+                                }
+                              }
+                                                          
+                            }}
                           />
                       </div>
                       <div>
@@ -2073,13 +2121,13 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                           Bank Branch Address <span className="text-red-500">*</span>
                         </Label>
                         <Input
-                          id="bene-bankBranch"
+                          id="bankBranch"
+                          className="mt-2"
                           type="text"
                           inputMode="text"
                           value={beneFormData.bankBranch}
-                          onChange={(e) => handleBeneInputChange('bankBranch', e.target.value.toUpperCase())}
-                          placeholder="BRANCH ADDRESS"
-                          className="mt-1.5 uppercase"
+                          onChange={(e) => handleBeneInputChange('bankBranch', e.target.value.toLocaleUpperCase())}
+                          placeholder="Bank Branch"
                         />
                         </div>
 
@@ -2088,14 +2136,17 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                         <Label htmlFor="bene-country" className="text-sm">
                           Country <span className="text-red-500">*</span>
                         </Label>
-                        <Input
-                          id="bene-country"
-                          type="text"
-                          inputMode="text"
-                          value={beneFormData.country}
-                          onChange={(e) => handleBeneInputChange('country', e.target.value.toUpperCase())}
-                          placeholder="COUNTRY"
-                          className="mt-1.5 uppercase"
+                        <Select2
+                          id="bene_country"
+                          className=""
+                          classNamePrefix="select"
+                          options={countryOptions}
+                          placeholder="Select Country"
+                          value={selectedCountryOption}
+                          onChange={(selected) => {
+                            setSelectedCountryOption(selected || null);
+                            handleBeneInputChange('country', selected ? selected.label : '');
+                          }}
                         />
                         </div>
                       </div>

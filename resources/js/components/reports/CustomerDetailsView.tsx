@@ -21,6 +21,8 @@ import ImageComponent from '../ui/image';
 import PDFViewer from '../ui/pdf-view';
 import categoryService from '@/services/categoryServices';
 import Select2 from 'react-select';
+import AsyncSelect from 'react-select/async';
+import { apiService } from '@/services/api';
 
 
 interface Beneficiary {
@@ -95,6 +97,32 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
       setter([]);
     }
   };
+
+  const [selectedSwiftOption, setSelectedSwiftOption] = useState<any | null>(null);
+  const [selectedCountryOption, setSelectedCountryOption] = useState<any | null>(null); 
+
+  const loadSwiftOptions = async (inputValue: string) => {
+      if (inputValue.trim().length < 2) return [];
+  
+      try {
+        const response = await apiService.get('/swift/search', {
+          params: { query: inputValue },
+        });
+  
+        const rows = Array.isArray(response.data)
+          ? response.data
+          : (response.data?.data ?? []);
+  
+        return rows.map((row: any) => ({
+          value: row.code,
+          label: row.code,
+          data: row,
+        }));
+      } catch (error) {
+        console.error('Error loading swift codes:', error);
+        return [];
+      }
+    };
 
   const screeningTypeOptions = [
     { value: 0, label: "INDIVIDUAL" },
@@ -221,8 +249,6 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
     if (!data.dob.trim()) errors.push("Date of Birth is required");
     if (!IdentifierType) {errors.push("Identifier Type is required");}
     if (!nationality) {errors.push("Nationality is required");}
-    //if (!data.nationality.trim()) errors.push("Nationality is required");
-    //if (!data.id_type.trim()) errors.push("Identifier Type is required");
 
     const exemptTypes = [  "singaporean", "drivingLicense", "malaysianIC", "others"];
     if (!exemptTypes.includes(data.id_type) && !data.doe.trim()) {
@@ -230,7 +256,6 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
     }
 
     if (!country) {errors.push("Country is required");}
-    //if (!data.country.trim()) errors.push("Country is required");
     if (!data.postal_code.trim()) errors.push("Postal Code is required");
     if (!data.address.trim()) errors.push("Address is required");
 
@@ -242,11 +267,11 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
   const validateBeneficiary = (bene: any) => {
     const errors: string[] = [];
     const bankName = (bene.bankName ?? "").toString().trim();
+    const country = (bene.country ?? "").toString().trim();
 
     if (!bene.name.trim()) errors.push("Beneficiary Name is required");
-    if (!bene.country.trim()) errors.push("Beneficiary Country is required");
+    if (!country) {errors.push("Beneficiary Country is required");}
     if (!bankName) {errors.push("Bank Name is required");}
-    //if (!bene.bankName.trim()) errors.push("Bank Name is required");
     if (!bene.bankBranch.trim()) errors.push("Bank Branch is required");
     if (!bene.bankAccountNumber.trim()) errors.push("Bank Account Number is required");
     if (bene.screeningType === null || bene.screeningType === undefined) {errors.push("Screening Type is required");}
@@ -1309,14 +1334,34 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                           <Label htmlFor="bene-swiftCode" className="text-sm">Swift Code</Label>
-                          <Select2
-                            id="bene-swiftCode"
+                          <AsyncSelect
+                            inputId="swiftCode"
+                            className="w-full"
                             classNamePrefix="select"
-                            options={swiftCodeOptions}
-                            value={swiftCodeOptions.find(opt => opt.code === beneFormData.swiftCode)}
-                            onChange={(selected) => handleBeneInputChange("swiftCode", selected?.code)}
-                            placeholder="SELECT SWIFT CODE"
-                            className="mt-1.5 uppercase"
+                            cacheOptions
+                            defaultOptions={false}
+                            loadOptions={loadSwiftOptions}
+                            placeholder="Select Swift Code"
+                            value={selectedSwiftOption}
+                            onChange={(selected) => {
+                              setSelectedSwiftOption(selected || null);
+                              handleBeneInputChange('swiftCode', selected ? selected.value : '');
+                              handleBeneInputChange('bankName', selected?.data?.bank_name || '');
+                              handleBeneInputChange('bankBranch', selected?.data?.bank_branch || '');
+
+                              //Below part is autro select country
+                              if (selected?.data?.country_id && !selectedCountryOption) {
+                                const found = countryOptions.find(
+                                  (c) => Number(c.value) === Number(selected.data.country_id)
+                                );
+
+                                if (found) {
+                                  setSelectedCountryOption(found);
+                                  handleBeneInputChange('country', found.label);
+                                }
+                              }
+                                                          
+                            }}
                           />
                         </div>
                         <div>
@@ -1339,14 +1384,14 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                         <Label htmlFor="bene-bankName" className="text-sm">
                           Bank Name <span className="text-red-500">*</span>
                         </Label>
-                        <Select2
-                          id="bene-bankName"
-                          classNamePrefix="select"
-                          options={bankOptions}
-                          value={bankOptions.find(opt => opt.label === beneFormData.bankName)}
-                          onChange={(selected) => handleBeneInputChange("bankName", selected?.label)}
-                          placeholder="SELECT BANK NAME"
-                          className="mt-1.5"
+                        <Input
+                          id="bankName"
+                          className="mt-2"
+                          type="text"
+                          inputMode="text"
+                          value={beneFormData.bankName}
+                          onChange={(e) => handleBeneInputChange('bankName', e.target.value.toLocaleUpperCase())}
+                          placeholder="Bank Name"
                         />
                       </div>
 
@@ -1355,13 +1400,13 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                           Bank Branch Address <span className="text-red-500">*</span>
                         </Label>
                         <Input
-                          id="bene-bankBranch"
+                          id="bankBranch"
+                          className="mt-2"
                           type="text"
                           inputMode="text"
                           value={beneFormData.bankBranch}
-                          onChange={(e) => handleBeneInputChange('bankBranch', e.target.value.toUpperCase())}
-                          placeholder="BRANCH ADDRESS"
-                          className="mt-1.5 uppercase"
+                          onChange={(e) => handleBeneInputChange('bankBranch', e.target.value.toLocaleUpperCase())}
+                          placeholder="Bank Branch"
                         />
                       </div>
 
@@ -1371,14 +1416,17 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                             Country <span className="text-red-500">*</span>
                           </Label>
                           <Select2
-                            id="bene-country"
-                            classNamePrefix="select"
-                            options={countryOptions}
-                            value={countryOptions.find(opt => opt.label === beneFormData.country)}
-                            onChange={(selected) => handleBeneInputChange("country", selected?.label)}
-                            placeholder="SELECT COUNTRY"
-                            className="mt-1.5 uppercase"
-                          />
+                          id="bene_country"
+                          className=""
+                          classNamePrefix="select"
+                          options={countryOptions}
+                          placeholder="Select Country"
+                          value={selectedCountryOption}
+                          onChange={(selected) => {
+                            setSelectedCountryOption(selected || null);
+                            handleBeneInputChange('country', selected ? selected.label : '');
+                          }}
+                        />
                         </div>
                         {/* <div>
                           <Label htmlFor="bene-sourceOfFund" className="text-sm">
