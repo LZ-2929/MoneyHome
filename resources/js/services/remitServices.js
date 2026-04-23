@@ -1,0 +1,20 @@
+import crudClient from './crud';
+import apiClient from './api';
+
+const REMIT_API = '/Remit';
+
+const remitService = {
+    getAll: (params) => crudClient.get(REMIT_API, params ),
+    getById: (id) => crudClient.getById(REMIT_API, id),
+    create: (data) => crudClient.create(REMIT_API, data),
+    update: (id, data) => crudClient.update(REMIT_API, id, data),
+    delete: (id) => crudClient.remove(REMIT_API, id),
+    getCommissionRate: (customerID, customerType, serviceType) => 
+    apiClient.post(`${REMIT_API}/get-commission-rate`, {
+        customerID,
+        customerType,
+        serviceType
+    }),
+};
+
+export default remitService;

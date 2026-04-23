@@ -27,10 +27,12 @@ import { CustomerDetailsView } from './reports/CustomerDetailsView';
 import { PaymentDetailsModal } from './PaymentDetailsView';
 
 import categoryService from '@/services/categoryServices';
+import remitService from '@/services/remitServices';
 
 import Select from 'react-select';
 import AsyncSelect from 'react-select/async';
 
+import { formatNumber, formatMoney, stripMoneyFormat } from '../utils/numberUtils';
 
 type CustomerOption = {
   value: string;
@@ -90,6 +92,8 @@ interface RemitProps {
 }
 export function Remit({ initialView = null }: RemitProps) {
 
+  const baseCurrency = localStorage.getItem('base_currency') || 'SGD';
+
   const [activeTab, setActiveTab] = useState<'listing' | 'create' | 'mass-create'>('create');
   const [listingSubTab, setListingSubTab] = useState<'unpost' | 'post'>('unpost');
   const [showScanDialog, setShowScanDialog] = useState(false);
@@ -131,6 +135,9 @@ export function Remit({ initialView = null }: RemitProps) {
   const [purposeOptions, setPurposeOptions] = useState([]);
   const [relationshipOptions, setRelationshipOptions] = useState([]);
   const [sourceOfFundOptions, setSourceOfFundOptions] = useState([]);
+
+  const [rateExhange, setRateExchange] = useState<number | null>(null);
+  const [rateConversion, setRateConversion] = useState<number | null>(null);
 
   const loadCustomerOptions = async (inputValue: string): Promise<CustomerOption[]> => {
     if (inputValue.trim().length < 2) return [];
@@ -220,7 +227,7 @@ export function Remit({ initialView = null }: RemitProps) {
   const [beneficiaryScreening, setBeneficiaryScreening] = useState(false);
   const [beneficiaryType, setBeneficiaryType] = useState<'individual' | 'corporate'>('individual');
   const [provideIntermediateBank, setProvideIntermediateBank] = useState(false);
-  const [sgdAmount, setSgdAmount] = useState(false);
+  // const [baseAmount, setBaseAmount] = useState(false);
   
   // Search filters for Listing tab
   const [searchFilters, setSearchFilters] = useState({
@@ -314,6 +321,8 @@ export function Remit({ initialView = null }: RemitProps) {
     receiptNo: '124637',
     appDate: '29-10-2025',
     printDate: '29-10-2025',
+    customerType: 0,
+    customerId: 0,
     customerCode: 'CASH',
     name: '',
     pNoNric: '',
@@ -329,7 +338,6 @@ export function Remit({ initialView = null }: RemitProps) {
     address2: '',
     unitNo: '',
     phoneNo: '',
-    customerType: '',
     threshold: '',
     // Beneficiary Information
     beneficiaryName: '',
@@ -350,17 +358,25 @@ export function Remit({ initialView = null }: RemitProps) {
     purposeReason: '',
     transactionRemarks: '',
     currency: '',
-    amount: '',
-    exRate: '',
-    convRate: '',
-    sgdAmountValue: '',
-    serviceFee: '5.00',
-    total: '',
-    serviceType: 'Normal',
+    amount: 0.00,
+    exRate: 0.00,
+    convRate: 0.00,
+    baseAmount: 0.00,
+    serviceFee: 0.00,
+    total: 0.00,
+    serviceType: 0,
+    useBase: 0,
   });
 
-  const handleInputChange = (field: string, value: string) => {
+
+  const handleInputChange = (field: string, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleInputChangeNumber = (field: string, value: any) => {
+    // Check if the value is a string, and parse it to number if necessary
+    const numericValue = typeof value === 'string' ? parseFloat(value) : value;
+    setFormData((prev) => ({ ...prev, [field]: numericValue }));
   };
 
   const handleSearchFilterChange = (field: string, value: any) => {
@@ -504,7 +520,7 @@ export function Remit({ initialView = null }: RemitProps) {
       payee: `${formData.beneficiaryName} ${formData.bankName} ${formData.bankAccountNumber}`,
       currency: formData.currency || 'SGD',
       localAmount: parseFloat(formData.amount) || 0,
-      foreignAmount: parseFloat(formData.sgdAmountValue) || 0,
+      foreignAmount: parseFloat(formData.baseAmount) || 0,
       rate: `Ex.Rate: ${formData.exRate} Conv.Rate: ${formData.convRate}`,
       serviceFee: parseFloat(formData.serviceFee) || 0,
       totalAmount: parseFloat(formData.total) || 0,
@@ -590,8 +606,8 @@ export function Remit({ initialView = null }: RemitProps) {
 
   //Service Type options
   const serviceTypeOptions = [
-    { value: 'Normal', label: 'Normal' },
-    { value: 'Express', label: 'Express' },
+    { value: 0, label: 'Normal' },
+    { value: 1, label: 'Express' },
   ];
 
 
@@ -606,6 +622,7 @@ export function Remit({ initialView = null }: RemitProps) {
     loadCategoryOptions('RELATIONSHIP', setRelationshipOptions);
     loadCategoryOptions('SOURCE OF INCOME', setSourceOfFundOptions); 
     loadCountries();     
+    loadCurrencies();     
   }, []);
 
   const loadCategoryOptions = async (category, setter) => {
@@ -636,9 +653,30 @@ export function Remit({ initialView = null }: RemitProps) {
     }
   };
 
+
+  const loadCurrencies = async () => {
+    try {
+      const response = await categoryService.getOptions('CURRENCY');
+      const rows = Array.isArray(response.data) ? response.data : [];
+
+      setCurrencies(
+        rows.map((row: any) => ({
+          id: Number(row.value),
+          code: row.code,
+          name: row.label,
+        }))
+      );
+    } catch (error) {
+      console.error('Error loading currencies:', error);
+      setCurrencies([]);
+    }
+  };
+
+
   const [customerList, setCustomerList] = React.useState<any[]>([]); // For searchable dropdown
   const [currencies, setCurrencies] = React.useState<Currency[]>([]);
   const [countries, setCountries] = React.useState<Country[]>([]);
+
   // const [relationships, setRelationships] = React.useState<Relationship[]>([]);
   // const [sourceOfFunds, setSourceOfFunds] = React.useState<sourceOfFund[]>([]);
   const [swiftCodeList, setSwiftCodeList] = React.useState<string[]>([]);
@@ -656,15 +694,6 @@ export function Remit({ initialView = null }: RemitProps) {
     label: c.name
   }));
 
-  type swiftCodeOption = {
-  value: string;
-  label: string;
-  }
-
-  const swiftCodeOptions = swiftCodeList.map(code => ({
-    value: code,
-    label: code
-  }));
 
   // Currency options - fetched from API
   type Currency = {
@@ -674,9 +703,10 @@ export function Remit({ initialView = null }: RemitProps) {
   };
 
   const currencyOptions = currencies.map(c => ({
-    value: c.id, 
-    label: c.code,
+    value: c.id,
+    label: c.code,      // shown
     name: c.name,
+    searchText: `${c.code} ${c.name}`, // for searching
   }));
 
   const filterCurrencyOptions = [
@@ -685,10 +715,9 @@ export function Remit({ initialView = null }: RemitProps) {
   ];
 
   //FOR FIRST LOAD OF DATA
-  useEffect(() => {
-    fetchCurrencyListing();
-
-  }, []);
+  // useEffect(() => {
+  //   fetchCurrencyListing();
+  // }, []);
 
   const currencyMap = React.useMemo(() => {
     const m = new Map<number, string>();
@@ -696,22 +725,22 @@ export function Remit({ initialView = null }: RemitProps) {
     return m;
   }, [currencies]);  
 
-  const fetchCurrencyListing = async () => {
-    try {
+  // const fetchCurrencyListing = async () => {
+  //   try {
 
-      // setLoadingFilterCurrencies(true);
-      const res = await apiService.get('/currency-listing-detailed');
-      const list = Array.isArray(res.data) ? res.data : (res.data?.data ?? []);
+  //     // setLoadingFilterCurrencies(true);
+  //     const res = await apiService.get('/currency-listing-all');
+  //     const list = Array.isArray(res.data) ? res.data : (res.data?.data ?? []);
 
-      setCurrencies(list);
-      setFilterCurrencies(list);
+  //     setCurrencies(list);
+  //     setFilterCurrencies(list);
 
-    } catch (error) {
-      console.error('Error fetching currency listing:', error);
-      setCurrencies([]);
-    } finally {
-    }
-  }; 
+  //   } catch (error) {
+  //     console.error('Error fetching currency listing:', error);
+  //     setCurrencies([]);
+  //   } finally {
+  //   }
+  // }; 
 
   //Customer search and selection states
   const [customer, setCustomer] = React.useState<any | null>(null);
@@ -735,6 +764,7 @@ export function Remit({ initialView = null }: RemitProps) {
           setSelectedBeneficiary(null);
           setSelectedSwiftOption(null);
           setSelectedCountryOption(null);          
+          setSelectedCurrencyOption(null);          
             //  setBeneficiaries(beneResponse.data || []);
 
         } catch (err) {
@@ -742,6 +772,7 @@ export function Remit({ initialView = null }: RemitProps) {
           setSelectedBeneficiary(null);
           setSelectedSwiftOption(null);
           setSelectedCountryOption(null);          
+          setSelectedCurrencyOption(null);          
         }
       })();
     } else {
@@ -750,6 +781,7 @@ export function Remit({ initialView = null }: RemitProps) {
       setSelectedBeneficiary(null);
       setSelectedSwiftOption(null);
       setSelectedCountryOption(null);
+      setSelectedCurrencyOption(null);          
 
     }
   }, [customer]);
@@ -1043,6 +1075,8 @@ export function Remit({ initialView = null }: RemitProps) {
 
   const [selectedSwiftOption, setSelectedSwiftOption] = useState<any | null>(null);
   const [selectedCountryOption, setSelectedCountryOption] = useState<any | null>(null);  
+  const [selectedCurrencyOption, setSelectedCurrencyOption] = useState<any | null>(null);  
+  const [currencyName, setCurrencyName] = useState('');
 
   const loadSwiftOptions = async (inputValue: string) => {
     if (inputValue.trim().length < 2) return [];
@@ -1066,6 +1100,110 @@ export function Remit({ initialView = null }: RemitProps) {
       return [];
     }
   };
+
+
+  useEffect(() => {
+    if (formData.currency && currencyOptions.length > 0) {
+      const found =
+        currencyOptions.find(
+          (opt) => String(opt.value) === String(formData.currency)
+        ) || null;
+
+      setSelectedCurrencyOption(found);
+    } else {
+      setSelectedCurrencyOption(null);
+    }
+  }, [formData.currency, currencies]);
+
+  //GET RATE WHEN SELECTED
+  const fetchCurrencyRate = async (currencyId: number | undefined) => {
+    if (!currencyId) return;
+
+    try {
+      const response = await apiService.get('/getCurrencyRates', {
+        params: { currencyId },
+      });
+
+      if (response.data) {  
+        if (response.data.mathType === 0){ // currency bigger than SGD
+          setRateExchange(response.data.rateConversion); 
+          setRateConversion(response.data.rateExchange); 
+          handleInputChange('exRate', response.data.rateConversion);
+          handleInputChange('convRate', response.data.rateExchange);          
+        }else{
+          setRateExchange(response.data.rateExchange);  
+          setRateConversion(response.data.rateConversion);  
+          handleInputChange('exRate', response.data.rateExchange);
+          handleInputChange('convRate', response.data.rateConversion);          
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching exchange rates:', error);
+    }
+  };
+
+
+  //CALCULATION
+  useEffect(() => {
+    if (formData.useBase === 1) {
+      // If "useBase" is checked (1), calculate Amount from Base Amount (SGD)
+      handleInputChange('amount', parseFloat((formData.baseAmount * formData.convRate).toFixed(2)));
+    } else {
+      // If "useBase" is not checked (0), calculate Base Amount from Amount
+      handleInputChange('baseAmount', parseFloat((formData.amount * formData.exRate).toFixed(2)));
+    }
+  }, [formData.amount, formData.baseAmount, formData.exRate, formData.convRate, formData.useBase]);
+
+  // Handle keyup to trigger the calculation
+  const handleKeyUp = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      if (formData.useBase === 1) {
+        // If useBase is checked (1), calculate Amount from Base Amount
+        handleInputChange('amount', parseFloat((formData.baseAmount * formData.convRate).toFixed(2)));
+      } else {
+        // If useBase is not checked (0), calculate Base Amount from Amount
+        handleInputChange('baseAmount', parseFloat((formData.amount * formData.exRate).toFixed(2)));
+      }
+    }
+  }; 
+
+
+  //COMMISSION
+  const handleServiceTypeChange = async (selected: any) => {
+    // Log to confirm the selected value
+    // console.log('Selected Service Type:', selected);
+
+    // Ensure the selected value exists
+    const selectedServiceType = selected ? selected.value : '';
+    handleInputChangeNumber('serviceType', selectedServiceType);
+
+    // console.log("Selected:", selectedServiceType);
+    // console.log("Customer ID:", formData.customerId);
+    // console.log("Customer Type:", formData.customerType);
+
+    // Check and fetch commission rate if customer data is valid
+    if (formData.customerId > 0) {
+      try {
+        await fetchCommissionRate(formData.customerId, formData.customerType, selectedServiceType);
+      } catch (error) {
+        console.error('Error fetching commission rate:', error);
+      }
+    }
+  };
+
+  // Fetch the commission rate based on the service type and customer ID
+  const fetchCommissionRate = async (customerID: number, customerType: number, serviceType: number) => {
+    try {
+      const response = await remitService.getCommissionRate(customerID, customerType, serviceType);
+      // Update the serviceFee field with the fetched commission rate
+      // setFormData(prev => ({ ...prev, serviceFee: response.data.value }));
+      handleInputChangeNumber("serviceFee", response.data.value);
+    } catch (error) {
+      console.error('Error fetching commission rate:', error);
+      //setFormData(prev => ({ ...prev, serviceFee: 0 }));
+      handleInputChangeNumber("serviceFee", 0);
+    }
+  };  
 
 
   return (
@@ -1248,7 +1386,7 @@ export function Remit({ initialView = null }: RemitProps) {
               <div>
                 <Label htmlFor="amount" className="text-sm">Amount</Label>
                 <Input
-                  id="amount"
+                  id="amountx"
                   value={searchFilters.amount}
                   onChange={(e) => handleSearchFilterChange('amount', e.target.value)}
                   placeholder="Amount/LAmount"
@@ -1699,10 +1837,17 @@ export function Remit({ initialView = null }: RemitProps) {
                               : null
                           }
                           onChange={(selected) => {
-                            if (selected) {
+                            if (selected && selected.data) {
                               setCustomer(selected.data);
+                              console.log(selected.data);
+                              handleInputChange('customerId', selected.data.id);
+                              handleInputChange('customerType', selected.data.typ);
+                              handleInputChange('customerCode', selected.data.customer_code);
                             } else {
                               setCustomer(null);
+                              handleInputChange('customerId', 0);
+                              handleInputChange('customerType', 0);
+                              handleInputChange('customerCode', '');
                             }
                           }}
                           noOptionsMessage={({ inputValue }) =>
@@ -1886,18 +2031,31 @@ export function Remit({ initialView = null }: RemitProps) {
                       <td className="pr-2">
                         <AsyncSelect
                           inputId="swiftCode"
+                          className="w-full"
                           classNamePrefix="select"
                           cacheOptions
                           defaultOptions={false}
                           loadOptions={loadSwiftOptions}
                           placeholder="Select Swift Code"
-                          className="w-full"
                           value={selectedSwiftOption}
                           onChange={(selected) => {
                             setSelectedSwiftOption(selected || null);
                             handleInputChange('swiftCode', selected ? selected.value : '');
                             handleInputChange('bankName', selected?.data?.bank_name || '');
                             handleInputChange('bankBranch', selected?.data?.bank_branch || '');
+
+                            //Below part is autro select country
+                            if (selected?.data?.country_id && !selectedCountryOption) {
+                              const found = countryOptions.find(
+                                (c) => Number(c.value) === Number(selected.data.country_id)
+                              );
+
+                              if (found) {
+                                setSelectedCountryOption(found);
+                                handleInputChange('beneficiaryCountry', found.label);
+                              }
+                            }
+                                                        
                           }}
                         />
                       </td>
@@ -2125,55 +2283,46 @@ export function Remit({ initialView = null }: RemitProps) {
                       <td className="flex gap-2">
                         {/* Short code dropdown (1/3 width) */}
                         <Select2
+                          id="currencyCode"
                           className="mt-2 w-[110px] min-w-[110px]"
                           classNamePrefix="select"
-                          name="currencyCode"
                           options={currencyOptions}
-                          value={currencyOptions.find(opt => opt.value === Number(formData.currency)) || null}
-                          onChange={(selected) => {
-                            handleInputChange('currency', selected ? String(selected.label) : '');     // code
-                          }}
                           placeholder="CODE"
+                          value={selectedCurrencyOption}
+                          onChange={(selected) => {
+                            setSelectedCurrencyOption(selected || null);
+                            handleInputChange('currencyCode', selected ? selected.label : '');
+  
+                            const selectedCurrency = currencyOptions.find(
+                              (opt) => String(opt.value) === String(selected?.value)
+                            );
+
+                            if (selectedCurrency) {
+                              setCurrencyName(selectedCurrency.name);  // Set the currency name
+                              handleInputChange('currencyName', selectedCurrency.name);
+
+                              // Fetch the latest exchange rate and conversion rate based on the selected currency
+                              fetchCurrencyRate(selectedCurrency?.value);                            
+
+                            } else {
+                              setCurrencyName('');
+                            }                            
+
+                          }}
+                          
+                          filterOption={(option, inputValue) =>
+                            (option.data.searchText || '')
+                              .toLowerCase()
+                              .includes(inputValue.toLowerCase())
+                          }                          
                         />
+
                         <Input
                           id="currencyName"
                           className="mt-2 w-full"
-                          value={
-                            currencyOptions.find(opt => opt.name === formData.currency)?.name || ''
-                          }
+                          value={currencyName}
                           readOnly
                         />
-                      </td>
-                    </tr>
-
-                    <tr>
-                      <td>
-                        <Label htmlFor="amount" className="text-sm">
-                          Amount <span className="text-red-500">*</span>
-                        </Label>
-                      </td>
-                      <td className="flex items-center gap-2">
-                        {/* Input takes 2/3 */}
-                        <Input
-                          id="amount"
-                          type="number"
-                          value={formData.amount}
-                          onChange={(e) => handleInputChange('amount', e.target.value)}
-                          placeholder="0.00"
-                          className="mt-2 w-2/3"
-                        />
-
-                        {/* Radio takes 1/3, aligned with input */}
-                        <div className="flex items-center w-1/3">
-                          <Checkbox
-                            id="sgdAmount"
-                            checked={sgdAmount}
-                            onCheckedChange={(checked) => setSgdAmount(checked as boolean)}
-                          />
-                          <Label htmlFor="sgdAmount" className="cursor-pointer text-sm ml-2">
-                            Use SGD
-                          </Label>
-                        </div>
                       </td>
                     </tr>
 
@@ -2187,8 +2336,9 @@ export function Remit({ initialView = null }: RemitProps) {
                         <Input
                           id="exRate"
                           type="number"
-                          value={formData.exRate}
-                          onChange={(e) => handleInputChange('exRate', e.target.value)}
+                          value={rateExhange !== null ? rateExhange : ''}
+                          onChange={(e) => handleInputChangeNumber('exRate', e.target.value)}
+                          onKeyUp={handleKeyUp}
                           placeholder="0.000000000"
                           className="mt-2 text-right"
                         />
@@ -2205,8 +2355,9 @@ export function Remit({ initialView = null }: RemitProps) {
                         <Input
                           id="convRate"
                           type="number"
-                          value={formData.convRate}
-                          onChange={(e) => handleInputChange('convRate', e.target.value)}
+                          value={rateConversion !== null ? rateConversion : ''}
+                          onChange={(e) => handleInputChangeNumber('convRate', e.target.value)}
+                          onKeyUp={handleKeyUp}
                           placeholder="0.00"
                           className="mt-2 text-right"
                         />
@@ -2215,21 +2366,64 @@ export function Remit({ initialView = null }: RemitProps) {
 
                     <tr>
                       <td>
-                        <Label htmlFor="sgdAmountValue" className="text-sm">
-                          SGD Amount<span className="text-red-500">*</span>
+                        <Label htmlFor="amount" className="text-sm">
+                          Amount <span className="text-red-500">*</span>
+                        </Label>
+                      </td>
+                      <td className="flex items-center gap-2">
+                        {/* Input takes 2/3 */}
+                        <Input
+                          id="amount"
+                          type="number"
+                          inputMode="decimal"
+                          value={formData.amount}
+                          onChange={(e) => {
+                            handleInputChangeNumber('amount', stripMoneyFormat(e.target.value))
+                          }}
+                          onKeyUp={handleKeyUp}
+                          placeholder="0.00"
+                          className="mt-2 flex-1 text-right"
+                        />
+
+                        {/* Radio takes 1/3, aligned with input */}
+                        <div className="flex items-center whitespace-nowrap">
+                          <Checkbox
+                            id="useBase"
+                            className="border-gray-500 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600 text-white"
+                            checked={formData.useBase === 1}
+                            onCheckedChange={(checked) => {
+                              //console.log(formData.useBase);
+                              handleInputChangeNumber('useBase', checked === true ? 1 : 0);
+                            }}
+                          />
+
+                          <Label htmlFor="useBase" className="cursor-pointer text-sm ml-2">
+                            Use {baseCurrency}
+                          </Label>
+                        </div>
+                      </td>
+                    </tr>
+
+                    <tr>
+                      <td>
+                        <Label htmlFor="baseAmount" className="text-sm">
+                          {baseCurrency} Amount<span className="text-red-500">*</span>
                         </Label>
                       </td>
                       <td>
                         <Input
-                          id="sgdAmountValue"
+                          id="baseAmount"
                           type="number"
-                          value={formData.sgdAmountValue}
-                          onChange={(e) => handleInputChange('sgdAmountValue', e.target.value)}
-                          placeholder="Amount"
+                          inputMode="decimal"
+                          value={formData.baseAmount}
+                          onChange={(e) => handleInputChangeNumber('baseAmount', stripMoneyFormat(e.target.value))}
+                          onKeyUp={handleKeyUp}
+                          placeholder="0.00"
                           className="mt-2 text-right"
                         />
                       </td>
                     </tr>
+
 
                     <tr>
                       <td>
@@ -2242,26 +2436,8 @@ export function Remit({ initialView = null }: RemitProps) {
                           name="serviceType"
                           options={serviceTypeOptions}
                           placeholder="Select Service Type"  
-                          value={
-                            formData.serviceType
-                              ? { value: formData.serviceType, label: formData.serviceType }
-                              : null
-                          }
-                          onChange={(selected) => {
-                            if (selected) {
-                              const type = selected.value;
-                              setFormData((prev) => ({
-                                ...prev,
-                                serviceType: type,
-                                serviceFee:
-                                  type === "Normal"
-                                    ? "5.00"
-                                    : type === "Express"
-                                    ? "10.00"
-                                    : prev.serviceFee, // keep previous if other type
-                              }));
-                            }
-                          }}               
+                          value={formData.serviceType}
+                          onChange={handleServiceTypeChange}              
                         />
 
                       </td>
@@ -2280,10 +2456,7 @@ export function Remit({ initialView = null }: RemitProps) {
                           value={formData.serviceFee}
                           placeholder="Amount"
                           onChange={(e) =>
-                            setFormData((prev) => ({
-                              ...prev,
-                              serviceFee: e.target.value, // manual override
-                            }))
+                            handleInputChangeNumber('serviceFee', e.target.value)
                           }
                           className="mt-2 text-right"
                         />
@@ -2293,7 +2466,7 @@ export function Remit({ initialView = null }: RemitProps) {
                     <tr>
                       <td>
                         <Label htmlFor="total" className="text-sm">
-                          Total
+                          Total {baseCurrency}
                         </Label>
                       </td>
                       <td>
@@ -2303,7 +2476,8 @@ export function Remit({ initialView = null }: RemitProps) {
                           value={formData.total}
                           onChange={(e) => handleInputChange('total', e.target.value)}
                           placeholder="Total"
-                          className="mt-2"
+                          className="mt-2 text-right"
+                          readOnly
                         />
                       </td>
                     </tr>
