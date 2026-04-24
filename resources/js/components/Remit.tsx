@@ -103,8 +103,6 @@ export function Remit({ initialView = null }: RemitProps) {
 
   const baseCurrency = localStorage.getItem('base_currency') || 'SGD';
 
-  const baseCurrency = localStorage.getItem('base_currency') || 'SGD';
-
   const [activeTab, setActiveTab] = useState<'listing' | 'create' | 'mass-create'>('create');
   const [listingSubTab, setListingSubTab] = useState<'unpost' | 'post'>('unpost');
   const [showScanDialog, setShowScanDialog] = useState(false);
