@@ -1,7 +1,7 @@
 import crudClient from './crud';
 import apiClient from './api';
 
-const REMIT_API = '/Remit';
+const REMIT_API = '/remits';
 
 const remitService = {
     getAll: (params) => crudClient.get(REMIT_API, params ),

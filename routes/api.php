@@ -86,5 +86,7 @@ Route::middleware('auth:api')->group(function () {
 
 	Route::get('/swift/search', [CategoryController::class, 'swiftSearch']);
 	
-	Route::post('Remit/get-commission-rate', [RemitController::class, 'getCommissionRate']);
+	Route::post('remits/get-commission-rate', [RemitController::class, 'getCommissionRate']);
+	Route::apiResource('remits', RemitController::class);
+
 	});

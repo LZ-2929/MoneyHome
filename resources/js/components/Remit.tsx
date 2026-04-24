@@ -19,8 +19,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import Select2, { SingleValue } from 'react-select';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 import { TransactionListing } from './TransactionListing';
-import { getPermissionByModule } from '@/lib/utils'
-import { PermissionView } from '@/components/PermissionView'
+
+
 import { apiService } from '@/services/api';
 import { CorporateCustomerDetailsView } from './reports/CorporateCustomerDetailsView';
 import { CustomerDetailsView } from './reports/CustomerDetailsView';
@@ -29,8 +29,15 @@ import { PaymentDetailsModal } from './PaymentDetailsView';
 import categoryService from '@/services/categoryServices';
 import remitService from '@/services/remitServices';
 
+import { toast } from 'sonner';
+
 import Select from 'react-select';
 import AsyncSelect from 'react-select/async';
+
+import { useGlobal } from '@/hooks/useGlobal';
+import { getPermissionByModule } from '@/lib/utils'
+import { PermissionView } from '@/components/PermissionView'
+
 
 import { formatNumber, formatMoney, stripMoneyFormat } from '../utils/numberUtils';
 
@@ -91,6 +98,8 @@ interface RemitProps {
   initialView?: 'scan' | 'upload' | null;
 }
 export function Remit({ initialView = null }: RemitProps) {
+  const { state } = useGlobal();
+  const remitPermissions = getPermissionByModule(state?.user?.permissions, 'remit');
 
   const baseCurrency = localStorage.getItem('base_currency') || 'SGD';
 
@@ -221,12 +230,8 @@ export function Remit({ initialView = null }: RemitProps) {
   const [senderType, setSenderType] = useState('individual');
   const [massCreateFile, setMassCreateFile] = useState<File | null>(null);
   
-  const [transactionType, setTransactionType] = useState('outward');
-  const [notApplicable, setNotApplicable] = useState(false);
-  const [collectPayment, setCollectPayment] = useState('bank');
-  const [beneficiaryScreening, setBeneficiaryScreening] = useState(false);
-  const [beneficiaryType, setBeneficiaryType] = useState<'individual' | 'corporate'>('individual');
-  const [provideIntermediateBank, setProvideIntermediateBank] = useState(false);
+  const [remitType, setRemitType] = useState('0');
+
   // const [baseAmount, setBaseAmount] = useState(false);
   
   // Search filters for Listing tab
@@ -265,7 +270,6 @@ export function Remit({ initialView = null }: RemitProps) {
     }
   ]);
   // Rebate state
-  const [rebateToUpline, setRebateToUpline] = useState('No');
   const [rebateType, setRebateType] = useState('');
   const [rebateRecipients, setRebateRecipients] = useState<Array<{
     id: string;
@@ -317,13 +321,19 @@ export function Remit({ initialView = null }: RemitProps) {
   }, [rebateType]);
   
   const [formData, setFormData] = useState({
+    customerType: 0,
+    customerId: 0,
+    customerCode: 'CASH',
+    customerName: '',
+    customerMobile: '',
+    customerNationality: '',
+    customerAddress: '',
+
     refNo: '',
     receiptNo: '124637',
     appDate: '29-10-2025',
     printDate: '29-10-2025',
-    customerType: 0,
-    customerId: 0,
-    customerCode: 'CASH',
+
     name: '',
     pNoNric: '',
     birthDate: '',
@@ -338,34 +348,53 @@ export function Remit({ initialView = null }: RemitProps) {
     address2: '',
     unitNo: '',
     phoneNo: '',
-    threshold: '',
-    // Beneficiary Information
+
+    transactionRemarks: '',
+    currency: '',
+    currency_id: '',
+
+    useBase: 0,
+    exRate: 0.00,
+    convRate: 0.00,
+
+    amount: 0.00,
+    baseAmount: 0.00,
+
+    serviceType: null,
+    serviceFee: 0.00,
+
+    total: 0.00,
+
+    beneficiaryId: 0,
     beneficiaryName: '',
-    beneficiaryTelephone: '',
     beneficiaryAddress: '',
-    beneficiaryRelation: '',
-    sourceOfFund: '',
-    beneficiaryCountry: '',
     beneficiaryPostalCode: '',
+    beneficiaryTelephone: '',
+
+    beneficiaryCountry: '',
+
+    swiftCodeId: 0,
     swiftCode: '',
+
     bankName: '',
     bankBranch: '',
     bankAccountNumber: '',
-    beneficiaryRemarks: '',
-    screeningType: '',
-    // Transaction Details
+
+    currencyCode :'',
+    currencyId : 0,
+
+    purposeId: null,
     purpose: '',
-    purposeReason: '',
-    transactionRemarks: '',
-    currency: '',
-    amount: 0.00,
-    exRate: 0.00,
-    convRate: 0.00,
-    baseAmount: 0.00,
-    serviceFee: 0.00,
-    total: 0.00,
-    serviceType: 0,
-    useBase: 0,
+
+    screeningTypeId: null,
+    screeningType: '',
+
+    relationshipId: null,
+    relationship: '',
+
+    sourcefundId : null,
+    sourcefund : '',
+
   });
 
 
@@ -459,98 +488,102 @@ export function Remit({ initialView = null }: RemitProps) {
     setPendingData(null);
   };
 
-  const validateRebateConfiguration = (): { valid: boolean; errors: string[] } => {
-    const errors: string[] = [];
-    
-    if (rebateToUpline === 'Yes') {
-      // Check if rebate type is selected
-      if (!rebateType) {
-        errors.push('Please select a rebate type');
-      }
-      
-      // Check if at least one recipient is configured
-      if (rebateRecipients.length === 0) {
-        errors.push('Please add at least one rebate recipient');
-      }
-      
-      // Validate each recipient
-      rebateRecipients.forEach((recipient, index) => {
-        if (!recipient.rebateTo) {
-          errors.push(`Recipient ${index + 1}: Please select a recipient`);
-        }
-        if (!recipient.sharesAmount || parseFloat(recipient.sharesAmount) <= 0) {
-          errors.push(`Recipient ${index + 1}: Please enter a valid share amount`);
-        }
-        if (!recipient.currency) {
-          errors.push(`Recipient ${index + 1}: Please select a currency`);
-        }
-        
-        // Validate percentage values
-        if (rebateType === 'point_margin' && recipient.shareType === 'percentage') {
-          const percentage = parseFloat(recipient.sharesAmount);
-          if (percentage > 100) {
-            errors.push(`Recipient ${index + 1}: Percentage cannot exceed 100%`);
-          }
-        }
-      });
-    }
-    
-    return {
-      valid: errors.length === 0,
-      errors
-    };
-  };
 
-  const handleSaveTransaction = () => {
-    // Validate rebate configuration if applicable
-    const rebateValidation = validateRebateConfiguration();
-    
-    if (!rebateValidation.valid) {
-      alert('Rebate Configuration Errors:\n' + rebateValidation.errors.join('\n'));
-      return;
-    }
-    
-    // Create new transaction from form data
-    const newTransaction: Transaction = {
-      id: String(transactions.length + 1),
-      post: 'Post',
-      tranDate: formData.appDate,
-      receiptNo: formData.receiptNo,
-      fromAccount: `${formData.name} ${formData.customerCode}`,
-      payee: `${formData.beneficiaryName} ${formData.bankName} ${formData.bankAccountNumber}`,
-      currency: formData.currency || 'SGD',
-      localAmount: parseFloat(formData.amount) || 0,
-      foreignAmount: parseFloat(formData.baseAmount) || 0,
-      rate: `Ex.Rate: ${formData.exRate} Conv.Rate: ${formData.convRate}`,
-      serviceFee: parseFloat(formData.serviceFee) || 0,
-      totalAmount: parseFloat(formData.total) || 0,
-      paidStatus: 'Received'
+  const handleSaveTransaction = async () => {
+
+    const transactionData = {
+
+      transOrigin : "S",  //S Shop, A App, W = Web
+      remit_type : remitType, //0 outward 1 inward
+
+      customer_id: formData.customerId,
+      customer_code: formData.customerCode,
+      customer_name: formData.customerName,
+      customer_mobile : formData.customerMobile,
+      customer_nationality : formData.customerNationality,
+      customer_address : formData.customerAddress,
+
+      // buy_curr_id : 0,
+      currency_id: formData.currencyId,
+
+      use_base : formData.useBase,
+      rate_exchange : formData.exRate,
+      rate_conversion : formData.convRate,
+
+      amount: formData.amount,
+      amount_base: formData.baseAmount,
+
+      service_type: formData.serviceType,
+      service_fee: formData.serviceFee,
+
+      total: formData.total,
+
+      beneficiary_id: formData.beneficiaryId,
+      beneficiary_name: formData.beneficiaryName,
+
+      beneficiary_address : formData.beneficiaryAddress,
+      beneficiary_postcode : formData.beneficiaryPostalCode,
+      beneficiary_phone : formData.beneficiaryTelephone,
+
+      beneficiary_country: formData.beneficiaryCountry,
+
+      swiftCodeId: formData.swiftCodeId,
+      swiftCode: formData.swiftCode,
+
+      bank_name: formData.bankName,
+      bank_branch: formData.bankBranch,
+      bank_account_number: formData.bankAccountNumber,
+
+      purpose_id: formData.purposeId,
+      purpose: formData.purpose,
+
+      screening_id : formData.screeningTypeId,
+      screening : formData.screeningType,
+
+      relationship_id: formData.relationshipId,
+      relationship: formData.relationship,
+
+      source_fund_id: formData.sourcefundId,
+      source_fund: formData.sourcefund,
+
+      remark : formData.transactionRemarks,
+
+      // Add any other relevant fields
     };
-    
-    // If rebate is configured, log it for processing
-    if (rebateToUpline === 'Yes' && rebateRecipients.length > 0) {
-      console.log('Transaction Rebate Configuration:', {
-        transactionId: newTransaction.id,
-        rebateType,
-        recipients: rebateRecipients,
-        baseAmount: newTransaction.totalAmount,
-        timestamp: new Date().toISOString()
-      });
-      
-      // In a real system, this would be saved to the database
-      // and linked to the transaction record
+
+    //console.log(transactionData);
+
+    try {
+      // Send data to the backend (Laravel will validate the data)
+      const response = await remitService.create(transactionData);
+
+      toast.success("Transaction created successfully!");
+
+      // console.log(response);
+      // if (response.status === 201 || response.status === 200) {
+      //   toast.success("Transaction created successfully!");
+      // } else {
+      //   alert("xFailed to save the transaction. Please try again.");
+      // }
+    } catch (error) {
+      console.log(error);
+      if (error.response && error.response.data && error.response.data.errors) {
+        // Handle validation errors
+        const validationErrors = error.response.data.errors;
+
+        const errorMessages = Object.values(validationErrors).flat();
+        alert(errorMessages.join('\n')); // Show all validation errors
+      } else if (error.response) {
+        // Handle non-validation errors
+        alert(`Error: ${error.response.status} - ${error.response.statusText}`);
+      } else {
+        // Handle network or other unknown errors
+        alert('An error occurred while saving the transaction.');
+      }
+            
     }
-    
-    setTransactions(prev => [newTransaction, ...prev]);
-    setActiveTab('listing');
-    
-    // Show success message
-    if (rebateToUpline === 'Yes') {
-      alert(`Transaction saved successfully!\nRebate configured for ${rebateRecipients.length} recipient(s)`);
-    }
-    
-    // Optionally reset form
-    // setFormData({ ... initial values ... });
+        
+
   };
 
   const handleSelectUnpostTransaction = (id: string) => {
@@ -606,6 +639,7 @@ export function Remit({ initialView = null }: RemitProps) {
 
   //Service Type options
   const serviceTypeOptions = [
+    { value: null, label: '- Select -' },
     { value: 0, label: 'Normal' },
     { value: 1, label: 'Express' },
   ];
@@ -613,8 +647,9 @@ export function Remit({ initialView = null }: RemitProps) {
 
   //Screening Type options
   const screeningTypeOptions = [
-    { value: 'individual', label: 'Individual' },
-    { value: 'corporate', label: 'Corporate' },
+    { value: null, label: '- Select -' },
+    { value: 0, label: 'Individual' },
+    { value: 1, label: 'Corporate' },
   ];
 
   useEffect(() => {
@@ -673,13 +708,9 @@ export function Remit({ initialView = null }: RemitProps) {
   };
 
 
-  const [customerList, setCustomerList] = React.useState<any[]>([]); // For searchable dropdown
   const [currencies, setCurrencies] = React.useState<Currency[]>([]);
   const [countries, setCountries] = React.useState<Country[]>([]);
 
-  // const [relationships, setRelationships] = React.useState<Relationship[]>([]);
-  // const [sourceOfFunds, setSourceOfFunds] = React.useState<sourceOfFund[]>([]);
-  const [swiftCodeList, setSwiftCodeList] = React.useState<string[]>([]);
 
   const [filterCurrencies, setFilterCurrencies] = useState<FilterCurrencyOption[]>([]);
 
@@ -714,10 +745,7 @@ export function Remit({ initialView = null }: RemitProps) {
     ...filterCurrencies.map((c) => ({ value: c.id, label: c.name })),
   ];
 
-  //FOR FIRST LOAD OF DATA
-  // useEffect(() => {
-  //   fetchCurrencyListing();
-  // }, []);
+
 
   const currencyMap = React.useMemo(() => {
     const m = new Map<number, string>();
@@ -725,22 +753,7 @@ export function Remit({ initialView = null }: RemitProps) {
     return m;
   }, [currencies]);  
 
-  // const fetchCurrencyListing = async () => {
-  //   try {
 
-  //     // setLoadingFilterCurrencies(true);
-  //     const res = await apiService.get('/currency-listing-all');
-  //     const list = Array.isArray(res.data) ? res.data : (res.data?.data ?? []);
-
-  //     setCurrencies(list);
-  //     setFilterCurrencies(list);
-
-  //   } catch (error) {
-  //     console.error('Error fetching currency listing:', error);
-  //     setCurrencies([]);
-  //   } finally {
-  //   }
-  // }; 
 
   //Customer search and selection states
   const [customer, setCustomer] = React.useState<any | null>(null);
@@ -749,8 +762,14 @@ export function Remit({ initialView = null }: RemitProps) {
 
   React.useEffect(() => {
     if (customer) {
+
       (async () => {
         try {
+          handleBeneficiarySelect(null);
+          setSelectedBeneficiary(null); 
+          setSelectedSwiftOption(null);
+          setSelectedCountryOption(null);          
+
           const beneResponse = await apiService.get(
             `/customer/${customer.id}/beneficiaries`,
             { params: { type: customer.typ } }
@@ -760,12 +779,12 @@ export function Remit({ initialView = null }: RemitProps) {
             ? beneResponse.data
              : (beneResponse.data?.data ?? []);
 
+          // setSelectedBeneficiary(null); 
+          // handleBeneficiarySelect(null);
           setBeneficiaries(rows);
-          setSelectedBeneficiary(null);
-          setSelectedSwiftOption(null);
-          setSelectedCountryOption(null);          
-          setSelectedCurrencyOption(null);          
-            //  setBeneficiaries(beneResponse.data || []);
+          //setBeneficiaries(updatedBeneficiaries);
+          //setSelectedBeneficiary(null);
+          //setBeneficiaries(beneResponse.data || []);
 
         } catch (err) {
           setBeneficiaries([]);
@@ -786,7 +805,6 @@ export function Remit({ initialView = null }: RemitProps) {
     }
   }, [customer]);
 
-
   // const handleBeneficiarySelect = (beneId: string) => {
   //   const bene = beneficiaries.find(b => b.id === beneId);
   //   setSelectedBeneficiary(bene || null);
@@ -794,7 +812,30 @@ export function Remit({ initialView = null }: RemitProps) {
 
   const handleBeneficiarySelect = (beneId: number | string | null) => {
     if (!beneId) {
+      //setSelectedBeneficiary(null);
+
       setSelectedBeneficiary(null);
+      setSelectedSwiftOption(null);
+      setSelectedCountryOption(null);      
+
+      // Reset other input fields
+      handleInputChange('beneficiaryName', '');
+      handleInputChange('beneficiaryTelephone', '');
+      handleInputChange('beneficiaryAddress', '');
+      handleInputChange('beneficiaryPostalCode', '');
+      handleInputChange('swiftCode', '');
+      handleInputChangeNumber('swiftCodeId', '');
+      handleInputChange('bankName', '');
+      handleInputChange('bankBranch', '');
+      handleInputChange('bankAccountNumber', '');
+
+      handleInputChange('screeningTypeId', 0);
+      handleInputChange('screeningType', '');
+      handleInputChangeNumber('relationshipId', 0); 
+      handleInputChangeNumber('relationship', '');  
+      handleInputChangeNumber('sourcefundId', 0);
+      handleInputChange('sourcefund', '');
+      handleInputChange('beneficiaryCountry', '');      
       return;
     }
 
@@ -810,16 +851,18 @@ export function Remit({ initialView = null }: RemitProps) {
       handleInputChange('bankName', bene.bankName || '');
       handleInputChange('bankBranch', bene.bankBranch || '');
       handleInputChange('bankAccountNumber', bene.bankAccountNumber || '');
-      handleInputChange('screeningType', bene.beneType || '');
-      handleInputChange('beneRelationship', bene.relationship || '');
-      handleInputChange('beneSourceOfFund', bene.sourceOfFund || '');
+      handleInputChange('screeningTypeId', bene.beneType || '');
+      handleInputChangeNumber('relationshipId', bene.relationship || '');
+      handleInputChange('sourcefundId', bene.sourceOfFund || '');
       handleInputChange('beneficiaryCountry', bene.country || '');
 
-      setSelectedSwiftOption(
-        bene.swiftCode
-          ? { value: bene.swiftCode, label: bene.swiftCode + (bene.bankName ? ` - ${bene.bankName}` : '') }
-          : null
-      );
+      setSelectedSwiftOption(bene.swiftCode);
+
+      // setSelectedSwiftOption(
+      //   bene.swiftCode
+      //     ? { value: bene.swiftCode, label: bene.swiftCode + (bene.bankName ? ` - ${bene.bankName}` : '') }
+      //     : null
+      // );
 
       setSelectedCountryOption(
         bene.country
@@ -1145,24 +1188,47 @@ export function Remit({ initialView = null }: RemitProps) {
 
   //CALCULATION
   useEffect(() => {
-    if (formData.useBase === 1) {
-      // If "useBase" is checked (1), calculate Amount from Base Amount (SGD)
-      handleInputChange('amount', parseFloat((formData.baseAmount * formData.convRate).toFixed(2)));
-    } else {
-      // If "useBase" is not checked (0), calculate Base Amount from Amount
-      handleInputChange('baseAmount', parseFloat((formData.amount * formData.exRate).toFixed(2)));
+    if (formData.customerId !== 0){
+      let calculatedAmount = 0;
+      let totalAmount = 0;
+
+      // Check if "useBase" is selected
+      if (formData.useBase === 1) {
+        // Calculate amount from baseAmount and conversion rate
+        calculatedAmount = formData.baseAmount * formData.convRate;
+        handleInputChangeNumber('amount', parseFloat((calculatedAmount).toFixed(2)));
+
+        // Calculate total amount including service fee
+        totalAmount = formData.baseAmount + formData.serviceFee;
+
+      } else {
+        // Calculate baseAmount from amount and exchange rate
+        calculatedAmount = formData.amount * formData.exRate;
+        handleInputChangeNumber('baseAmount', parseFloat((calculatedAmount).toFixed(2)));
+
+        // Calculate total amount including service fee
+        totalAmount = calculatedAmount + formData.serviceFee;
+
+      }
+
+
+      // Update total amount (rounded to two decimals)
+      handleInputChangeNumber('total', parseFloat((totalAmount).toFixed(2)));
+    }else{
+      console.log('Customer need to be selected!');
     }
-  }, [formData.amount, formData.baseAmount, formData.exRate, formData.convRate, formData.useBase]);
+
+  }, [formData.amount, formData.baseAmount, formData.exRate, formData.convRate, formData.useBase, formData.serviceFee]);
 
   // Handle keyup to trigger the calculation
   const handleKeyUp = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       if (formData.useBase === 1) {
         // If useBase is checked (1), calculate Amount from Base Amount
-        handleInputChange('amount', parseFloat((formData.baseAmount * formData.convRate).toFixed(2)));
+        handleInputChangeNumber('amount', parseFloat((formData.baseAmount * formData.convRate).toFixed(2)));
       } else {
         // If useBase is not checked (0), calculate Base Amount from Amount
-        handleInputChange('baseAmount', parseFloat((formData.amount * formData.exRate).toFixed(2)));
+        handleInputChangeNumber('baseAmount', parseFloat((formData.amount * formData.exRate).toFixed(2)));
       }
     }
   }; 
@@ -1649,18 +1715,18 @@ export function Remit({ initialView = null }: RemitProps) {
           <Card className="p-4 mb-4" style={{ background: "rgb(247 245 245)" }}>
             <div className="flex gap-6 items-center">
               <RadioGroup
-                value={transactionType}
-                onValueChange={setTransactionType}
+                value={remitType}
+                onValueChange={setRemitType}
                 className="flex flex-row gap-6"
               >
                 <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="outward" id="outward" />
+                  <RadioGroupItem value="0" id="outward" />
                   <Label htmlFor="outward" className="cursor-pointer text-lg font-medium">
                     Outward
                   </Label>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="inward" id="inward" />
+                  <RadioGroupItem value="1" id="inward" />
                   <Label htmlFor="inward" className="cursor-pointer text-lg font-medium">
                     Inward
                   </Label>
@@ -1839,15 +1905,34 @@ export function Remit({ initialView = null }: RemitProps) {
                           onChange={(selected) => {
                             if (selected && selected.data) {
                               setCustomer(selected.data);
-                              console.log(selected.data);
+                              // console.log(selected.data);
                               handleInputChange('customerId', selected.data.id);
                               handleInputChange('customerType', selected.data.typ);
                               handleInputChange('customerCode', selected.data.customer_code);
+
+                              let address =  [selected.data.address1, selected.data.address2, selected.data.postal_code, selected.data.country]
+                                      .filter((v) => v !== null && v !== undefined && String(v).trim() !== '')
+                                      .join(', ');
+
+                              handleInputChange('customerIC', selected.data.ic);
+                              handleInputChange('customerName', selected.data.name);
+                              handleInputChange('customerMobile', selected.data.mobile_no);
+                              handleInputChange('customerNationality', selected.data.nationality);
+                              handleInputChange('customerAddress', address);
+                              
+
                             } else {
                               setCustomer(null);
-                              handleInputChange('customerId', 0);
-                              handleInputChange('customerType', 0);
+                              handleInputChangeNumber('customerId', 0);
+                              handleInputChangeNumber('customerType', 0);
                               handleInputChange('customerCode', '');
+
+                              handleInputChange('customerIC', '');
+                              handleInputChange('customerName', '');
+                              handleInputChange('customerMobile', '');
+                              handleInputChange('customerNationality', '');
+                              handleInputChange('customerAddress', '');
+
                             }
                           }}
                           noOptionsMessage={({ inputValue }) =>
@@ -1935,7 +2020,7 @@ export function Remit({ initialView = null }: RemitProps) {
                         <td>
                           <Input
                             className="mt-2"
-                            value={customer.mobile_no}
+                            value={customer.mobile_no || ''}
                             readOnly
                           />
                         </td>
@@ -1967,8 +2052,7 @@ export function Remit({ initialView = null }: RemitProps) {
                   )}
                 </tbody>
               </table>
-              {/* Hidden customer_id */}
-              {customer && <input type="hidden" value={customer.id} />}
+
             </Card>
 
             {/* Beneficiary Section */}
@@ -1998,7 +2082,10 @@ export function Remit({ initialView = null }: RemitProps) {
                           options={beneficiaries.map((b) => ({ value: b.id, label: b.name }))}
                           placeholder="Select Beneficiary"
                           className="w-full"
-                          onChange={(selected) => handleBeneficiarySelect(selected ? selected.value : null)}
+                          onChange={(selected) => {
+                            handleBeneficiarySelect(selected ? selected.value : null)
+                            handleInputChangeNumber("beneficiaryId", selected ? selected.value : null);
+                          }}
                         />
                       </td>
                     </tr>
@@ -2040,7 +2127,8 @@ export function Remit({ initialView = null }: RemitProps) {
                           value={selectedSwiftOption}
                           onChange={(selected) => {
                             setSelectedSwiftOption(selected || null);
-                            handleInputChange('swiftCode', selected ? selected.value : '');
+                            handleInputChangeNumber('swiftCodeId', selected ? selected.value : '');
+                            handleInputChange('swiftCode', selected ? selected.label : '');
                             handleInputChange('bankName', selected?.data?.bank_name || '');
                             handleInputChange('bankBranch', selected?.data?.bank_branch || '');
 
@@ -2052,7 +2140,7 @@ export function Remit({ initialView = null }: RemitProps) {
 
                               if (found) {
                                 setSelectedCountryOption(found);
-                                handleInputChange('beneficiaryCountry', found.label);
+                                handleInputChangeNumber('beneficiaryCountry', found.label);
                               }
                             }
                                                         
@@ -2070,7 +2158,7 @@ export function Remit({ initialView = null }: RemitProps) {
                           value={selectedCountryOption}
                           onChange={(selected) => {
                             setSelectedCountryOption(selected || null);
-                            handleInputChange('beneficiaryCountry', selected ? selected.label : '');
+                            handleInputChangeNumber('beneficiaryCountry', selected ? selected.value : '');
                           }}
                         />
 
@@ -2186,10 +2274,11 @@ export function Remit({ initialView = null }: RemitProps) {
                         options={screeningTypeOptions}
                         placeholder="Select Screening Type"
                         className="w-full"
-                        value={screeningTypeOptions.find(opt => opt.value === formData.screeningType) || null}
-                          onChange={(selected) =>
-                            handleInputChange('screeningType', selected ? selected.value : '')
-                          }
+                        value={screeningTypeOptions.find(opt => opt.value === formData.screeningTypeId) || null}
+                          onChange={(selected) => {
+                            handleInputChangeNumber('screeningTypeId', selected ? selected.value : '');
+                            handleInputChange('screeningType', selected ? selected.label : '')
+                          }}
                       />
                       </td>
                       <td >
@@ -2199,10 +2288,11 @@ export function Remit({ initialView = null }: RemitProps) {
                         className=""
                         placeholder="Select Relationship"
                         options={relationshipOptions}
-                        value={relationshipOptions.find(opt => String(opt.value) === String(formData.beneRelationship)) || null}
-                        onChange={(selected) =>
-                          handleInputChange('beneRelationship', selected ? selected.value : '')
-                        }                           
+                        value={relationshipOptions.find(opt => opt.value === formData.relationshipId) || null}
+                        onChange={(selected) => {
+                          handleInputChangeNumber('relationshipId', selected ? selected.value : '')
+                          handleInputChange('relationship', selected ? selected.label : '')
+                        }}   
                       />
                       </td>
                     </tr>
@@ -2214,10 +2304,11 @@ export function Remit({ initialView = null }: RemitProps) {
                         className="mt-2"
                         placeholder="Select Source of Fund"
                         options={sourceOfFundOptions}
-                        value={sourceOfFundOptions.find(opt => String(opt.value) === String(formData.beneSourceOfFund)) || null}
-                        onChange={(selected) =>
-                          handleInputChange('beneSourceOfFund', selected ? selected.value : '')
-                        }                        
+                        value={sourceOfFundOptions.find(opt => opt.value === formData.sourcefundId) || null}
+                        onChange={(selected) => {
+                          handleInputChangeNumber('sourcefundId', selected ? selected.value : '')
+                          handleInputChange('sourcefund', selected ? selected.label : '')
+                        }}
                       />
                       </td>
                     </tr>
@@ -2247,34 +2338,16 @@ export function Remit({ initialView = null }: RemitProps) {
                           classNamePrefix="select"
                           name="purpose"
                           options={purposeOptions}
-                          value={purposeOptions.find(opt => opt.value === formData.purpose) || null}
-                          onChange={(selected) =>
-                            handleInputChange('purpose', selected ? selected.value : '')
-                          }
+                          value={purposeOptions.find(opt => opt.value === formData.purposeId) || null}
+                          onChange={(selected) => {
+                            handleInputChange('purpose', selected ? selected.label : '')
+                            handleInputChangeNumber('purposeId', selected ? selected.value : '')
+                          }}
                           placeholder="Select Purpose"
                         />
                       </td>
                     </tr>
 
-                    {formData.purpose === 'others' && (
-                      <tr>
-                        <td>
-                          <Label htmlFor="transactionRemarks" className="text-sm">Remarks</Label>
-                        </td>
-                        <td>
-                          <Textarea
-                            id="transactionRemarks"
-                            value={formData.transactionRemarks}
-                            onChange={(e) => handleInputChange('transactionRemarks', e.target.value)}
-                            placeholder="REMARKS"
-                            className="mt-1 min-h-[50px]"
-                          />
-                          <p className="text-xs text-muted-foreground mt-1 text-right">
-                            Remaining characters: {100 - formData.transactionRemarks.length}
-                          </p>
-                        </td>
-                      </tr>
-                    )}
 
                     <tr>
                       <td>
@@ -2292,6 +2365,7 @@ export function Remit({ initialView = null }: RemitProps) {
                           onChange={(selected) => {
                             setSelectedCurrencyOption(selected || null);
                             handleInputChange('currencyCode', selected ? selected.label : '');
+                            handleInputChangeNumber('currencyId', selected ? selected.value : '');
   
                             const selectedCurrency = currencyOptions.find(
                               (opt) => String(opt.value) === String(selected?.value)
@@ -2434,9 +2508,10 @@ export function Remit({ initialView = null }: RemitProps) {
                           className="mt-2 w-full"
                           classNamePrefix="select"
                           name="serviceType"
+                          cacheOptions
                           options={serviceTypeOptions}
                           placeholder="Select Service Type"  
-                          value={formData.serviceType}
+                          value={serviceTypeOptions.find(option => option.value === formData.serviceType) || -1}
                           onChange={handleServiceTypeChange}              
                         />
 
@@ -2458,6 +2533,7 @@ export function Remit({ initialView = null }: RemitProps) {
                           onChange={(e) =>
                             handleInputChangeNumber('serviceFee', e.target.value)
                           }
+                          onKeyUp={handleKeyUp}
                           className="mt-2 text-right"
                         />
                       </td>
@@ -2474,7 +2550,7 @@ export function Remit({ initialView = null }: RemitProps) {
                           id="total"
                           type="number"
                           value={formData.total}
-                          onChange={(e) => handleInputChange('total', e.target.value)}
+                          // onChange={(e) => handleInputChange('total', e.target.value)}
                           placeholder="Total"
                           className="mt-2 text-right"
                           readOnly
@@ -2508,6 +2584,7 @@ export function Remit({ initialView = null }: RemitProps) {
           </div>
           {/* Action Buttons */}
             <div className="flex justify-end gap-3 mt-6 pt-6 border-t">
+              <PermissionView permission="create" permissions={remitPermissions}>
               <Button 
                 type="button" 
                 variant="outline"
@@ -2522,6 +2599,7 @@ export function Remit({ initialView = null }: RemitProps) {
               >
                 Save Transaction
               </Button>
+              </PermissionView>
             </div>
         </>
       )}
