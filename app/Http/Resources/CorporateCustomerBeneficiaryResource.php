@@ -28,7 +28,7 @@ class CorporateCustomerBeneficiaryResource extends JsonResource
             'bankAccountNumber' => $this->bankAccountNumber,
             'relationship' => $this->relationship,
             'sourceOfFund' => $this->sourceOfFund,
-            'screeningType' => $this->screeningType,
+            'screeningType' =>$this->screeningType,
             'created_at' => $this->created_at?->format('Y-m-d H:i:s'),
             'updated_at' => $this->updated_at?->format('Y-m-d H:i:s'),
         ];

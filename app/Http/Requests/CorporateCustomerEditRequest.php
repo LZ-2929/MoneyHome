@@ -32,12 +32,12 @@ class CorporateCustomerEditRequest extends FormRequest
             'agent' => 'boolean',
             'bank' => 'boolean',
             'tradingType' => 'nullable|string|max:255',
-            'masCustomerType' => 'nullable|string|max:255',
+            'masCustomerType' => 'nullable|in:0,1,2,3,4,5,6,7,8,9',
 
             // Company
             'name' => 'required|string|max:255',
             'register_no' => 'nullable|string|max:255',
-            'type' => 'nullable|string|max:255',
+            'type' => 'nullable|in:0,1,2,3',
             'incorporateDate' => 'nullable|date',
             'mc_license_no' => 'nullable|string|max:255',
             'issuingAuthority' => 'nullable|string|max:255',
@@ -52,7 +52,7 @@ class CorporateCustomerEditRequest extends FormRequest
             'phone1' => 'required|string|max:50',
             'phone2' => 'nullable|string|max:50',
             'fax' => 'nullable|string|max:50',
-            'email' => 'required|email|max:255',
+            'email' => 'nullable|email|max:255',
             'remarks' => 'nullable|string|max:500',
             
             // Company Representative
@@ -118,7 +118,7 @@ class CorporateCustomerEditRequest extends FormRequest
             'beneficiaries.*.bankBranch' => 'nullable|string|max:255',
             'beneficiaries.*.relationship' => 'nullable|string|max:100',
             'beneficiaries.*.sourceOfFund' => 'nullable|string|max:255',
-            'beneficiaries.*.screeningType' => 'required|string|max:100',
+            'beneficiaries.*.screeningType' => 'nullable|in:0,1',
 
 
             'refType' => 'nullable|in:POINT_MARGIN,FIXED_AMOUNT',

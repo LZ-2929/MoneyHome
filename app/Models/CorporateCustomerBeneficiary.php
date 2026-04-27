@@ -11,6 +11,10 @@ class CorporateCustomerBeneficiary extends Model
         'postalCode','bankName','swiftCode','bankBranch','bankAccountNumber',
         'relationship','sourceOfFund','screeningType'
     ];
+    
+    protected $casts = [
+        'screeningType' => 'integer',
+    ];
 
     public function customer()
     {

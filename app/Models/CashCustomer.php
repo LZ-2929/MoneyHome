@@ -48,6 +48,8 @@ class CashCustomer extends Model
         'active' => 'boolean',
         'dob' => 'date',
         'doe' => 'date',
+        'MASType' => 'integer',
+        'screeningType' => 'integer',
     ];
 
     public function location()

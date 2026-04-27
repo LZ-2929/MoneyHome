@@ -90,6 +90,9 @@ class CorporateCustomer extends Model
         'repDoe' => 'date',
         'contactDob' => 'date',
         'contactDoe' => 'date',
+        'tradingType' => 'integer',
+        'type' => 'integer',
+        'masCustomerType' => 'integer',
     ];
 
     public function documents()
