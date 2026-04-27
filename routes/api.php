@@ -19,6 +19,8 @@ use App\Http\Controllers\StockController;
 use App\Http\Controllers\CustomerLookupController;
 use App\Http\Controllers\RemitController;
 use App\Http\Controllers\AgentController;
+use App\Http\Controllers\ServiceChargeController;
+
 
 Route::post('login', [AuthController::class, 'login'])->middleware('web');
 Route::post('logout', [AuthController::class, 'logout'])->middleware('web');
@@ -88,5 +90,6 @@ Route::middleware('auth:api')->group(function () {
 	
 	Route::post('remits/get-commission-rate', [RemitController::class, 'getCommissionRate']);
 	Route::apiResource('remits', RemitController::class);
+	Route::apiResource('service-charges',  ServiceChargeController::class);
 
 	});

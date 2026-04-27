@@ -124,19 +124,21 @@ Route::middleware(['auth'])->group(function () {
 
 
     {/* Setting */}
-    Route::get('companymaster', function () {
-        return Inertia::render('CompanyMaster');
-    })->name('companymaster');
-    
-    Route::get('commissionmaster', function () {
-        return Inertia::render('CommissionMaster');
-    })->name('commissionmaster');
     // Route::get('companymaster', function () {
     //     return Inertia::render('CompanyMaster');
     // })->name('companymaster');
+    
+    // Route::get('commissionmaster', function () {
+    //     return Inertia::render('CommissionMaster');
+    // })->name('commissionmaster');
+
     Route::get('companymaster', [CompanyMasterController::class, 'index'])
     ->name('companymaster')->middleware('permission:company_setting.view');
 
+    Route::get('servicecharge', function () {
+        return Inertia::render('ServiceCharge');
+    })->name('servicecharge')->middleware('permission:service_charge.view');
+    
     Route::get('userrolesmanagement', function () {
         return Inertia::render('UserRoleManagement');
     })->name('userrolesmanagement')->middleware('permission:user_roles_management.view');

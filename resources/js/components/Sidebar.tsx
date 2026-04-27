@@ -95,9 +95,10 @@ const navigationItems: MenuItem[] = [
     id: 'settings', 
     label: 'Settings', 
     icon: Settings,
-    permissions: ['company_setting.view','user_roles_management.view','system_master_data.view'],
+    permissions: ['company_setting.view','service_charge.view', 'user_roles_management.view','system_master_data.view'],
     children: [
       { id: 'companymaster', label: 'Company Settings', permission: 'company_setting.view' },
+      { id: 'servicecharge', label: 'Service Charges', permission: 'service_charge.view' },
       { id: 'commissionmaster', label: 'Commission Settings', permission: 'commission_master.view' },
       { id: 'userrolesmanagement', label: 'User & Roles Management', permission: 'user_roles_management.view' },
       { id: 'systemmasterdata', label: 'System Master Data', permission: 'system_master_data.view' },
@@ -281,16 +282,26 @@ export function Sidebar({ activeSection }: SidebarProps) {
     );
   };
 
-  useEffect(() => {
-    navigationItems.map(menu => {
-      menu.children?.map(children => {
-        if(children.id === activeSection) {
-          toggleExpanded(menu.id);
-        }
-      })
-    });
+  // useEffect(() => {
+  //   navigationItems.map(menu => {
+  //     menu.children?.map(children => {
+  //       if(children.id === activeSection) {
+  //         toggleExpanded(menu.id);
+  //       }
+  //     })
+  //   });
 
-  }, []);
+  // }, []);
+
+  useEffect(() => {
+    navigationItems.forEach(menu => {
+      if (menu.children?.some(child => child.id === activeSection)) {
+        setExpandedItems(prev =>
+          prev.includes(menu.id) ? prev : [...prev, menu.id]
+        );
+      }
+    });
+  }, [activeSection]);
 
   return (
     <div className="w-64 bg-sidebar border-r border-sidebar-border flex flex-col h-full">

@@ -51,6 +51,7 @@ class PermissionSeeder extends Seeder
             'user.create', 'user.edit', 'user.delete',
             'roles.create', 'roles.edit', 'roles.delete',
             'system_master_data.view', 'system_master_data.create', 'system_master_data.edit', 'system_master_data.delete',
+            'service_charge.view', 'service_charge.create', 'service_charge.edit', 'service_charge.delete',   
         ];
 
         // Create permissions
