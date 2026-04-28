@@ -139,6 +139,12 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
   { value: 1, label: "OVERSEAS INDIVIDUAL" },
   ];
 
+  const referralTypeOptions = [
+    { value: '', label: 'SELECT REFERRAL TYPE' },
+    { value: 'POINT_MARGIN', label: 'Point/Margin (%)' },
+    { value: 'FIXED_AMOUNT', label: 'Fixed Amount Per Transaction' },
+  ];
+
   {/* CUSTOMER DETAILS*/}
   const [isAddingBene, setIsAddingBene] = useState(false);
   const [editingBeneId, setEditingBeneId] = useState<number | null>(null);
@@ -886,19 +892,18 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                   <div>
                       <div>
                         <Label htmlFor="refType" className="text-sm">Refferal Type</Label>
-                        <Select
-                          value={formData.refType}
-                          onValueChange={(value) => { value == "''" ? handleInputChange('refType', '')  : handleInputChange('refType', value)}}
-                        >
-                          <SelectTrigger className="mt-1.5 uppercase">
-                            <SelectValue placeholder="SELECT REFERRAL TYPE" />
-                          </SelectTrigger>
-                          <SelectContent className="uppercase">
-                            <SelectItem value="''">SELECT REFERRAL TYPE</SelectItem>
-                            <SelectItem value="POINT_MARGIN">Point/Margin (%)</SelectItem>
-                            <SelectItem value="FIXED_AMOUNT">Fixed Amount Per Transaction</SelectItem>
-                          </SelectContent>
-                        </Select>
+                        <Select2
+                          id="refType"
+                          className="mt-1.5 uppercase"
+                          classNamePrefix="select"
+                          options={referralTypeOptions}
+                          value={referralTypeOptions.find(opt => opt.value === formData.refType)}
+                          onChange={(selected: any) => {
+                            // selected is an option object
+                            handleInputChange('refType', selected ? selected.value : '');
+                          }}
+                          placeholder="SELECT REFERRAL TYPE"
+                        />
                       </div>
                   </div>
 
