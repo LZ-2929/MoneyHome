@@ -247,20 +247,18 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
   const validateCustomer = (data: any) => {
     const errors: string[] = [];
     const country = (data.country ?? "").toString().trim();
-    const IdentifierType = (data.id_type ?? "").toString().trim();
+    const IdentifierType = (formData.id_type ?? "").toString().trim();
     const nationality = (data.nationality ?? "").toString().trim();
+    const exemptTypes = [  "SINGAPOREAN (NRIC)", "DRIVING LICENSE","PERMANENT RESIDENT (NRIC)", "MALAYSIAN IC", "OTHERS"];
 
     if (!data.name.trim()) errors.push("Name is required");
     if (!data.ic.trim()) errors.push("NRIC No. is required");
     if (!data.dob.trim()) errors.push("Date of Birth is required");
     if (!IdentifierType) {errors.push("Identifier Type is required");}
     if (!nationality) {errors.push("Nationality is required");}
-
-    const exemptTypes = [  "singaporean", "drivingLicense", "malaysianIC", "others"];
-    if (!exemptTypes.includes(data.id_type) && !data.doe.trim()) {
+    if (!exemptTypes.includes(IdentifierType) && !(data.doe ?? "").trim()) {
       errors.push("Date of Expiry is required for this ID type");
     }
-
     if (!country) {errors.push("Country is required");}
     if (!data.postal_code.trim()) errors.push("Postal Code is required");
     if (!data.address.trim()) errors.push("Address is required");
