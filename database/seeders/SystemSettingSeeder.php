@@ -41,11 +41,16 @@ class SystemSettingSeeder extends Seeder
             [
                 'category' => 'SYSTEM_CONFIG',
                 'sub_category' => 'COMMISSION_NORMAL',
-                'value' => '0.5',
+                'value' => '5',
             ],
             [
                 'category' => 'SYSTEM_CONFIG',
                 'sub_category' => 'COMMISSION_EXPRESS',
+                'value' => '10',
+            ],
+            [
+                'category' => 'SYSTEM_CONFIG',
+                'sub_category' => 'COMMISSION_WALLET',
                 'value' => '10',
             ],
             [

@@ -64,5 +64,7 @@ class Remits extends Model
         'beneficiary_source_of_fund',
 
         'remark',
+
+        'created_by',
     ];    
 }
