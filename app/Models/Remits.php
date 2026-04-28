@@ -15,6 +15,8 @@ class Remits extends Model
 
     protected $fillable = [
         'remit_type',
+        'collection_type',
+        'trans_origin',
         
         'customer_id',
         'customer_code',
@@ -54,6 +56,12 @@ class Remits extends Model
         'purpose_id',
         'purpose',
 
+        'posted',
+
+        'payment_status',
+        'payment_code',
+        'payment_received_by',
+
         'beneficiary_screening_type_id',
         'beneficiary_screening_type',
 
@@ -65,6 +73,16 @@ class Remits extends Model
 
         'remark',
 
+        'agent_id',
+        'agent_rate',
+        'agent_fee',
+        'agent_amount',
+
         'created_by',
+        'updated_by',
+
+        'branch_id',
+        'is_remit',
+        'is_suspicious',
     ];    
 }

@@ -399,3 +399,35 @@ button[data-slot="popover-trigger"] {
     stroke: #2563eb !important;
 }
 
+.swal2-icon {
+  display: none !important;
+}
+.swal2-icon.swal2-error {
+  display: none !important;
+}
+.swal2-title{
+  padding: 6px 4px!important;
+  background-color: #b53434!important;
+  color: white!important;  
+  font-size: 1.4rem;
+}
+.swal2-confirm{
+  background-color: #b53434;
+}
+.swal2-html-container{
+  font-size: 14px;
+}
+
+@media (width >= 64rem) {
+    .lg\:grid-cols-6 {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+}
+
+/* thead tr {
+  position: sticky;
+  top: 0;
+  background: linear-gradient(to right, #0077B6, #1E88E5) !important;
+  color: white !important;
+  z-index: 10;
+} */

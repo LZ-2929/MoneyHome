@@ -4,10 +4,14 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Http\Requests\RemitCreateRequest;
+use App\Http\Resources\RemitResource;
 
 use App\Models\Remits;
 use App\Models\SystemSetting;
 use App\Models\Category;
+use App\Models\ServiceCharges;
+
+use App\Services\RunningNumberService;
 
 use Illuminate\Support\Facades\DB;
 
@@ -16,9 +20,196 @@ class RemitController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        //
+        $perPage = (int) $request->get('per_page', 100);
+        $posted  = (int) $request->get('posted', 0);
+
+        $keyword     = trim((string) $request->get('keyword', ''));
+        $currency    = $request->get('currency');
+        $amount      = trim((string) $request->get('amount', ''));
+        $serviceType = $request->get('service_type');
+        $screening   = $request->get('screening');
+        $user        = trim((string) $request->get('user', ''));
+        $fromDate    = $request->get('from_date');
+        $toDate      = $request->get('to_date');
+
+        $query = DB::table('remits as r')
+            ->leftJoin('users as u', 'r.created_by', '=', 'u.id')
+            ->leftJoin('users as ua', 'r.updated_by', '=', 'ua.id')
+            ->leftJoin('users as up', 'r.payment_received_by', '=', 'up.id')
+            ->leftJoin('categories as buy', 'r.buy_curr', '=', 'buy.id')
+            ->leftJoin('categories as sell', 'r.sell_curr', '=', 'sell.id')
+            ->leftJoin('corporate_customers as cc', 'r.customer_id', '=', 'cc.id')
+            ->leftJoin('corporate_customers as cg', 'r.customer_id', '=', 'cg.id')
+            ->whereNull('r.deleted_at')
+            ->where('r.posted', $posted)
+
+            // keep all your ->when() filters here
+            ->when($fromDate && $toDate, function ($q) use ($fromDate, $toDate) {
+                $q->whereBetween('r.created_at', [
+                    $fromDate . ' 00:00:00',
+                    $toDate . ' 23:59:59',
+                ]);
+            })
+
+            ->when($keyword !== '', function ($q) use ($keyword) {
+                $q->where(function ($qq) use ($keyword) {
+                    $qq->where('r.remit_code', 'like', "%{$keyword}%")
+                    ->orWhere('r.customer_code', 'like', "%{$keyword}%")
+                    ->orWhere('r.customer_name', 'like', "%{$keyword}%")
+                    ->orWhere('r.customer_mobile_no', 'like', "%{$keyword}%")
+                    ->orWhere('r.customer_nric', 'like', "%{$keyword}%")
+                    ->orWhere('r.beneficiary_name', 'like', "%{$keyword}%")
+                    ->orWhere('r.beneficiary_bank_name', 'like', "%{$keyword}%")
+                    ->orWhere('r.beneficiary_bank_account_number', 'like', "%{$keyword}%");
+                });
+            })
+
+            ->when($amount !== '', function ($q) use ($amount) {
+                $q->where(function ($qq) use ($amount) {
+                    $qq->where('r.buy_amount', '>=', $amount)
+                    ->where('r.total_amount', '>=', $amount);
+                });
+            })            
+
+            ->when($serviceType !== null && $serviceType !== '', function ($q) use ($serviceType) {
+                $q->where('r.service_type', $serviceType);
+            })
+
+            ->when($screening !== null && $screening !== '' && $screening !== 'all', function ($q) use ($screening) {
+                $q->where(function ($qq) use ($screening) {
+                    $qq->where('r.customer_screening', $screening)
+                    ->andWhere('r.beneficiary_screening', $screening);
+                });
+            })
+
+            ->when($user !== '', function ($q) use ($user) {
+                $q->where(function ($qq) use ($user) {
+                    $qq->where('r.created_by', $user)
+                    ->orWhere('r.updated_by', $user)
+                    ->orWhere('r.payment_received_by', $user);
+                });
+            })            
+            ;
+
+        $summary = (clone $query)
+            ->selectRaw('
+                COUNT(*) as total_transaction,
+                COALESCE(SUM(r.total_amount), 0) as total_amount,
+                COALESCE(SUM(CASE WHEN r.collection_type IN (0,2) THEN r.total_amount ELSE 0 END), 0) as bank_amount,
+                COALESCE(SUM(CASE WHEN r.collection_type = 1 THEN r.total_amount ELSE 0 END), 0) as cash_amount,
+                COALESCE(SUM(CASE WHEN r.payment_status = 0 THEN r.total_amount ELSE 0 END), 0) as total_not_paid,
+                COALESCE(SUM(CASE WHEN r.payment_status = 1 THEN r.total_amount ELSE 0 END), 0) as total_paid
+            ')
+            ->first();
+                    
+        $rows = (clone $query)
+            ->select([
+                'r.*',
+                'u.username as created_name',
+                'ua.username as updated_name',
+                'up.username as received_name',
+                'cg.customer_code as agent_code',
+                'buy.code as buy_code',
+                'sell.code as sell_code',
+            ])
+            ->orderByDesc('r.id')
+            ->paginate($perPage);
+
+        return RemitResource::collection($rows)->additional([
+            'summary' => $summary,
+        ]);
+
+    // $perPage = (int) $request->get('per_page', 100);
+    // $posted  = (int) $request->get('posted', 0);
+
+    // $keyword     = trim((string) $request->get('keyword', ''));
+    // $currency    = $request->get('currency');
+    // $amount      = trim((string) $request->get('amount', ''));
+    // $serviceType = $request->get('service_type');
+    // $screening   = $request->get('screening');
+    // $user        = trim((string) $request->get('user', ''));
+    // $fromDate    = $request->get('from_date');
+    // $toDate      = $request->get('to_date');
+
+    // $rows = DB::table('remits as r')
+    //     ->leftJoin('users as u', 'r.created_by', '=', 'u.id')
+    //     ->leftJoin('users as ua', 'r.updated_by', '=', 'ua.id')
+    //     ->leftJoin('users as up', 'r.payment_received_by', '=', 'up.id')
+    //     ->leftJoin('categories as buy', 'r.buy_curr', '=', 'buy.id')
+    //     ->leftJoin('categories as sell', 'r.sell_curr', '=', 'sell.id')
+    //     ->leftJoin('corporate_customers as cc', 'r.customer_id', '=', 'cc.id')
+    //     ->leftJoin('corporate_customers as cg', 'r.customer_id', '=', 'cg.id')
+    //     ->whereNull('r.deleted_at')
+    //     ->where('r.posted', $posted)
+
+    //     ->when($fromDate && $toDate, function ($q) use ($fromDate, $toDate) {
+    //         $q->whereBetween('r.created_at', [
+    //             $fromDate . ' 00:00:00',
+    //             $toDate . ' 23:59:59',
+    //         ]);
+    //     })
+
+    //     ->when($currency, function ($q) use ($currency) {
+    //         $q->where(function ($qq) use ($currency) {
+    //             $qq->where('r.buy_curr', $currency)
+    //                ->orWhere('r.sell_curr', $currency);
+    //         });
+    //     })
+
+    //     ->when($amount !== '', function ($q) use ($amount) {
+    //         $q->where(function ($qq) use ($amount) {
+    //             $qq->where('r.amount', $amount)
+    //                ->orWhere('r.amount_base', $amount)
+    //                ->orWhere('r.total', $amount);
+    //         });
+    //     })
+
+    //     ->when($serviceType !== null && $serviceType !== '', function ($q) use ($serviceType) {
+    //         $q->where('r.service_type', $serviceType);
+    //     })
+
+    //     ->when($screening !== null && $screening !== '' && $screening !== 'all', function ($q) use ($screening) {
+    //         $q->where('r.screening_id', $screening);
+    //     })
+
+    //     ->when($user !== '', function ($q) use ($user) {
+    //         $q->where(function ($qq) use ($user) {
+    //             $qq->where('r.created_by', $user)
+    //             ->orWhere('r.updated_by', $user)
+    //             ->orWhere('r.payment_received_by', $user);
+    //         });
+    //     })
+
+    //     ->when($keyword !== '', function ($q) use ($keyword) {
+    //         $q->where(function ($qq) use ($keyword) {
+    //             $qq->where('r.remit_code', 'like', "%{$keyword}%")
+    //                ->orWhere('r.customer_code', 'like', "%{$keyword}%")
+    //                ->orWhere('r.customer_name', 'like', "%{$keyword}%")
+    //                ->orWhere('r.customer_mobile', 'like', "%{$keyword}%")
+    //                ->orWhere('r.customer_nric', 'like', "%{$keyword}%")
+    //                ->orWhere('r.beneficiary_name', 'like', "%{$keyword}%")
+    //                ->orWhere('r.bank_name', 'like', "%{$keyword}%")
+    //                ->orWhere('r.bank_account_number', 'like', "%{$keyword}%");
+    //         });
+    //     })
+
+    //     ->select([
+    //         'r.*',
+    //         'u.username as created_name',
+    //         'ua.username as updated_name',
+    //         'up.username as received_name',
+    //         'cg.customer_code as agent_code',
+    //         'buy.code as buy_code',
+    //         'sell.code as sell_code',
+    //     ])
+    //     ->orderByDesc('r.id')
+    //     ->paginate($perPage);
+
+    //     return RemitResource::collection($rows);
+
+                
     }
 
     /**
@@ -46,6 +237,8 @@ class RemitController extends Controller
         $remit = Remits::create([
 
             'remit_type' => $data["remit_type"],
+            'collection_type' => $data["collection_type"],
+            'trans_origin' => $data["trans_origin"],
 
             'customer_id' => $data["customer_id"],
             'customer_code' => $data["customer_code"],
@@ -97,14 +290,21 @@ class RemitController extends Controller
             'beneficiary_source_of_fund_id' => $data["source_fund_id"], 
             'beneficiary_source_of_fund' => strtoupper($data["source_fund"]), 
 
+            'branch_id' => auth()->user()->location_id,
+
             'remarks' => $data["remark"], 
             'created_by' =>  auth()->id(),
+            'updated_by' =>  auth()->id(),
 
         ]);
 
         //GENERATE REMIT CODE/ TRANS CODE = will be A0000001, S0000001 or W00000001
-        $remitCode = $data["transOrigin"] . str_pad($remit->id, 6, '0', STR_PAD_LEFT);
+        $remitCode = RunningNumberService::generate('REMIT', $data["trans_origin"]);
         $remit->remit_code = $remitCode;
+
+        //this below too simple
+        // $remitCode = $data["transOrigin"] . str_pad($remit->id, 6, '0', STR_PAD_LEFT);
+        // $remit->remit_code = $remitCode;
         $remit->save();
 
         return response()->json($remit, 201);
@@ -141,23 +341,46 @@ class RemitController extends Controller
             'serviceType' => 'required|integer',
             'customerType' => 'required|integer',
             'customerID' => 'required|integer',
+            'currencyID' => 'required|integer',
         ]);
 
-        // Fetch commission rate based on service type and customer ID
-        $commission_type = "";
-        if ($validated['serviceType'] === 0){
-            $commission_type = "NORMAL";
-        }else{
-            $commission_type = "EXPRESS";
+        // Map service type
+        $column = 'normal';
+        if ((int) $validated['serviceType'] === 1) {
+            $column = 'express';
+        } elseif ((int) $validated['serviceType'] === 2) {
+            $column = 'wallet';
         }
+        
+        $serviceCharge = ServiceCharges::where('currency_id', $validated['currencyID'])->first();
+                    
+        if ($serviceCharge && $serviceCharge->$column !== null) {
+            return response()->json([
+                'value' => $serviceCharge->$column
+            ]);
+        }
+        
+        $commissionType = strtoupper($column); // NORMAL / EXPRESS / WALLET
+
+        // Fetch commission rate based on service type and customer ID
+        // $commission_type = "";
+        // if ($validated['serviceType'] === 0){
+        //     $commission_type = "NORMAL";
+        // }else if ($validated['serviceType'] === 1){
+        //     $commission_type = "EXPRESS";
+        // }else{
+        //     $commission_type = "WALLET";
+        // }
+
         $commissionRate = SystemSetting::where('category', 'SYSTEM_CONFIG')
-            ->where('sub_category', 'COMMISSION_' . $commission_type)
+            ->where('sub_category', 'COMMISSION_' . $commissionType)
             ->first();
 
         if ($commissionRate) {
             return response()->json(['value' => $commissionRate->value]);
-        } else {
-            return response()->json(['value' => 0], 404);  // Return 0 if not found
-        }        
+        }       
+
+        return response()->json(['value' => 0], 404);  // Return 0 if not found
+
     }
 }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { CreditCard, Fingerprint, FileText, List, Plus, Users, IdCard, Search, Upload, ScanLine, Download, Camera, FileUp, Check, X, FileSpreadsheet, ArrowRight, ChevronsUpDown, FileImage, UserCircle2, PersonStanding, User, Building2 } from 'lucide-react';
+import { Calendar as CalendarIcon, CreditCard, Fingerprint, FileText, List, Plus, Users, IdCard, Search, Upload, ScanLine, Download, Camera, FileUp, Check, X, FileSpreadsheet, ArrowRight, ChevronsUpDown, FileImage, UserCircle2, PersonStanding, User, Building2 } from 'lucide-react';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -18,6 +18,9 @@ import { countriesData } from './master/CountryMaster';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import Select2, { SingleValue } from 'react-select';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
+import { Calendar } from './ui/calendar';
+
+
 import { TransactionListing } from './TransactionListing';
 
 
@@ -27,9 +30,11 @@ import { CustomerDetailsView } from './reports/CustomerDetailsView';
 import { PaymentDetailsModal } from './PaymentDetailsView';
 
 import categoryService from '@/services/categoryServices';
+import userService from '@/services/userServices';
 import remitService from '@/services/remitServices';
 
 import { toast } from 'sonner';
+import Swal from 'sweetalert2';
 
 import Select from 'react-select';
 import AsyncSelect from 'react-select/async';
@@ -39,7 +44,7 @@ import { getPermissionByModule } from '@/lib/utils'
 import { PermissionView } from '@/components/PermissionView'
 
 
-import { formatNumber, formatMoney, stripMoneyFormat } from '../utils/numberUtils';
+import { formatNumber, formatMoney, stripMoneyFormat, formatMoneyInput, formatRateInput } from '../utils/numberUtils';
 
 type CustomerOption = {
   value: string;
@@ -235,40 +240,38 @@ export function Remit({ initialView = null }: RemitProps) {
   // const [baseAmount, setBaseAmount] = useState(false);
   
   // Search filters for Listing tab
+  const today = new Date().toISOString().split('T')[0];
+
   const [searchFilters, setSearchFilters] = useState({
-    receiptNo: '',
-    fromDate: '29-10-2025',
-    toDate: '29-10-2025',
+    keyword: '',
+    fromDate: today,
+    toDate: today,
     currency: '',
-    custCode: '',
-    cashNricNo: '',
-    user: '',
-    ServiceFeeAmount: '0.00',
     amount: '',
-    benName: '',
-    beneBank: '',
-    includeDate: true,
-    screeningUnapproved: false
+    user: '',
+    ServiceFeeType: '',
+    screeningUnapproved: ''
   });
 
   // Sample transactions data
-  const [transactions, setTransactions] = useState<Transaction[]>([
-    {
-      id: '1',
-      post: 'Post',
-      tranDate: '29/10/2025',
-      receiptNo: '125637',
-      fromAccount: 'SUGIATI BT SADIKN SUROSO CASH IDR',
-      payee: 'SUGIATI BANK RAKYAT INDONESIA 5710010444423539',
-      currency: 'SGD',
-      localAmount: 200.00,
-      foreignAmount: 2560000.00,
-      rate: 'IDR Ex.Rate :0.00007813 Conv.Rate:12,800.00',
-      serviceFee: 10.00,
-      totalAmount: 210.00,
-      paidStatus: 'Received'
-    }
-  ]);
+  // const [transactions, setTransactions] = useState<Transaction[]>([
+  //   {
+  //     id: '1',
+  //     post: 'Post',
+  //     tranDate: '29/10/2025',
+  //     receiptNo: '125637',
+  //     fromAccount: 'SUGIATI BT SADIKN SUROSO CASH IDR',
+  //     payee: 'SUGIATI BANK RAKYAT INDONESIA 5710010444423539',
+  //     currency: 'SGD',
+  //     localAmount: 200.00,
+  //     foreignAmount: 2560000.00,
+  //     rate: 'IDR Ex.Rate :0.00007813 Conv.Rate:12,800.00',
+  //     serviceFee: 10.00,
+  //     totalAmount: 210.00,
+  //     paidStatus: 'Received'
+  //   }
+  // ]);
+
   // Rebate state
   const [rebateType, setRebateType] = useState('');
   const [rebateRecipients, setRebateRecipients] = useState<Array<{
@@ -309,24 +312,28 @@ export function Remit({ initialView = null }: RemitProps) {
   }, [initialView]);
 
   // Auto-add recipient when rebate type is selected
-  useEffect(() => {
-    if (rebateType && rebateRecipients.length === 0) {
-      setRebateRecipients([{
-        id: Date.now().toString(),
-        rebateTo: '',
-        sharesAmount: '',
-        currency: ''
-      }]);
-    }
-  }, [rebateType]);
+  // useEffect(() => {
+  //   if (rebateType && rebateRecipients.length === 0) {
+  //     setRebateRecipients([{
+  //       id: Date.now().toString(),
+  //       rebateTo: '',
+  //       sharesAmount: '',
+  //       currency: ''
+  //     }]);
+  //   }
+  // }, [rebateType]);
   
   const [formData, setFormData] = useState({
+
+    collectionType : 0,
+
     customerType: 0,
     customerId: 0,
     customerCode: 'CASH',
     customerName: '',
     customerMobile: '',
     customerNationality: '',
+    customerCountry: '',
     customerAddress: '',
 
     refNo: '',
@@ -402,9 +409,63 @@ export function Remit({ initialView = null }: RemitProps) {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
+  const toNumber = (value: any) => {
+    if (value === '' || value === null || value === undefined) return 0;
+
+    const numericValue = typeof value === 'string'
+      ? parseFloat(stripMoneyFormat(value))
+      : Number(value);
+
+    return Number.isFinite(numericValue) ? numericValue : 0;
+  };
+
+  const round2 = (value: any) => {
+    const numericValue = toNumber(value);
+    return Number(numericValue.toFixed(2));
+  };
+
+  const recalcFormData = (data: any) => {
+    const useBase = toNumber(data.useBase);
+    const exRate = toNumber(data.exRate);
+    const convRate = toNumber(data.convRate);
+    const serviceFee = toNumber(data.serviceFee);
+
+    let amount = toNumber(data.amount);
+    let baseAmount = toNumber(data.baseAmount);
+
+    if (useBase === 1) {
+      // User keys in baseAmount, system calculates foreign amount
+      amount = baseAmount * convRate;
+    } else {
+      // User keys in foreign amount, system calculates baseAmount
+      baseAmount = amount * exRate;
+    }
+
+    const total = baseAmount + serviceFee;
+
+    return {
+      ...data,
+      // Keep the actively-typed field as-is so decimal dot and thousand separator are not destroyed
+      amount: useBase === 1 ? round2(amount) : data.amount,
+      baseAmount: useBase === 1 ? data.baseAmount : round2(baseAmount),
+      total: round2(total),
+    };
+  };
+
+  const updateForm = (field: string, value: any) => {
+    setFormData((prev) => {
+      const updated = { ...prev, [field]: value };
+      return recalcFormData(updated);
+    });
+  };
+
+  const updateFormNumber = (field: string, value: any) => {
+    updateForm(field, toNumber(value));
+  };
+
   const handleInputChangeNumber = (field: string, value: any) => {
-    // Check if the value is a string, and parse it to number if necessary
-    const numericValue = typeof value === 'string' ? parseFloat(value) : value;
+    // Keep old helper for non-calculation fields
+    const numericValue = toNumber(value);
     setFormData((prev) => ({ ...prev, [field]: numericValue }));
   };
 
@@ -492,15 +553,17 @@ export function Remit({ initialView = null }: RemitProps) {
   const handleSaveTransaction = async () => {
 
     const transactionData = {
-
-      transOrigin : "S",  //S Shop, A App, W = Web
+      
+      trans_origin : "TS",  //TS Shop, TA App, TW = Web
+      
       remit_type : remitType, //0 outward 1 inward
+      collection_type : formData.collectionType,
 
       customer_id: formData.customerId,
       customer_code: formData.customerCode,
       customer_name: formData.customerName,
       customer_mobile : formData.customerMobile,
-      customer_nationality : formData.customerNationality,
+      customer_nationality : formData.customerType === 1 ? formData.customerCountry : formData.customerNationality,
       customer_address : formData.customerAddress,
 
       // buy_curr_id : 0,
@@ -510,13 +573,13 @@ export function Remit({ initialView = null }: RemitProps) {
       rate_exchange : formData.exRate,
       rate_conversion : formData.convRate,
 
-      amount: formData.amount,
-      amount_base: formData.baseAmount,
+      amount: toNumber(formData.amount),
+      amount_base: toNumber(formData.baseAmount),
 
-      service_type: formData.serviceType,
-      service_fee: formData.serviceFee,
+      service_type: formData.serviceType  !== '' ? Number(formData.serviceType) : null,
+      service_fee: toNumber(formData.serviceFee),
 
-      total: formData.total,
+      total: toNumber(formData.total),
 
       beneficiary_id: formData.beneficiaryId,
       beneficiary_name: formData.beneficiaryName,
@@ -559,31 +622,29 @@ export function Remit({ initialView = null }: RemitProps) {
 
       toast.success("Transaction created successfully!");
 
-      // console.log(response);
-      // if (response.status === 201 || response.status === 200) {
-      //   toast.success("Transaction created successfully!");
-      // } else {
-      //   alert("xFailed to save the transaction. Please try again.");
-      // }
-    } catch (error) {
-      console.log(error);
-      if (error.response && error.response.data && error.response.data.errors) {
-        // Handle validation errors
-        const validationErrors = error.response.data.errors;
+      setActiveTab('listing');
 
-        const errorMessages = Object.values(validationErrors).flat();
-        alert(errorMessages.join('\n')); // Show all validation errors
-      } else if (error.response) {
-        // Handle non-validation errors
-        alert(`Error: ${error.response.status} - ${error.response.statusText}`);
-      } else {
-        // Handle network or other unknown errors
-        alert('An error occurred while saving the transaction.');
+    } catch (error) {
+
+      const errors = error.response?.data?.errors;      
+      let message = error.response?.data?.message || 'An error occurred while saving the transaction.';
+
+      if (errors) {
+        message = Object.values(errors)
+          .flat()
+          .join('<br>');
+      } else if (error.response?.data?.message) {
+        message = error.response.data.message;
       }
+
+      Swal.fire({
+        title: 'Error',
+        html: message,
+        icon: 'error',
+      });
             
     }
         
-
   };
 
   const handleSelectUnpostTransaction = (id: string) => {
@@ -639,15 +700,16 @@ export function Remit({ initialView = null }: RemitProps) {
 
   //Service Type options
   const serviceTypeOptions = [
-    { value: null, label: '- Select -' },
-    { value: 0, label: 'Normal' },
-    { value: 1, label: 'Express' },
+    { value: '', label: '- Select -' },
+    { value: '0', label: 'Normal' },
+    { value: '1', label: 'Express' },
+    { value: '2', label: 'Wallet' },
   ];
 
 
   //Screening Type options
   const screeningTypeOptions = [
-    { value: null, label: '- Select -' },
+    { value: null, label: '- SELECT SCREENING TYPE -' },
     { value: 0, label: 'Individual' },
     { value: 1, label: 'Corporate' },
   ];
@@ -657,7 +719,8 @@ export function Remit({ initialView = null }: RemitProps) {
     loadCategoryOptions('RELATIONSHIP', setRelationshipOptions);
     loadCategoryOptions('SOURCE OF INCOME', setSourceOfFundOptions); 
     loadCountries();     
-    loadCurrencies();     
+    loadCurrencies(); 
+    loadUserOptions();    
   }, []);
 
   const loadCategoryOptions = async (category, setter) => {
@@ -739,6 +802,12 @@ export function Remit({ initialView = null }: RemitProps) {
     name: c.name,
     searchText: `${c.code} ${c.name}`, // for searching
   }));
+
+  const collectionTypeLabel = {
+    0: 'Bank Transfer',
+    1: 'Cash Pickup',
+    2: 'Wallet'
+  };
 
   const filterCurrencyOptions = [
     { value: 'all', label: 'All Currencies' },
@@ -1167,109 +1236,243 @@ export function Remit({ initialView = null }: RemitProps) {
         params: { currencyId },
       });
 
-      if (response.data) {  
-        if (response.data.mathType === 0){ // currency bigger than SGD
-          setRateExchange(response.data.rateConversion); 
-          setRateConversion(response.data.rateExchange); 
-          handleInputChange('exRate', response.data.rateConversion);
-          handleInputChange('convRate', response.data.rateExchange);          
-        }else{
-          setRateExchange(response.data.rateExchange);  
-          setRateConversion(response.data.rateConversion);  
-          handleInputChange('exRate', response.data.rateExchange);
-          handleInputChange('convRate', response.data.rateConversion);          
+      if (response.data) {
+        let nextExRate = 0;
+        let nextConvRate = 0;
+
+        if (response.data.mathType === 0) {
+          // currency bigger than SGD
+          nextExRate = toNumber(response.data.rateConversion);
+          nextConvRate = toNumber(response.data.rateExchange);
+        } else {
+          nextExRate = toNumber(response.data.rateExchange);
+          nextConvRate = toNumber(response.data.rateConversion);
         }
+
+        setRateExchange(nextExRate);
+        setRateConversion(nextConvRate);
+
+        setFormData((prev) => {
+          const updated = {
+            ...prev,
+            exRate: nextExRate,
+            convRate: nextConvRate,
+          };
+
+          return recalcFormData(updated);
+        });
       }
     } catch (error) {
       console.error('Error fetching exchange rates:', error);
     }
   };
 
-
-  //CALCULATION
-  useEffect(() => {
-    if (formData.customerId !== 0){
-      let calculatedAmount = 0;
-      let totalAmount = 0;
-
-      // Check if "useBase" is selected
-      if (formData.useBase === 1) {
-        // Calculate amount from baseAmount and conversion rate
-        calculatedAmount = formData.baseAmount * formData.convRate;
-        handleInputChangeNumber('amount', parseFloat((calculatedAmount).toFixed(2)));
-
-        // Calculate total amount including service fee
-        totalAmount = formData.baseAmount + formData.serviceFee;
-
-      } else {
-        // Calculate baseAmount from amount and exchange rate
-        calculatedAmount = formData.amount * formData.exRate;
-        handleInputChangeNumber('baseAmount', parseFloat((calculatedAmount).toFixed(2)));
-
-        // Calculate total amount including service fee
-        totalAmount = calculatedAmount + formData.serviceFee;
-
-      }
-
-
-      // Update total amount (rounded to two decimals)
-      handleInputChangeNumber('total', parseFloat((totalAmount).toFixed(2)));
-    }else{
-      console.log('Customer need to be selected!');
-    }
-
-  }, [formData.amount, formData.baseAmount, formData.exRate, formData.convRate, formData.useBase, formData.serviceFee]);
-
-  // Handle keyup to trigger the calculation
+  // Recalculate current form when user presses Enter inside amount/rate fields
   const handleKeyUp = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
-      if (formData.useBase === 1) {
-        // If useBase is checked (1), calculate Amount from Base Amount
-        handleInputChangeNumber('amount', parseFloat((formData.baseAmount * formData.convRate).toFixed(2)));
-      } else {
-        // If useBase is not checked (0), calculate Base Amount from Amount
-        handleInputChangeNumber('baseAmount', parseFloat((formData.amount * formData.exRate).toFixed(2)));
-      }
+      setFormData((prev) => recalcFormData(prev));
     }
-  }; 
+  };
 
 
   //COMMISSION
   const handleServiceTypeChange = async (selected: any) => {
-    // Log to confirm the selected value
-    // console.log('Selected Service Type:', selected);
+    const selectedServiceType = selected ? selected.value : null;
 
-    // Ensure the selected value exists
-    const selectedServiceType = selected ? selected.value : '';
-    handleInputChangeNumber('serviceType', selectedServiceType);
-
-    // console.log("Selected:", selectedServiceType);
-    // console.log("Customer ID:", formData.customerId);
-    // console.log("Customer Type:", formData.customerType);
-
-    // Check and fetch commission rate if customer data is valid
-    if (formData.customerId > 0) {
-      try {
-        await fetchCommissionRate(formData.customerId, formData.customerType, selectedServiceType);
-      } catch (error) {
-        console.error('Error fetching commission rate:', error);
-      }
-    }
+    // Keep null as null, because 0 is a valid service type for Normal
+    updateForm('serviceType', selectedServiceType);
   };
 
   // Fetch the commission rate based on the service type and customer ID
-  const fetchCommissionRate = async (customerID: number, customerType: number, serviceType: number) => {
+  const fetchCommissionRate = async (customerID: number, customerType: number, serviceType: number, currencyID: number) => {
     try {
-      const response = await remitService.getCommissionRate(customerID, customerType, serviceType);
-      // Update the serviceFee field with the fetched commission rate
-      // setFormData(prev => ({ ...prev, serviceFee: response.data.value }));
-      handleInputChangeNumber("serviceFee", response.data.value);
+      const response = await remitService.getCommissionRate(customerID, customerType, serviceType, currencyID);
+      updateFormNumber("serviceFee", response.data.value);
     } catch (error) {
       console.error('Error fetching commission rate:', error);
       //setFormData(prev => ({ ...prev, serviceFee: 0 }));
-      handleInputChangeNumber("serviceFee", 0);
+      updateFormNumber("serviceFee", 0);
     }
   };  
+
+  //to trigger service charge when have changes on other inoput
+  useEffect(() => {
+    if (
+      formData.customerId > 0 &&
+      formData.serviceType !== null &&
+      formData.currencyId > 0
+    ) {
+      fetchCommissionRate(
+        formData.customerId,
+        formData.customerType,
+        formData.serviceType,
+        formData.currencyId
+      );
+    }
+  }, [
+    formData.customerId,
+    formData.customerType,
+    formData.currencyId,   // trigger when currency changes
+    formData.serviceType,  // trigger when service type changes
+  ]);
+
+
+  // *** LISTING PART **********************************/
+  const [transactions, setTransactions] = useState<any[]>([]);
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(50);
+  const [meta, setMeta] = useState<any>(null);
+
+  const [loadingListing, setLoadingListing] = useState(false);
+  const [selectedFromDate, setSelectedFromDate] = useState<Date>(new Date());
+  const [selectedToDate, setSelectedToDate] = useState<Date>(new Date());
+  const [isCalendarFromOpen, setCalendarFromOpen] = useState(false);
+  const [isCalendarToOpen, setCalendarToOpen] = useState(false);
+
+  const [posted, setPosted] = useState(0); // 0 = To Post, 1 = Posted
+  const [summary, setSummary] = useState<any>(null);
+
+
+  const screeningOptions = [
+    { value: 'all', label: 'All' },
+    { value: '0', label: 'UnApproved' },
+    { value: '1', label: 'Approved' },
+  ];
+
+  useEffect(() => {
+    if (activeTab === 'listing') {
+      loadTransactions(1, perPage, 0);
+    }
+  }, [activeTab]);
+
+  
+  const loadTransactions = async (pageNo = page, pageSize = perPage, posted = 0) => {
+    try {
+      setLoadingListing(true);
+
+      const payload = {
+        page: pageNo,
+        per_page: pageSize,
+        posted: posted,
+
+        //search filters here
+        keyword: searchFilters.keyword || '',
+        currency: searchFilters.currency || '',
+        amount: searchFilters.amount || '',
+        service_type: searchFilters.ServiceFeeType || '',
+        screening:
+          searchFilters.screeningUnapproved === 'all'
+            ? ''
+            : searchFilters.screeningUnapproved || '',
+        user: searchFilters.user || '',
+        from_date: searchFilters.fromDate || '',
+        to_date: searchFilters.toDate || '',
+      };
+
+      const res = await remitService.getAll(payload);      
+      
+      const response = res as any;
+      console.log('SUMMARY:', response.summary);
+      
+      setTransactions(res.data || []);
+      setMeta(res.meta || null);
+
+      setSummary(response.summary || {});
+
+      setPage(pageNo);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingListing(false);
+    }
+  };
+
+
+  //make date static, so no timezone shift
+  const formatDateToLocal = (date: Date) => {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  };
+
+
+  const handleFromDateChange = (newDate: Date | undefined) => {
+    if (!newDate) return;
+
+    setSelectedFromDate(newDate); 
+    setCalendarFromOpen(false);
+
+    handleSearchFilterChange('fromDate', formatDateToLocal(newDate));
+
+  };
+
+  const handleToDateChange = (newDate: Date | undefined) => {
+    if (!newDate) return;
+
+    setSelectedToDate(newDate); 
+    setCalendarToOpen(false);
+
+    handleSearchFilterChange('toDate', formatDateToLocal(newDate));
+
+  };
+
+
+  const handleSearch = () => {
+    loadTransactions(1, perPage, posted);
+  };
+
+  const [userOptions, setUserOptions] = useState([]);
+
+  const loadUserOptions = async () => {
+    try {
+      const res = await userService.getAll({
+        per_page: 999,
+        active: 1,
+      });
+
+      const rows = res.data || [];
+
+      setUserOptions([
+        { value: '', label: 'All Users' },
+        ...rows.map((user: any) => ({
+          value: user.id,
+          label: user.username || user.name,
+        })),
+      ]);
+    } catch (error) {
+      console.error('Error loading users:', error);
+      setUserOptions([{ value: '', label: 'All Users' }]);
+    }
+  };
+
+
+  const compactSelectStyles = {
+    control: (base: any) => ({
+      ...base,
+      minHeight: '32px',
+      height: '32px',
+      fontSize: '12px',
+    }),
+    valueContainer: (base: any) => ({
+      ...base,
+      height: '32px',
+      padding: '0 8px',
+    }),
+    input: (base: any) => ({
+      ...base,
+      margin: 0,
+      padding: 0,
+    }),
+    indicatorsContainer: (base: any) => ({
+      ...base,
+      height: '32px',
+    }),
+    dropdownIndicator: (base: any) => ({
+      ...base,
+      padding: '4px',
+    }),
+  };
 
 
   return (
@@ -1323,8 +1526,16 @@ export function Remit({ initialView = null }: RemitProps) {
 
       {/* Listing Tab */}
       {activeTab === 'listing' && (
-        <Tabs value={listingSubTab} onValueChange={(value: any) => setListingSubTab(value)} className="w-full">
-          <TabsList className="grid w-fit grid-cols-2 mb-6">
+        <Tabs 
+          value={listingSubTab} 
+          onValueChange={(val) => {
+            setListingSubTab(val);
+            const p = val === 'post' ? 1 : 0;
+            setPosted(p);
+          }}
+          className="w-full"
+        >
+          <TabsList className="grid w-fit grid-cols-2 mb-2">
             <TabsTrigger value="unpost">To Post</TabsTrigger>
             <TabsTrigger value="post">Posted</TabsTrigger>
           </TabsList>
@@ -1332,50 +1543,95 @@ export function Remit({ initialView = null }: RemitProps) {
           {/* Unpost (Remit) Tab Content */}
           <TabsContent value="unpost" className="mt-0">
             {/* Search Filters */}
-            <Card className="p-6 mb-6">
+            <Card className="p-4 mb-4 gap-2">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               {/* Row 1 */}
               <div>
-                <Label htmlFor="searchReceiptNo" className="text-sm">Receipt No</Label>
+                <Label htmlFor="searchReceiptNo" className="text-sm">Trans/Receipt/Customer/Bene/Name/Mobile/Bank/NRIC</Label>
                 <Input
-                  id="searchReceiptNo"
-                  value={searchFilters.receiptNo}
-                  onChange={(e) => handleSearchFilterChange('receiptNo', e.target.value)}
-                  placeholder="Unpost Rec No"
+                  id="searchKeyword"
+                  autoComplete='off'
+                  value={searchFilters.keyword}
+                  onChange={(e) => handleSearchFilterChange('keyword', e.target.value)}
+                  placeholder="Keyword(s)"
                   className="mt-1"
                 />
               </div>
               <div>
                 <Label htmlFor="fromDate" className="text-sm">From Date</Label>
-                <Input
-                  id="fromDate"
-                  value={searchFilters.fromDate}
-                  onChange={(e) => handleSearchFilterChange('fromDate', e.target.value)}
-                  placeholder="29-10-2025"
-                  className="mt-1"
-                />
+
+                <Popover open={isCalendarFromOpen} onOpenChange={setCalendarFromOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="mt-1 w-full h-9 justify-start text-left font-normal px-3 py-0 text-[12px]"
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {selectedFromDate ? selectedFromDate.toLocaleDateString('en-SG', { 
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric' 
+                      }) : <span>Pick a date</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={selectedFromDate}
+                      onSelect={handleFromDateChange}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover> 
+
               </div>
               <div>
                 <Label htmlFor="toDate" className="text-sm">To Date</Label>
-                <Input
-                  id="toDate"
-                  value={searchFilters.toDate}
-                  onChange={(e) => handleSearchFilterChange('toDate', e.target.value)}
-                  placeholder="29-10-2025"
-                  className="mt-1"
-                />
+
+                <Popover open={isCalendarToOpen} onOpenChange={setCalendarToOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="mt-1 w-full h-9 justify-start text-left font-normal px-3 py-0 text-[12px]"
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {selectedToDate ? selectedToDate.toLocaleDateString('en-SG', { 
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric' 
+                      }) : <span>Pick a date</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={selectedToDate}
+                      onSelect={handleToDateChange}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>                                
+
               </div>
-              <div className="flex items-end">
-                <div className="flex items-center space-x-2">
-                  <Checkbox 
-                    id="includeDate" 
-                    checked={searchFilters.includeDate}
-                    onCheckedChange={(checked) => handleSearchFilterChange('includeDate', checked)}
-                  />
-                  <Label htmlFor="includeDate" className="cursor-pointer text-sm">
-                    Include Date
-                  </Label>
+              <div className="">
+                <div>
+                  <Label htmlFor="user" className="text-sm">User</Label>
+                  <Select
+                    className="mt-1"
+                    classNamePrefix="select"
+                    options={userOptions}
+                    value={
+                      userOptions.find(
+                        (opt) => String(opt.value) === String(searchFilters.user)
+                      ) || userOptions[0]
+                    }
+                    onChange={(selected) =>
+                      handleSearchFilterChange('user', selected ? selected.value : '')
+                    }
+                    styles={compactSelectStyles}
+                  />               
                 </div>
+
               </div>
             </div>
 
@@ -1383,105 +1639,92 @@ export function Remit({ initialView = null }: RemitProps) {
               {/* Row 2 */}
               <div>
                 <Label htmlFor="currency" className="text-sm">Currency</Label>
-                <Input
+                <Select2
                   id="currency"
-                  value={searchFilters.currency}
-                  onChange={(e) => handleSearchFilterChange('currency', e.target.value)}
+                  className="mt-1"
+                  options={currencyOptions}
                   placeholder="Currency Code"
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="custCode" className="text-sm">Cust Code</Label>
-                <Input
-                  id="custCode"
-                  value={searchFilters.custCode}
-                  onChange={(e) => handleSearchFilterChange('custCode', e.target.value)}
-                  placeholder="Customer Code"
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="cashNricNo" className="text-sm">Cash-NRIC No</Label>
-                <Input
-                  id="cashNricNo"
-                  value={searchFilters.cashNricNo}
-                  onChange={(e) => handleSearchFilterChange('cashNricNo', e.target.value)}
-                  placeholder="Cash/NRIC/ID"
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="benName" className="text-sm">Ben Name</Label>
-                <Input
-                  id="benName"
-                  value={searchFilters.benName}
-                  onChange={(e) => handleSearchFilterChange('benName', e.target.value)}
-                  placeholder="Ben Name"
-                  className="mt-1"
-                />
-              </div>
-            </div>
+                  value={
+                    currencyOptions.find(
+                      (opt) => String(opt.value) === String(searchFilters.currency)
+                    ) || null
+                  }
+                  onChange={(selected) =>
+                    handleSearchFilterChange(
+                      'currency',
+                      selected ? selected.value : ''
+                    )
+                  }
+                  filterOption={(option, inputValue) =>
+                    (option.data.searchText || '')
+                      .toLowerCase()
+                      .includes(inputValue.toLowerCase())
+                  }
+                  styles={compactSelectStyles}
+                />                
 
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              {/* Row 3 */}
-              <div>
-                <Label htmlFor="user" className="text-sm">User</Label>
-                <select
-                  id="user"
-                  value={searchFilters.user}
-                  onChange={(e) => handleSearchFilterChange('user', e.target.value)}
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring mt-1"
-                >
-                  <option value="">Select User</option>
-                  <option value="admin">Admin</option>
-                  <option value="user1">User 1</option>
-                  <option value="user2">User 2</option>
-                </select>
               </div>
               <div>
-                <Label className="text-sm">Service Fee</Label>
-                <Input
-                  id="ServiceFeeAmount"
-                  value={searchFilters.ServiceFeeAmount}
-                  onChange={(e) => handleSearchFilterChange('serviceFeeAmount', e.target.value)}
-                  placeholder="All"
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="amount" className="text-sm">Amount</Label>
+                <Label htmlFor="amountx" className="text-sm">Amount</Label>
                 <Input
                   id="amountx"
                   value={searchFilters.amount}
                   onChange={(e) => handleSearchFilterChange('amount', e.target.value)}
                   placeholder="Amount/LAmount"
                   className="mt-1"
-                />
+                />                
+
               </div>
               <div>
-                <Label htmlFor="beneBank" className="text-sm">Bene Bank</Label>
-                <Input
-                  id="beneBank"
-                  value={searchFilters.beneBank}
-                  onChange={(e) => handleSearchFilterChange('beneBank', e.target.value)}
-                  placeholder="Bene Bank"
+                <Label className="text-sm">Service Fee Type</Label>
+                <Select
                   className="mt-1"
+                  classNamePrefix="select"
+                  options={serviceTypeOptions}
+                  value={
+                    serviceTypeOptions.find(
+                      opt => opt.value === searchFilters.ServiceFeeType
+                    ) || serviceTypeOptions[0]
+                  }
+                  onChange={(selected) =>
+                    handleSearchFilterChange(
+                      'ServiceFeeType',
+                      selected ? selected.value : null
+                    )
+                  }
+                  styles={compactSelectStyles}
+                />               
+
+              </div>
+              <div>
+                <Label className="text-sm">Screening</Label>
+
+                <Select
+                  className="select h10 mt-1"
+                  options={screeningOptions}
+                  value={
+                    screeningOptions.find(
+                      opt => opt.value === searchFilters.screeningUnapproved
+                    ) || screeningOptions[0]
+                  }
+                  onChange={(selected) =>
+                    handleSearchFilterChange(
+                      'screeningUnapproved',
+                      selected ? selected.value : 'all'
+                    )
+                  }
+                  placeholder="All"
+                  styles={compactSelectStyles}
                 />
+
               </div>
             </div>
 
+
+
             {/* Checkbox and Buttons */}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between mt-2">
               <div className="flex items-center space-x-2">
-                <Checkbox 
-                  id="screeningUnapproved" 
-                  checked={searchFilters.screeningUnapproved}
-                  onCheckedChange={(checked) => handleSearchFilterChange('screeningUnapproved', checked)}
-                />
-                <Label htmlFor="screeningUnapproved" className="cursor-pointer text-sm">
-                  Screening UnApproved
-                </Label>
               </div>
               
               <div className="flex gap-3">
@@ -1493,7 +1736,8 @@ export function Remit({ initialView = null }: RemitProps) {
                     Convert Post ({selectedUnpostTransactions.length})
                   </Button>
                 )}
-                <Button className="bg-blue-600 hover:bg-blue-700">
+                <Button className="bg-blue-600 hover:bg-blue-700"
+                  onClick={handleSearch}>
                   <Search className="w-4 h-4 mr-2" />
                   Search
                 </Button>
@@ -1503,64 +1747,81 @@ export function Remit({ initialView = null }: RemitProps) {
               </div>
             </div>
           </Card>
-
+          
           {/* Summary Statistics */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-            <div className="flex gap-6 text-sm">
-              <div>
-                <span className="text-muted-foreground">Total Transaction : </span>
-                <span>36</span>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Total Transaction Amount : </span>
-                <span>107,270.62</span>
-              </div>
-            </div>
-            <div className="flex gap-6 text-sm">
-              <div>
-                <span className="text-muted-foreground">Total Transaction Amount Paid : </span>
-                <span>106,810.62</span>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Total Transaction Amount Not Paid : </span>
-                <span>460.00</span>
-              </div>
-            </div>
-          </div>
+          {/* <Card className="p-4 mb-4 gap-2"> */}
 
-          <div className="flex gap-6 text-sm mb-6">
-            <div>
-              <span className="text-muted-foreground">CASH : </span>
-              <span>9,339.00</span>
+            {/* <div className="">
+              <h3 className="text-md font-semibold">Transaction Summary</h3>
+            </div> */}
+
+            {/* Transaction Summary */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 mb-4">
+
+              {/* Cash */}
+              <div className="rounded-xl bg-orange-50 p-2">
+                <div className="text-xs text-orange-700">Cash</div>
+                <div className="text-lg font-semibold text-orange-700"><span>{formatMoney(summary?.cash_amount ?? 0, 2)}</span></div>
+              </div>
+
+              {/* Bank */}
+              <div className="rounded-xl bg-purple-50 p-2">
+                <div className="text-xs text-purple-700">Bank</div>
+                <div className="text-lg font-semibold text-purple-700"><span>{formatMoney(summary?.bank_amount ?? 0, 2)}</span></div>
+              </div>
+
+              {/* Total Transaction */}
+              <div className="rounded-xl bg-slate-50 p-2">
+                <div className="text-xs text-muted-foreground">Total Transaction</div>
+                <div className="text-xl font-semibold"><span>{summary?.total_transaction ?? 0}</span></div>
+              </div>
+
+              {/* Total Amount */}
+              <div className="rounded-xl bg-green-50 p-2">
+                <div className="text-xs text-green-700">Total Amount</div>
+                <div className="text-xl font-semibold text-green-700"><span>{formatMoney(summary?.total_amount ?? 0, 2)}</span></div>
+              </div>
+
+              {/* Paid Amount */}
+              <div className="rounded-xl bg-blue-50 p-2">
+                <div className="text-xs text-blue-700">Paid Amount</div>
+                <div className="text-xl font-semibold text-blue-700"><span>{formatMoney(summary?.total_paid ?? 0, 2)}</span></div>
+              </div>
+
+              {/* Not Paid */}
+              <div className="rounded-xl bg-red-50 p-2">
+                <div className="text-xs text-red-700">Not Paid</div>
+                <div className="text-xl font-semibold text-red-700"><span>{formatMoney(summary?.total_not_paid ?? 0, 2)}</span></div>
+              </div>
+
             </div>
-            <div>
-              <span className="text-muted-foreground">BANK : </span>
-              <span>97,471.62</span>
-            </div>
-          </div>
+
+          {/* </Card> */}
+          
 
           {/* Transactions Table */}
           <Card>
+
             <Table>
               <TableHeader>
-                <TableRow>
+                <TableRow className='sticky top-0 bg-gradient-to-r from-[#0077B6] to-[#1E88E5] text-white z-10'>
                   <TableHead className="w-10">
                     <Checkbox 
                       checked={selectedUnpostTransactions.length === transactions.length && transactions.length > 0}
                       onCheckedChange={handleSelectAllUnpost}
                     />
                   </TableHead>
-                  <TableHead>Post</TableHead>
-                  <TableHead>Tran Date</TableHead>
-                  <TableHead>Receipt No</TableHead>
-                  <TableHead>From Account</TableHead>
-                  <TableHead>Payee</TableHead>
-                  <TableHead>LAmount/FAmount</TableHead>
-                  <TableHead>Rate</TableHead>
-                  <TableHead>Service Fee</TableHead>
-                  <TableHead>Total Amount</TableHead>
-                  <TableHead>Paid Status</TableHead>
-                  <TableHead>Receipt</TableHead>
+                  <TableHead className='text-white'>Post</TableHead>
+                  <TableHead className='text-white'>Trans</TableHead>
+                  <TableHead className='text-white'>Receipt No</TableHead>
+                  <TableHead className='text-white'>From Account</TableHead>
+                  <TableHead className='text-white'>Payee</TableHead>
+                  <TableHead className='text-white text-right'>LAmount/FAmount</TableHead>
+                  <TableHead className='text-white text-right'>Rate</TableHead>
+                  <TableHead className='text-white text-right'>Service Fee</TableHead>
+                  <TableHead className='text-white text-right'>Total Amount</TableHead>
+                  <TableHead className='text-white text-center'>Paid Status</TableHead>
+                  <TableHead className='text-white'>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -1572,61 +1833,91 @@ export function Remit({ initialView = null }: RemitProps) {
                         onCheckedChange={() => handleSelectUnpostTransaction(transaction.id)}
                       />
                     </TableCell>
+
+                     {/* POST */}
                     <TableCell>
+                      {transaction.posted === 0 ? (
                       <Button variant="link" className="h-auto p-0 text-sm text-blue-600">
-                        {transaction.post}
+                        Post
                       </Button>
+                      ) : (
+                        <span className="text-green-600 text-sm">Done</span>
+                      )}                      
                     </TableCell>
-                    <TableCell>
-                      <div>{transaction.tranDate}</div>
+
+                    {/* DATE */}
+                    <TableCell className='align-top'>
+                      <div>{transaction.created_at}</div>
+                      <div className="">{transaction.remit_code}</div>
                       <div className="text-xs text-green-600 flex items-center gap-1 mt-1">
-                        <Check className="w-3 h-3" />
-                        <Check className="w-3 h-3" />
+                        {transaction.created_name}
                       </div>
                     </TableCell>
-                    <TableCell>
-                      <div className="text-blue-600">{transaction.receiptNo}</div>
-                      <div className="text-xs mt-1">MAX</div>
+
+                    {/* RECEIPT */}
+                    <TableCell className='align-top'>
+                      {transaction.payment?.status === 0 ? (
+                        <div className="text-red-600">NOT PAID</div>
+                      ) : (
+                        <div>
+                          <div className="text-blue-600">{transaction.payment?.code}</div>
+                          <div className="text-xs mt-1">{transaction.payment?.received_name}</div>
+                        </div>
+                      )}                       
                     </TableCell>
-                    <TableCell className="max-w-[200px]">
-                      <div className="text-xs">{transaction.fromAccount}</div>
+
+                     {/* FROM ACCOUNT */}
+                    <TableCell className="max-w-[200px] align-top">
+                      <div className="text-xs">{transaction.customer?.name}</div>
                       <div className="flex items-center gap-1 mt-1">
                         <Badge variant="outline" className="text-xs">
-                          {transaction.currency}
+                          {transaction.buy?.name}
                         </Badge>
                         <Check className="w-3 h-3 text-green-600" />
                       </div>
                     </TableCell>
+
+                    {/* PAYEE */}
                     <TableCell className="max-w-[200px]">
-                      <div className="text-xs text-[10px] text-left">{transaction.payee}</div>
+                      <div className="text-xs text-[10px] text-left">{transaction.beneficiary?.name}</div>
+                      <div className="text-xs text-[10px] text-left">{transaction.beneficiary?.bank_name}</div>
+                      <div className="text-xs text-[10px] text-left">{transaction.beneficiary?.bank_account_number}</div>
                       <div className="flex items-center gap-1 mt-1">
                         <Badge variant="outline" className="text-xs bg-green-50">
-                          {transaction.currency}
+                          {transaction.sell?.name}
                         </Badge>
                         <Check className="w-3 h-3 text-green-600" />
                       </div>
                     </TableCell>
-                    <TableCell>
+
+                    {/* AMOUNT */}
+                    <TableCell className='align-top'>
                       <div className="text-xs">
-                        <div>{transaction.currency}</div>
-                        <div>{transaction.localAmount.toFixed(2)}</div>
-                        <div className="mt-1">{transaction.currency}</div>
-                        <div>{transaction.foreignAmount.toLocaleString()}.00</div>
+                        <div className="text-right">{transaction.buy?.name} {formatMoney(transaction.buy?.amount, 2)}</div>
+                        <div className="mt-1 text-right">{transaction.sell?.name} {formatMoney(transaction.sell?.amount, 2)}</div>
                       </div>
                     </TableCell>
-                    <TableCell className="text-xs">
-                      {transaction.rate}
+
+                    {/* RATE */}
+                    <TableCell className="text-xs text-right align-top">
+                      {transaction.rate_exchange}
                     </TableCell>
-                    <TableCell>
-                      <div className="text-xs">{transaction.serviceFee.toFixed(2)}</div>
+
+                     {/* SERVICE FEE */}
+                    <TableCell className='align-top'>
+                      <div className="text-xs text-right">{formatMoney(transaction.service_fee, 2)}</div>
                     </TableCell>
-                    <TableCell>
-                      <div className="text-xs">{transaction.totalAmount.toFixed(2)}</div>
+
+                    {/* TOTAL */}
+                    <TableCell className='align-top'>
+                      <div className="text-xs text-right">{formatMoney(transaction.total_amount, 2)}</div>
                     </TableCell>
-                    <TableCell>
+
+                    {/* STATUS */}
+                    <TableCell className='text-center align-top'>
                       <Badge 
                         className={`cursor-pointer ${
-                          transaction.paidStatus === 'Received' 
+                          transaction.payment?.label === 'Received' 
                             ? 'bg-green-100 text-green-800 hover:bg-green-200' 
                             : 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200'
                         }`}
@@ -1635,7 +1926,7 @@ export function Remit({ initialView = null }: RemitProps) {
                           setShowPaymentDetailsModal(true);
                         }}
                       >
-                        {transaction.paidStatus}
+                        {transaction.payment?.label}
                       </Badge>
                       {/* Payment Details Modal */}
                       {showPaymentDetailsModal && selectedTransaction && (
@@ -1658,7 +1949,9 @@ export function Remit({ initialView = null }: RemitProps) {
                       />
                     )}
                     </TableCell>
-                    <TableCell>
+
+                    {/* ACTION */}
+                    <TableCell className='align-top'>
                       <div className="flex gap-2">
                         <Button 
                           variant="ghost" 
@@ -1698,6 +1991,73 @@ export function Remit({ initialView = null }: RemitProps) {
                 ))}
               </TableBody>
             </Table>
+            
+            {/* Pagination */}
+            <div className="flex items-center justify-between mt-4 text-sm p-2">
+              <div className="text-muted-foreground">
+                Showing {meta?.from ?? 0} to {meta?.to ?? 0} of {meta?.total ?? 0} entries
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!meta || page <= 1}
+                  onClick={() => loadTransactions(page - 1, perPage)}
+                >
+                  ‹
+                </Button>
+
+                {Array.from({ length: meta?.last_page ?? 1 }, (_, i) => i + 1)
+                  .filter((p) => {
+                    if (!meta) return false;
+                    return (
+                      p === 1 ||
+                      p === meta.last_page ||
+                      Math.abs(p - page) <= 2
+                    );
+                  })
+                  .map((p) => (
+                    <Button
+                      key={p}
+                      size="sm"
+                      variant={p === page ? "default" : "outline"}
+                      onClick={() => loadTransactions(p, perPage)}
+                    >
+                      {p}
+                    </Button>
+                  ))}
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!meta || page >= meta.last_page}
+                  onClick={() => loadTransactions(page + 1, perPage)}
+                >
+                  ›
+                </Button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-muted-foreground">Items per page:</span>
+                {/* select here */}
+                <select
+                  value={perPage}
+                  onChange={(e) => {
+                    const nextPerPage = Number(e.target.value);
+                    setPerPage(nextPerPage);
+                    loadTransactions(1, nextPerPage);
+                  }}
+                  className="h-9 rounded-md border px-2 text-sm"
+                >
+                  <option value={100}>100</option>
+                  <option value={250}>250</option>
+                  <option value={500}>500</option>
+                </select>
+
+              </div>
+            </div>
+
           </Card>
           </TabsContent>
 
@@ -1918,6 +2278,7 @@ export function Remit({ initialView = null }: RemitProps) {
                               handleInputChange('customerName', selected.data.name);
                               handleInputChange('customerMobile', selected.data.mobile_no);
                               handleInputChange('customerNationality', selected.data.nationality);
+                              handleInputChange('customerCountry', selected.data.country);
                               handleInputChange('customerAddress', address);
                               
 
@@ -1931,6 +2292,7 @@ export function Remit({ initialView = null }: RemitProps) {
                               handleInputChange('customerName', '');
                               handleInputChange('customerMobile', '');
                               handleInputChange('customerNationality', '');
+                              handleInputChange('customerCountry', '');
                               handleInputChange('customerAddress', '');
 
                             }
@@ -2026,13 +2388,27 @@ export function Remit({ initialView = null }: RemitProps) {
                         </td>
                       </tr>
                       <tr>
-                        <td><Label>Nationality</Label></td>
                         <td>
+                          {customer?.typ === 1 ? (
+                          <Label>Country</Label>
+                          ) : (
+                          <Label>Nationality</Label>
+                          )}
+                        </td>
+                        <td>
+                          {customer?.typ === 1 ? (
+                          <Input
+                            className="mt-2"
+                            value={customer.country}
+                            readOnly
+                          />
+                          ) : (
                           <Input
                             className="mt-2"
                             value={customer.nationality}
                             readOnly
                           />
+                          )}
                         </td>
                       </tr>
                       <tr>
@@ -2040,7 +2416,10 @@ export function Remit({ initialView = null }: RemitProps) {
                         <td>
                           <Textarea
                             value={[customer.address1, customer.address2, customer.postal_code, customer.country]
-                              .filter((v) => v !== null && v !== undefined && String(v).trim() !== '')
+                              .filter((v) => {
+                                const text = String(v ?? '').trim();
+                                return text !== '' && text.toLowerCase() !== 'null';
+                              })
                               .join(', ')}
                             readOnly
                             className="mt-2 w-full resize-y"
@@ -2082,9 +2461,20 @@ export function Remit({ initialView = null }: RemitProps) {
                           options={beneficiaries.map((b) => ({ value: b.id, label: b.name }))}
                           placeholder="Select Beneficiary"
                           className="w-full"
+                          value={
+                            selectedBeneficiary
+                              ? { value: selectedBeneficiary.id, label: selectedBeneficiary.name }
+                              : null
+                          }
+                                                    
                           onChange={(selected) => {
-                            handleBeneficiarySelect(selected ? selected.value : null)
-                            handleInputChangeNumber("beneficiaryId", selected ? selected.value : null);
+                            const val = selected ? selected.value : null;
+
+                            handleBeneficiarySelect(val);
+                            handleInputChangeNumber("beneficiaryId", val);
+
+                            // handleBeneficiarySelect(selected ? selected.value : null)
+                            // handleInputChangeNumber("beneficiaryId", selected ? selected.value : null);
                           }}
                         />
                       </td>
@@ -2279,6 +2669,16 @@ export function Remit({ initialView = null }: RemitProps) {
                             handleInputChangeNumber('screeningTypeId', selected ? selected.value : '');
                             handleInputChange('screeningType', selected ? selected.label : '')
                           }}
+                        styles={{
+                          option: (provided) => ({
+                            ...provided,
+                            textTransform: 'uppercase',
+                          }),
+                          singleValue: (provided) => ({
+                            ...provided,
+                            textTransform: 'uppercase',
+                          }),
+                        }}                          
                       />
                       </td>
                       <td >
@@ -2286,13 +2686,23 @@ export function Remit({ initialView = null }: RemitProps) {
                         id="beneRelationship"
                         classNamePrefix="select"
                         className=""
-                        placeholder="Select Relationship"
+                        placeholder="SELECT RELATIONSHIP"
                         options={relationshipOptions}
                         value={relationshipOptions.find(opt => opt.value === formData.relationshipId) || null}
                         onChange={(selected) => {
                           handleInputChangeNumber('relationshipId', selected ? selected.value : '')
                           handleInputChange('relationship', selected ? selected.label : '')
                         }}   
+                        styles={{
+                          option: (provided) => ({
+                            ...provided,
+                            textTransform: 'uppercase',
+                          }),
+                          singleValue: (provided) => ({
+                            ...provided,
+                            textTransform: 'uppercase',
+                          }),
+                        }}                        
                       />
                       </td>
                     </tr>
@@ -2302,13 +2712,24 @@ export function Remit({ initialView = null }: RemitProps) {
                         id="beneSourceOfFund"
                         classNamePrefix="select"
                         className="mt-2"
-                        placeholder="Select Source of Fund"
+                        placeholder="SELECT SOURCE OF FUND"
                         options={sourceOfFundOptions}
                         value={sourceOfFundOptions.find(opt => opt.value === formData.sourcefundId) || null}
                         onChange={(selected) => {
                           handleInputChangeNumber('sourcefundId', selected ? selected.value : '')
                           handleInputChange('sourcefund', selected ? selected.label : '')
                         }}
+                        styles={{
+                          option: (provided) => ({
+                            ...provided,
+                            textTransform: 'uppercase',
+                          }),
+                          singleValue: (provided) => ({
+                            ...provided,
+                            textTransform: 'uppercase',
+                          }),
+                        }}                        
+
                       />
                       </td>
                     </tr>
@@ -2329,6 +2750,36 @@ export function Remit({ initialView = null }: RemitProps) {
                   <tbody>
                     <tr>
                       <td className="w-[120px] min-w-[120px]">
+                        <Label htmlFor="purpose" className="text-sm mb-4">
+                          Collection Type<span className="text-red-500">*</span></Label>
+                      </td>
+
+                      <td>
+                        <RadioGroup
+                          value={String(formData.collectionType)}
+                          onValueChange={(val) => handleInputChangeNumber('collectionType', Number(val))}
+                          className="flex gap-4 mb-4"
+                        >
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="0" id="bankTransfer" />
+                            <Label htmlFor="bankTransfer">Bank Transfer</Label>
+                          </div>
+
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="1" id="cashPickup" />
+                            <Label htmlFor="cashPickup">Cash Pickup</Label>
+                          </div>
+
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="2" id="wallet" />
+                            <Label htmlFor="wallet">Wallet</Label>
+                          </div>
+                        </RadioGroup>                        
+                      </td>                      
+                    </tr>
+
+                    <tr>
+                      <td className="w-[120px] min-w-[120px]">
                         <Label htmlFor="purpose" className="text-sm">
                           Purpose<span className="text-red-500">*</span></Label>
                       </td>
@@ -2343,7 +2794,17 @@ export function Remit({ initialView = null }: RemitProps) {
                             handleInputChange('purpose', selected ? selected.label : '')
                             handleInputChangeNumber('purposeId', selected ? selected.value : '')
                           }}
-                          placeholder="Select Purpose"
+                          placeholder="SELECT PURPOSE"
+                          styles={{
+                            option: (provided) => ({
+                              ...provided,
+                              textTransform: 'uppercase',
+                            }),
+                            singleValue: (provided) => ({
+                              ...provided,
+                              textTransform: 'uppercase',
+                            }),
+                          }}  
                         />
                       </td>
                     </tr>
@@ -2365,7 +2826,7 @@ export function Remit({ initialView = null }: RemitProps) {
                           onChange={(selected) => {
                             setSelectedCurrencyOption(selected || null);
                             handleInputChange('currencyCode', selected ? selected.label : '');
-                            handleInputChangeNumber('currencyId', selected ? selected.value : '');
+                            updateFormNumber('currencyId', selected ? selected.value : 0);
   
                             const selectedCurrency = currencyOptions.find(
                               (opt) => String(opt.value) === String(selected?.value)
@@ -2409,10 +2870,21 @@ export function Remit({ initialView = null }: RemitProps) {
                       <td>
                         <Input
                           id="exRate"
-                          type="number"
-                          value={rateExhange !== null ? rateExhange : ''}
-                          onChange={(e) => handleInputChangeNumber('exRate', e.target.value)}
-                          onKeyUp={handleKeyUp}
+                          type="text"
+                          autoComplete="off"
+                          value={formData.exRate}
+                          onChange={(e) => {
+                            const formatted = formatRateInput(e.target.value);
+
+                            setFormData(prev => {
+                              const updated = {
+                                ...prev,
+                                exRate: formatted,
+                              };
+
+                              return recalcFormData(updated);
+                            });
+                          }}
                           placeholder="0.000000000"
                           className="mt-2 text-right"
                         />
@@ -2428,10 +2900,21 @@ export function Remit({ initialView = null }: RemitProps) {
                       <td>
                         <Input
                           id="convRate"
-                          type="number"
-                          value={rateConversion !== null ? rateConversion : ''}
-                          onChange={(e) => handleInputChangeNumber('convRate', e.target.value)}
-                          onKeyUp={handleKeyUp}
+                          type="text"
+                          autoComplete="off"
+                          value={formData.convRate}
+                          onChange={(e) => {
+                            const formatted = formatRateInput(e.target.value);
+
+                            setFormData(prev => {
+                              const updated = {
+                                ...prev,
+                                convRate: formatted,
+                              };
+
+                              return recalcFormData(updated);
+                            });
+                          }}
                           placeholder="0.00"
                           className="mt-2 text-right"
                         />
@@ -2448,16 +2931,26 @@ export function Remit({ initialView = null }: RemitProps) {
                         {/* Input takes 2/3 */}
                         <Input
                           id="amount"
-                          type="number"
+                          type="text"
                           inputMode="decimal"
-                          value={formData.amount}
+                          autoComplete="off"
+                          value={formatMoneyInput(formData.amount)}
                           onChange={(e) => {
-                            handleInputChangeNumber('amount', stripMoneyFormat(e.target.value))
+                            const formatted = formatMoneyInput(e.target.value);
+
+                            setFormData(prev => {
+                              const updated = {
+                                ...prev,
+                                amount: formatted,
+                              };
+
+                              return recalcFormData(updated);
+                            });
                           }}
-                          onKeyUp={handleKeyUp}
                           placeholder="0.00"
                           className="mt-2 flex-1 text-right"
                         />
+
 
                         {/* Radio takes 1/3, aligned with input */}
                         <div className="flex items-center whitespace-nowrap">
@@ -2467,7 +2960,7 @@ export function Remit({ initialView = null }: RemitProps) {
                             checked={formData.useBase === 1}
                             onCheckedChange={(checked) => {
                               //console.log(formData.useBase);
-                              handleInputChangeNumber('useBase', checked === true ? 1 : 0);
+                              updateFormNumber('useBase', checked === true ? 1 : 0);
                             }}
                           />
 
@@ -2487,14 +2980,26 @@ export function Remit({ initialView = null }: RemitProps) {
                       <td>
                         <Input
                           id="baseAmount"
-                          type="number"
+                          type="text"
                           inputMode="decimal"
-                          value={formData.baseAmount}
-                          onChange={(e) => handleInputChangeNumber('baseAmount', stripMoneyFormat(e.target.value))}
-                          onKeyUp={handleKeyUp}
+                          autoComplete="off"
+                          value={formatMoneyInput(formData.baseAmount)}
+                          onChange={(e) => {
+                            const formatted = formatMoneyInput(e.target.value);
+
+                            setFormData(prev => {
+                              const updated = {
+                                ...prev,
+                                baseAmount: formatted,
+                              };
+
+                              return recalcFormData(updated);
+                            });
+                          }}
                           placeholder="0.00"
                           className="mt-2 text-right"
                         />
+
                       </td>
                     </tr>
 
@@ -2527,13 +3032,22 @@ export function Remit({ initialView = null }: RemitProps) {
                       <td>
                         <Input
                           id="serviceFee"
-                          type="number"
+                          type="text"
+                          inputMode="decimal"
                           value={formData.serviceFee}
                           placeholder="Amount"
-                          onChange={(e) =>
-                            handleInputChangeNumber('serviceFee', e.target.value)
-                          }
-                          onKeyUp={handleKeyUp}
+                          onChange={(e) => {
+                            const formatted = formatMoneyInput(e.target.value);
+
+                            setFormData(prev => {
+                              const updated = {
+                                ...prev,
+                                serviceFee: formatted,
+                              };
+
+                              return recalcFormData(updated);
+                            });
+                          }}
                           className="mt-2 text-right"
                         />
                       </td>
@@ -2548,8 +3062,8 @@ export function Remit({ initialView = null }: RemitProps) {
                       <td>
                         <Input
                           id="total"
-                          type="number"
-                          value={formData.total}
+                          type="text"
+                          value={formatMoney(formData.total)}
                           // onChange={(e) => handleInputChange('total', e.target.value)}
                           placeholder="Total"
                           className="mt-2 text-right"

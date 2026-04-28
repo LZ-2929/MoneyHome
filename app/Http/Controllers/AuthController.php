@@ -49,6 +49,7 @@ class AuthController extends Controller
             'bearer_token' => $tokenResult->accessToken,
             'token_type' => 'Bearer',
             'base_currency' => $baseCurrency ?? 'SGD',
+            'branch_id' => $user->location_id,
             'expires_at' => Carbon::parse(
                 $tokenResult->token->expires_at
             )->toDateTimeString()

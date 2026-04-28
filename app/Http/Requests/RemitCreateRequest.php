@@ -22,8 +22,9 @@ class RemitCreateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'transOrigin'           => 'required|string',
+            'trans_origin'           => 'required|string',
             'remit_type'            => 'required|integer',
+            'collection_type'       => 'required|integer', //0 bank 1 cash 2 wallet
 
             'customer_id'           => 'required|integer',
             'customer_code'         => 'nullable|string',

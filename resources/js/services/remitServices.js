@@ -9,11 +9,12 @@ const remitService = {
     create: (data) => crudClient.create(REMIT_API, data),
     update: (id, data) => crudClient.update(REMIT_API, id, data),
     delete: (id) => crudClient.remove(REMIT_API, id),
-    getCommissionRate: (customerID, customerType, serviceType) => 
+    getCommissionRate: (customerID, customerType, serviceType, currencyID) => 
     apiClient.post(`${REMIT_API}/get-commission-rate`, {
         customerID,
         customerType,
-        serviceType
+        serviceType,
+        currencyID,
     }),
 };
 

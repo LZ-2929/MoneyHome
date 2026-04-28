@@ -23,32 +23,80 @@ export const formatMoney = (
     return '';
   }
 
-  // always convert to string
   let cleaned = String(value).replace(/,/g, '');
 
-  // Allow only digits + dot
   if (!/^\d*\.?\d*$/.test(cleaned)) {
     cleaned = cleaned.slice(0, -1);
   }
 
-  let [intPart = '', decimalPart] = cleaned.split('.');
+  let [intPart = '', decimalPart = ''] = cleaned.split('.');
 
-  // apply decimal limit only if provided
-  if (decimalPart !== undefined && decimals !== undefined) {
+  // limit decimals
+  if (decimals !== undefined) {
     decimalPart = decimalPart.slice(0, decimals);
+
+    // 🔥 ADD THIS (pad zero)
+    decimalPart = decimalPart.padEnd(decimals, '0');
   }
 
-  // Format integer part
   const formattedInt = intPart
     ? intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
     : '';
 
-  // preserve typing state
-  if (cleaned.endsWith('.')) {
-    return formattedInt + '.';
-  }
-
-  return decimalPart !== undefined
+  return decimals !== undefined
     ? `${formattedInt}.${decimalPart}`
     : formattedInt;
+};
+
+
+export const formatMoneyInput = (value: any): string => {
+  let clean = String(value ?? '').replace(/,/g, '');
+
+  // allow only digits and dot
+  clean = clean.replace(/[^\d.]/g, '');
+
+  // allow only ONE dot
+  const parts = clean.split('.');
+  const intPartRaw = parts[0] || '0';
+
+  // ⚠️ important: keep trailing dot when typing "100."
+  const hasTrailingDot = clean.endsWith('.');
+
+  const decimalPart =
+    parts.length > 1 ? parts.slice(1).join('').slice(0, 2) : null;
+
+  const intPart = Number(intPartRaw).toLocaleString('en-US');
+
+  if (hasTrailingDot) {
+    return `${intPart}.`;
+  }
+
+  return decimalPart !== null
+    ? `${intPart}.${decimalPart}`
+    : intPart;
+};
+
+
+export const formatRateInput = (value: any): string => {
+  let clean = String(value ?? '');
+
+  // allow only digits and dot
+  clean = clean.replace(/[^\d.]/g, '');
+
+  // allow only ONE dot
+  const parts = clean.split('.');
+  const intPart = parts[0] || '0';
+
+  const hasTrailingDot = clean.endsWith('.');
+
+  const decimalPart =
+    parts.length > 1 ? parts.slice(1).join('').slice(0, 10) : null;
+
+  if (hasTrailingDot) {
+    return `${intPart}.`;
+  }
+
+  return decimalPart !== null
+    ? `${intPart}.${decimalPart}`
+    : intPart;
 };
