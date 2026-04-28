@@ -139,6 +139,12 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
   { value: 1, label: "OVERSEAS INDIVIDUAL" },
   ];
 
+  const referralTypeOptions = [
+    { value: '', label: 'SELECT REFERRAL TYPE' },
+    { value: 'POINT_MARGIN', label: 'Point/Margin (%)' },
+    { value: 'FIXED_AMOUNT', label: 'Fixed Amount Per Transaction' },
+  ];
+
   {/* CUSTOMER DETAILS*/}
   const [isAddingBene, setIsAddingBene] = useState(false);
   const [editingBeneId, setEditingBeneId] = useState<number | null>(null);
@@ -241,20 +247,18 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
   const validateCustomer = (data: any) => {
     const errors: string[] = [];
     const country = (data.country ?? "").toString().trim();
-    const IdentifierType = (data.id_type ?? "").toString().trim();
+    const IdentifierType = (formData.id_type ?? "").toString().trim();
     const nationality = (data.nationality ?? "").toString().trim();
+    const exemptTypes = [  "SINGAPOREAN (NRIC)", "DRIVING LICENSE","PERMANENT RESIDENT (NRIC)", "MALAYSIAN IC", "OTHERS"];
 
     if (!data.name.trim()) errors.push("Name is required");
     if (!data.ic.trim()) errors.push("NRIC No. is required");
     if (!data.dob.trim()) errors.push("Date of Birth is required");
     if (!IdentifierType) {errors.push("Identifier Type is required");}
     if (!nationality) {errors.push("Nationality is required");}
-
-    const exemptTypes = [  "singaporean", "drivingLicense", "malaysianIC", "others"];
-    if (!exemptTypes.includes(data.id_type) && !data.doe.trim()) {
+    if (!exemptTypes.includes(IdentifierType) && !(data.doe ?? "").trim()) {
       errors.push("Date of Expiry is required for this ID type");
     }
-
     if (!country) {errors.push("Country is required");}
     if (!data.postal_code.trim()) errors.push("Postal Code is required");
     if (!data.address.trim()) errors.push("Address is required");
@@ -521,14 +525,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
 
   return (
     <div className="px-6 py-4">
-        <Card className="p-6 mt-6">
-          <div className="flex items-center justify-between pb-3 border-b">
-          {/* Left side: Section title */}
-          <h3 className="text-lg font-medium flex items-center gap-2">
-            <User className="w-5 h-5 text-blue-600" />
-            Personal Details
-          </h3>
-
+        <Card className="p-3">
           {/* Right side: Action buttons */}
           <div className="flex items-center gap-3">
             {/* Scan Button 
@@ -541,418 +538,426 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
               Scan
             </Button> */}
           </div>
-        </div>
-        <div className="space-y-6 max-w-6xl">
-          {/* Main Customer Information - Two Column Layout */}
-          <div className="grid grid-cols-2 gap-6">
-            {/* Left Column */}
-            <Card className="p-6">
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="customer_code" className="text-sm">Customer Code</Label>
-                  <Input
-                    id="customer_code"
-                    type="text"
-                    inputMode="text"
-                    value={formData.customer_code}
-                    onChange={(e) => handleInputChange('customer_code', e.target.value.toUpperCase())}
-                    className="mt-1.5 uppercase"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="ic" className="text-sm">NRIC/FIN/PASSPORT No. <span className="text-red-500">*</span></Label>
-                  <Input
-                    id="ic"
-                    type="text"
-                    inputMode="text"
-                    value={formData.ic}
-                    onChange={(e) => handleInputChange('ic', e.target.value.toUpperCase())}
-                    placeholder="ENTER NRIC/FIN/PASSPORT No."
-                    className="mt-1.5 uppercase"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="name" className="text-sm">Name <span className="text-red-500">*</span></Label>
-                  <Input
-                    id="name"
-                    type="text"
-                    inputMode="text"
-                    value={formData.name}
-                    onChange={(e) => handleInputChange('name', e.target.value.toUpperCase())}
-                    placeholder="ENTER NAME"
-                    className="mt-1.5 uppercase"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="dob" className="text-sm">Date of Birth <span className="text-red-500">*</span></Label>
-                  <Input
-                    id="dob"
-                    type="text"
-                    inputMode="numeric"
-                    value={formData.dob}
-                    onChange={(e) => handleInputChange('dob', e.target.value)}
-                    placeholder="DD-MM-YYYY"
-                    className="mt-1.5"
-                  />
-                </div>
-
-                <div>
-                <Label htmlFor="nationality" className="text-sm">
-                  Nationality <span className="text-red-500">*</span>
-                </Label>
-                <Select2
-                  id="nationality"
-                  classNamePrefix="select"
-                  options={nationalityOptions}
-                  value={nationalityOptions.find(opt => opt.label === formData.nationality)}
-                  onChange={(selected) => handleInputChange("nationality", selected?.label)}
-                  placeholder="SELECT NATIONALITY"
-                  className="mt-1.5 uppercase"
-                />
-                </div>
-
-                <div>
-                  <Label htmlFor="id_type" className="text-sm">Identifier Type <span className="text-red-500">*</span></Label>
-                  <Select2
-                    id="id_type"
-                    classNamePrefix="select"
-                    options={identifierOptions}
-                    value={identifierOptions.find(opt => opt.label === formData.id_type)}
-                    onChange={(selected) => handleInputChange("id_type", selected?.label)}
-                    placeholder="SELECT IDENTIFIER TYPE"
-                    className="mt-1.5 uppercase"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="doe" className="text-sm">Date of Expiry</Label>
-                  <Input
-                    id="doe"
-                    type="text"
-                    inputMode="numeric"
-                    value={formData.doe || ""}
-                    onChange={(e) => handleInputChange("doe", e.target.value)}
-                    placeholder="dd-mm-yyyy"
-                    className="mt-1.5"
-                  />
-                </div>
-
-                <div>
-                  <Label className="text-sm">Status</Label>
-                    <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="active"
-                      checked={formData.active}
-                      onCheckedChange={(checked) => handleInputChange('active', checked)}
-                    />
-                    <Label htmlFor="active" className="cursor-pointer text-sm">
-                      {formData.active ? 'Active' : 'Inactive'}
-                    </Label>
-                  </div>
-                </div>
-              </div>
-            </Card>
-
-            {/* Right Column */}
-            <Card className="p-6">
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="country" className="text-sm">Country <span className="text-red-500">*</span></Label>
-                  <Select2
-                  id="country"
-                  classNamePrefix="select"
-                  options={countryOptions}
-                  value={countryOptions.find(opt => opt.label === formData.country)}
-                  onChange={(selected) => handleInputChange("country", selected?.label)}
-                  placeholder="SELECT COUNTRY"
-                  className="mt-1.5 uppercase"
-                />
-                </div>
-
-                <div>
-                  <Label htmlFor="address" className="text-sm">Address <span className="text-red-500">*</span></Label>
-                  <Input
-                    id="address"
-                    type="text"
-                    inputMode="text"
-                    value={formData.address}
-                    onChange={(e) => handleInputChange('address', e.target.value.toUpperCase())}
-                    placeholder="ENTER ADDRESS"
-                    className="mt-1.5 uppercase"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="address_2" className="text-sm">Address 2</Label>
-                  <Input
-                    id="address_2"
-                    type="text"
-                    inputMode="text"
-                    value={formData.address_2}
-                    onChange={(e) => handleInputChange('address_2', e.target.value.toUpperCase())}
-                    placeholder="ENTER ADDRESS"
-                    className="mt-1.5 uppercase"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-6 max-w-6xl">
+            {/* Main Customer Information - Two Column Layout */}
+            <div className="grid grid-cols-2 gap-6">
+              {/* Left Column */}
+              <Card className="p-3">
+                <div className="space-y-4">
+                  <h3 className="text-lg border-b font-medium flex items-center gap-2">
+                    <User className="w-5 h-5 text-blue-600" />
+                    Personal Details
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="postal_code" className="text-sm">Postal Code <span className="text-red-500">*</span></Label>
+                    <Label htmlFor="customer_code" className="text-sm">Customer Code</Label>
                     <Input
-                      id="postal_code"
-                      type="text"
-                      inputMode="decimal"
-                      value={formData.postal_code}
-                      onChange={(e) => handleInputChange('postal_code', e.target.value)}
-                      placeholder="ENTER POSTAL CODE"
-                      className="mt-1.5 uppercase"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="unit" className="text-sm">Unit</Label>
-                    <Input
-                      id="unit"
+                      id="customer_code"
                       type="text"
                       inputMode="text"
-                      value={formData.unit}
-                      onChange={(e) => handleInputChange('unit', e.target.value.toUpperCase())}
-                      placeholder="ENTER UNIT"
-                      className="mt-1.5 uppercase"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="telephone_no" className="text-sm">Telephone No</Label>
-                    <Input
-                      id="telephone_no"
-                      type="tel"
-                      inputMode="tel"
-                      value={formData.telephone_no}
-                      onChange={(e) => handleInputChange('telephone_no', e.target.value)}
-                      placeholder="ENTER TELEPHONE NUMBER"
-                      className="mt-1.5 uppercase"
+                      value={formData.customer_code}
+                      onChange={(e) => handleInputChange('customer_code', e.target.value.toUpperCase())}
+                      className="uppercase"
                     />
                   </div>
                   <div>
-                    <Label htmlFor="mobile_no" className="text-sm">Mobile No <span className="text-red-500">*</span></Label>
+                    <Label className="text-sm">Status</Label>
+                      <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="active"
+                        checked={formData.active}
+                        onCheckedChange={(checked) => handleInputChange('active', checked)}
+                      />
+                      <Label htmlFor="active" className="cursor-pointer text-sm">
+                        {formData.active ? 'Active' : 'Inactive'}
+                      </Label>
+                    </div>
+                  </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="name" className="text-sm">Name <span className="text-red-500">*</span></Label>
                     <Input
-                      id="mobile_no"
-                      type="tel"
-                      inputMode="tel"
-                      value={formData.mobile_no}
-                      onChange={(e) => handleInputChange('mobile_no', e.target.value)}
-                      placeholder="ENTER MOBILE NUMBER"
-                      className="mt-1.5 uppercase"
+                      id="name"
+                      type="text"
+                      inputMode="text"
+                      value={formData.name}
+                      onChange={(e) => handleInputChange('name', e.target.value.toUpperCase())}
+                      placeholder="ENTER NAME"
+                      className="uppercase"
                     />
                   </div>
-                </div>
 
-                <div>
-                  <Label htmlFor="MASType" className="text-sm">MC Type</Label>
-                  <Select2
-                    id="MASType" 
+                  <div>
+                    <Label htmlFor="ic" className="text-sm">NRIC/FIN/PASSPORT No. <span className="text-red-500">*</span></Label>
+                    <Input
+                      id="ic"
+                      type="text"
+                      inputMode="text"
+                      value={formData.ic}
+                      onChange={(e) => handleInputChange('ic', e.target.value.toUpperCase())}
+                      placeholder="ENTER NRIC/FIN/PASSPORT No."
+                      className="uppercase"
+                    />
+                  </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="dob" className="text-sm">Date of Birth <span className="text-red-500">*</span></Label>
+                    <Input
+                      id="dob"
+                      type="text"
+                      inputMode="numeric"
+                      value={formData.dob}
+                      onChange={(e) => handleInputChange('dob', e.target.value)}
+                      placeholder="DD-MM-YYYY"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="nationality" className="text-sm">
+                      Nationality <span className="text-red-500">*</span>
+                    </Label>
+                    <Select2
+                      id="nationality"
+                      classNamePrefix="select"
+                      options={nationalityOptions}
+                      value={nationalityOptions.find(opt => opt.label === formData.nationality)}
+                      onChange={(selected) => handleInputChange("nationality", selected?.label)}
+                      placeholder="SELECT NATIONALITY"
+                      className="uppercase"
+                    />
+                  </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="id_type" className="text-sm">Identifier Type <span className="text-red-500">*</span></Label>
+                    <Select2
+                      id="id_type"
+                      classNamePrefix="select"
+                      options={identifierOptions}
+                      value={identifierOptions.find(opt => opt.label === formData.id_type)}
+                      onChange={(selected) => handleInputChange("id_type", selected?.label)}
+                      placeholder="SELECT IDENTIFIER TYPE"
+                      className="uppercase"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="doe" className="text-sm">Date of Expiry</Label>
+                    <Input
+                      id="doe"
+                      type="text"
+                      inputMode="numeric"
+                      value={formData.doe || ""}
+                      onChange={(e) => handleInputChange("doe", e.target.value)}
+                      placeholder="dd-mm-yyyy"
+                    />
+                  </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="MASType" className="text-sm">MC Type</Label>
+                    <Select2
+                      id="MASType" 
+                      classNamePrefix="select"
+                      options={MASTypeOptions}
+                      value={MASTypeOptions.find(opt => opt.value === formData.MASType)}
+                      onChange={(selected) => handleInputChange("MASType", selected?.value)}
+                      placeholder="SELECT MAS CUSTOMER TYPE"
+                      className="uppercase"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="country" className="text-sm">Country <span className="text-red-500">*</span></Label>
+                    <Select2
+                    id="country"
                     classNamePrefix="select"
-                    options={MASTypeOptions}
-                    value={MASTypeOptions.find(opt => opt.value === formData.MASType)}
-                    onChange={(selected) => handleInputChange("MASType", selected?.value)}
-                    placeholder="SELECT MAS CUSTOMER TYPE"
-                    className="mt-1.5 uppercase"
+                    options={countryOptions}
+                    value={countryOptions.find(opt => opt.label === formData.country)}
+                    onChange={(selected) => handleInputChange("country", selected?.label)}
+                    placeholder="SELECT COUNTRY"
+                    className="uppercase"
                   />
-                </div>
-                <div>
-                  <Label htmlFor="pendingRemarks" className="text-sm">Pending Remarks</Label>
-                  <textarea
-                    id="pendingRemarks"
-                    inputMode="text"
-                    value={formData.pendingRemarks}
-                    onChange={(e) => handleInputChange('pendingRemarks', e.target.value.toUpperCase())}
-                    placeholder="ENTER REMARKS"
-                    rows={3}
-                    className="w-full mt-1.5 px-3 py-2 text-sm border rounded-md uppercase resize-none"
-                  />
-                </div>
-              </div>
-            </Card>
-          </div>
+                  </div>
+                  </div>
 
-          {/* Employment Details Section */}
-          <Card className="p-6">
-            <h3 className="text-lg font-medium mb-6 pb-3 border-b flex items-center gap-2">
-              <Briefcase className="w-5 h-5 text-blue-600" />
-              Employment Details
-            </h3>
-            <div className="grid grid-cols-2 gap-6">
-              <div>
-                <Label htmlFor="employmentType" className="text-sm">Employment Type</Label>
-                <Select2
-                  id="employmentType"
-                  classNamePrefix="select"
-                  options={employmentOptions}
-                  value={employmentOptions.find(opt => opt.label === formData.employmentType)}
-                  onChange={(selected) => handleInputChange("employmentType", selected?.label)}
-                  placeholder="SELECT EMPLOYMENT TYPE"
-                  className="mt-1.5 uppercase"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="sourceOfIncome" className="text-sm">Source of Income</Label>
-                <Select2
-                  id="sourceOfIncome"
-                  classNamePrefix="select"
-                  options={sourceOfIncomeOptions}
-                  value={sourceOfIncomeOptions.find(opt => opt.label === formData.sourceOfIncome)}
-                  onChange={(selected) => handleInputChange("sourceOfIncome", selected?.label)}
-                  placeholder="SELECT INCOME TYPE"
-                  className="mt-1.5 uppercase"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="occupation" className="text-sm">Occupation</Label>
-                <Input
-                  id="occupation"
-                  type="text"
-                  inputMode="text"
-                  value={formData.occupation}
-                  onChange={(e) => handleInputChange('occupation', e.target.value.toUpperCase())}
-                  placeholder="ENTER OCCUPATION"
-                  className="mt-1.5 uppercase"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="monthlyIncome" className="text-sm">Monthly Income</Label>
-                <Input
-                  id="monthlyIncome"
-                  type="text"
-                  inputMode="decimal"
-                  value={formData.monthlyIncome}
-                  onChange={(e) => handleInputChange('monthlyIncome', e.target.value)}
-                  className="mt-1.5 uppercase"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="companyName" className="text-sm">Company Name</Label>
-                <Input
-                  id="companyName"
-                  type="text"
-                  inputMode="text"
-                  value={formData.companyName}
-                  onChange={(e) => handleInputChange('companyName', e.target.value.toUpperCase())}
-                  placeholder="ENTER COMPANY NAME"
-                  className="mt-1.5 uppercase"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="creditLimit" className="text-sm">Credit Limit</Label>
-                <Input
-                  id="creditLimit"
-                  type="text"
-                  inputMode="decimal"
-                  value={formData.creditLimit}
-                  onChange={(e) => handleInputChange('creditLimit', e.target.value)}
-                  className="mt-1.5 uppercase"
-                />
-              </div>
-
-              <div className="col-span-2">
-                <Label htmlFor="employmentAddress" className="text-sm">Address</Label>
-                <Input
-                  id="employmentAddress"
-                  type="text"
-                  inputMode="text"
-                  value={formData.employmentAddress}
-                  onChange={(e) => handleInputChange('employmentAddress', e.target.value.toUpperCase())}
-                  placeholder="ENTER EMPLOYMENT ADDRESS"
-                  className="mt-1.5 uppercase"
-                />
-              </div>
-            </div>
-          </Card>
-
-          {/* Referral Section */}
-          <Card className="p-6">
-            <h3 className="text-lg font-medium mb-6 pb-3 border-b flex items-center gap-2">
-              <User2 className="w-5 h-5 text-blue-600" />
-              Referral
-            </h3>
-            <div>
-                <div>
-                  <Label htmlFor="refType" className="text-sm">Refferal Type</Label>
-                  <Select
-                    value={formData.refType}
-                    onValueChange={(value) => { value == "''" ? handleInputChange('refType', '')  : handleInputChange('refType', value)}}
-                  >
-                    <SelectTrigger className="mt-1.5 uppercase">
-                      <SelectValue placeholder="SELECT REFERRAL TYPE" />
-                    </SelectTrigger>
-                    <SelectContent className="uppercase">
-                      <SelectItem value="''">SELECT REFERRAL TYPE</SelectItem>
-                      <SelectItem value="POINT_MARGIN">Point/Margin (%)</SelectItem>
-                      <SelectItem value="FIXED_AMOUNT">Fixed Amount Per Transaction</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-            </div>
-
-
-            {
-              formData.refType == 'POINT_MARGIN'  ? (
-                <div className="grid grid-cols-2 gap-6">
                   <div>
-                      <Label htmlFor="refMargin" className="text-sm">Referral Margin</Label>
+                    <Label htmlFor="address" className="text-sm">Address <span className="text-red-500">*</span></Label>
+                    <Input
+                      id="address"
+                      type="text"
+                      inputMode="text"
+                      value={formData.address}
+                      onChange={(e) => handleInputChange('address', e.target.value.toUpperCase())}
+                      placeholder="ENTER ADDRESS"
+                      className="uppercase"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="address_2" className="text-sm">Address 2</Label>
+                    <Input
+                      id="address_2"
+                      type="text"
+                      inputMode="text"
+                      value={formData.address_2}
+                      onChange={(e) => handleInputChange('address_2', e.target.value.toUpperCase())}
+                      placeholder="ENTER ADDRESS"
+                      className="uppercase"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="postal_code" className="text-sm">Postal Code <span className="text-red-500">*</span></Label>
                       <Input
-                        id="refMargin"
+                        id="postal_code"
                         type="text"
                         inputMode="decimal"
-                        value={formData.refMargin}
-                        onChange={(e) => handleInputChange('refMargin', e.target.value.toUpperCase())}
-                        placeholder="ENTER MARGIN"
-                        className="mt-1.5 uppercase"
-                        disabled={formData.refType == ''}
+                        value={formData.postal_code}
+                        onChange={(e) => handleInputChange('postal_code', e.target.value)}
+                        placeholder="ENTER POSTAL CODE"
+                        className="uppercase"
                       />
                     </div>
                     <div>
-                      <Label htmlFor="refPoint" className="text-sm">Referral Point</Label>
+                      <Label htmlFor="unit" className="text-sm">Unit</Label>
                       <Input
-                        id="refPoint"
+                        id="unit"
                         type="text"
-                        inputMode="decimal"
-                        onChange={(e) => handleInputChange('refPoint', e.target.value.toUpperCase())}
-                        value={formData.refPoint}
-                        placeholder="ENTER POINT"
-                        className="mt-1.5 uppercase"
-                        disabled={formData.refType == ''}
+                        inputMode="text"
+                        value={formData.unit}
+                        onChange={(e) => handleInputChange('unit', e.target.value.toUpperCase())}
+                        placeholder="ENTER UNIT"
+                        className="uppercase"
                       />
                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="mobile_no" className="text-sm">Mobile No <span className="text-red-500">*</span></Label>
+                      <Input
+                        id="mobile_no"
+                        type="tel"
+                        inputMode="tel"
+                        value={formData.mobile_no}
+                        onChange={(e) => handleInputChange('mobile_no', e.target.value)}
+                        placeholder="ENTER MOBILE NUMBER"
+                        className="uppercase"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="telephone_no" className="text-sm">Telephone No</Label>
+                      <Input
+                        id="telephone_no"
+                        type="tel"
+                        inputMode="tel"
+                        value={formData.telephone_no}
+                        onChange={(e) => handleInputChange('telephone_no', e.target.value)}
+                        placeholder="ENTER TELEPHONE NUMBER"
+                        className="uppercase"
+                      />
+                    </div>
+                  </div>
+
+                  
+                  <div>
+                    <Label htmlFor="pendingRemarks" className="text-sm">Pending Remarks</Label>
+                    <textarea
+                      id="pendingRemarks"
+                      inputMode="text"
+                      value={formData.pendingRemarks}
+                      onChange={(e) => handleInputChange('pendingRemarks', e.target.value.toUpperCase())}
+                      placeholder="ENTER REMARKS"
+                      rows={3}
+                      className="w-full mt-1.5 px-3 py-2 text-sm border rounded-md uppercase resize-none"
+                    />
+                  </div>
+
                 </div>
-              ) : (
+              </Card>
+              <div>
+                {/* Employment Details Section */}
+                <Card className="p-4">
+                  <h3 className="text-lg font-medium border-b flex items-center gap-2">
+                    <Briefcase className="w-5 h-5 text-blue-600" />
+                    Employment Details
+                  </h3>
+                  <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="refPerTransaction" className="text-sm">Referral Value</Label>
-                      <Input
-                        id="refPerTransaction"
-                        type="text"
-                        inputMode="decimal"
-                        onChange={(e) => handleInputChange('refPerTransaction', e.target.value.toUpperCase())}
-                        value={formData.refPerTransaction}
-                        placeholder="ENTER VALUE"
-                        className="mt-1.5 uppercase"
-                        disabled={formData.refType == ''}
+                      <Label htmlFor="employmentType" className="text-sm">Employment Type</Label>
+                      <Select2
+                        id="employmentType"
+                        classNamePrefix="select"
+                        options={employmentOptions}
+                        value={employmentOptions.find(opt => opt.label === formData.employmentType)}
+                        onChange={(selected) => handleInputChange("employmentType", selected?.label)}
+                        placeholder="SELECT EMPLOYMENT TYPE"
+                        className="uppercase"
                       />
                     </div>
-              )
-            }
 
-          </Card>
+                    <div>
+                      <Label htmlFor="sourceOfIncome" className="text-sm">Source of Income</Label>
+                      <Select2
+                        id="sourceOfIncome"
+                        classNamePrefix="select"
+                        options={sourceOfIncomeOptions}
+                        value={sourceOfIncomeOptions.find(opt => opt.label === formData.sourceOfIncome)}
+                        onChange={(selected) => handleInputChange("sourceOfIncome", selected?.label)}
+                        placeholder="SELECT INCOME TYPE"
+                        className="uppercase"
+                      />
+                    </div>
 
+                    <div>
+                      <Label htmlFor="occupation" className="text-sm">Occupation</Label>
+                      <Input
+                        id="occupation"
+                        type="text"
+                        inputMode="text"
+                        value={formData.occupation}
+                        onChange={(e) => handleInputChange('occupation', e.target.value.toUpperCase())}
+                        placeholder="ENTER OCCUPATION"
+                        className="uppercase"
+                      />
+                    </div>
+
+                    <div>
+                      <Label htmlFor="monthlyIncome" className="text-sm">Monthly Income</Label>
+                      <Input
+                        id="monthlyIncome"
+                        type="text"
+                        inputMode="decimal"
+                        value={formData.monthlyIncome}
+                        onChange={(e) => handleInputChange('monthlyIncome', e.target.value)}
+                        className="uppercase"
+                      />
+                    </div>
+
+                    <div>
+                      <Label htmlFor="companyName" className="text-sm">Company Name</Label>
+                      <Input
+                        id="companyName"
+                        type="text"
+                        inputMode="text"
+                        value={formData.companyName}
+                        onChange={(e) => handleInputChange('companyName', e.target.value.toUpperCase())}
+                        placeholder="ENTER COMPANY NAME"
+                        className="uppercase"
+                      />
+                    </div>
+
+                    <div>
+                      <Label htmlFor="creditLimit" className="text-sm">Credit Limit</Label>
+                      <Input
+                        id="creditLimit"
+                        type="text"
+                        inputMode="decimal"
+                        value={formData.creditLimit}
+                        onChange={(e) => handleInputChange('creditLimit', e.target.value)}
+                        className="uppercase"
+                      />
+                    </div>
+
+                    <div className="col-span-2">
+                      <Label htmlFor="employmentAddress" className="text-sm">Address</Label>
+                      <Input
+                        id="employmentAddress"
+                        type="text"
+                        inputMode="text"
+                        value={formData.employmentAddress}
+                        onChange={(e) => handleInputChange('employmentAddress', e.target.value.toUpperCase())}
+                        placeholder="ENTER EMPLOYMENT ADDRESS"
+                        className="uppercase"
+                      />
+                    </div>
+                  </div>
+                </Card>
+
+                {/* Referral Section */}
+                <Card className="p-4 mt-4">
+                  <h3 className="text-lg font-medium mb-6 border-b flex items-center gap-2">
+                    <User2 className="w-5 h-5 text-blue-600" />
+                    Referral
+                  </h3>
+                  <div>
+                      <div>
+                        <Label htmlFor="refType" className="text-sm">Refferal Type</Label>
+                        <Select2
+                          id="refType"
+                          className="mt-1.5 uppercase"
+                          classNamePrefix="select"
+                          options={referralTypeOptions}
+                          value={referralTypeOptions.find(opt => opt.value === formData.refType)}
+                          onChange={(selected: any) => {
+                            // selected is an option object
+                            handleInputChange('refType', selected ? selected.value : '');
+                          }}
+                          placeholder="SELECT REFERRAL TYPE"
+                        />
+                      </div>
+                  </div>
+
+
+                  {
+                    formData.refType == 'POINT_MARGIN'  ? (
+                      <div className="grid grid-cols-2 gap-6">
+                        <div>
+                            <Label htmlFor="refMargin" className="text-sm">Referral Margin</Label>
+                            <Input
+                              id="refMargin"
+                              type="text"
+                              inputMode="decimal"
+                              value={formData.refMargin}
+                              onChange={(e) => handleInputChange('refMargin', e.target.value.toUpperCase())}
+                              placeholder="ENTER MARGIN"
+                              className="uppercase"
+                              disabled={formData.refType == ''}
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="refPoint" className="text-sm">Referral Point</Label>
+                            <Input
+                              id="refPoint"
+                              type="text"
+                              inputMode="decimal"
+                              onChange={(e) => handleInputChange('refPoint', e.target.value.toUpperCase())}
+                              value={formData.refPoint}
+                              placeholder="ENTER POINT"
+                              className="uppercase"
+                              disabled={formData.refType == ''}
+                            />
+                          </div>
+                      </div>
+                    ) : (
+                          <div>
+                            <Label htmlFor="refPerTransaction" className="text-sm">Referral Value</Label>
+                            <Input
+                              id="refPerTransaction"
+                              type="text"
+                              inputMode="decimal"
+                              onChange={(e) => handleInputChange('refPerTransaction', e.target.value.toUpperCase())}
+                              value={formData.refPerTransaction}
+                              placeholder="ENTER VALUE"
+                              className="uppercase"
+                              disabled={formData.refType == ''}
+                            />
+                          </div>
+                    )
+                  }
+                </Card>
+              </div>
+
+              
+            </div>
+          </div>
           {/* Documents Upload */}
           <Card className="p-6">
             <h3 className="text-lg font-medium mb-6 pb-3 border-b flex items-center gap-2">
@@ -1227,7 +1232,6 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
               </div>
             </div>
           </Card>
-        </div>
         </Card>
 
         <div className="space-y-6 mt-6">

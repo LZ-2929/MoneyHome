@@ -160,6 +160,12 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
     { value: 8, label: 'BANK' },
   ];
 
+  const referralTypeOptions = [
+    { value: '', label: 'SELECT REFERRAL TYPE' },
+    { value: 'POINT_MARGIN', label: 'Point/Margin (%)' },
+    { value: 'FIXED_AMOUNT', label: 'Fixed Amount Per Transaction' },
+  ];
+
   const [activeTab, setActiveTab] = useState('information');
   const [isAddingBene, setIsAddingBene] = useState(false);
   const [editingBeneId, setEditingBeneId] = useState<number | null>(null);
@@ -632,15 +638,15 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
       <div className="flex-1 overflow-y-auto">
         <div className="space-y-8 max-w-6xl">
           {/* General Section */}
-          <Card className="p-6 mb-6">
-            <div className="flex items-center justify-between pb-3 border-b">
+          <Card className="p-4 mb-4">
+            <div className="flex items-center justify-between border-b">
             {/* Left side: Section title */}
             <h3 className="text-lg font-medium flex items-center gap-2">
               <House className="w-5 h-5 text-blue-600" />
               General
             </h3>
             {/* Right side: Action buttons */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center pb-2 gap-3">
               {/* Scan Button
               <Button
                 variant="default"
@@ -663,7 +669,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                 </Button>
               )}
             </div>
-          </div>
+            </div>
             <div className="grid grid-cols-12 gap-6 items-start">
               <div className="col-span-2">
                 <Label htmlFor="customer_code" className="text-sm">
@@ -673,7 +679,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                   id="customer_code"
                   value={formData.customer_code}
                   onChange={(e) => handleInputChange('customer_code', e.target.value.toUpperCase())}
-                  className="mt-1.5 uppercase"
+                  className="uppercase"
                 />
               </div>
 
@@ -709,7 +715,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                   value={tradingTypeOptions.find(option => option.value === formData.tradingType)}
                   onChange={(option) => handleInputChange('tradingType', option ? option.value : null)}
                   placeholder="SELECT TRADING TYPE"
-                  className="mt-1.5 uppercase"
+                  className="uppercase"
                 />
               </div>
 
@@ -722,7 +728,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                   value={masCustomerTypeOptions.find(option => option.value === formData.masCustomerType)}
                   onChange={(option) => handleInputChange('masCustomerType', option ? option.value : null)}
                   placeholder="SELECT MAS CUSTOMER TYPE"
-                  className="mt-1.5 uppercase"
+                  className="uppercase"
                 />
               </div>
             </div>
@@ -731,8 +737,8 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
           {/* Company and Company Representative - Side by Side */}
           <div className="grid grid-cols-2 gap-6">
             {/* Company Section */}
-            <Card className="p-6 mb-6">
-              <h3 className="text-lg font-medium mb-6 border-b pb-3">Company</h3>
+            <Card className="p-6 mb-4">
+              <h3 className="text-lg font-medium border-b">Company</h3>
               <div className="space-y-4">
                 <div className="space-y-4">
                   <div>
@@ -746,7 +752,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       value={formData.name}
                       onChange={(e) => handleInputChange('name', e.target.value.toUpperCase())}
                       placeholder='ENTER COMPANY NAME'
-                      className="mt-1.5 uppercase"
+                      className="uppercase"
                     />
                   </div>
 
@@ -760,7 +766,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                         value={formData.register_no}
                         onChange={(e) => handleInputChange('register_no', e.target.value.toUpperCase())}
                         placeholder="ENTER REGISTRATION NO"
-                        className="mt-1.5 uppercase"
+                        className="uppercase"
                       />
                     </div>
                     <div>
@@ -772,7 +778,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                         value={typeOptions.find(opt => opt.value === formData.type)}
                         onChange={(selected) => handleInputChange("type", selected ? selected.value : null)}
                         placeholder="SELECT COMPANY TYPE"
-                        className="mt-1.5 uppercase"
+                        className="uppercase"
                       />
                     </div>
                   </div>
@@ -787,7 +793,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                         value={formData.incorporateDate}
                         onChange={(e) => handleInputChange('incorporateDate', e.target.value)}
                         placeholder="DD-MM-YYYY"
-                        className="mt-1.5"
                       />
                     </div>
                   </div>
@@ -802,7 +807,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                         value={formData.mc_license_no}
                         onChange={(e) => handleInputChange('mc_license_no', e.target.value.toUpperCase())}
                         placeholder="MC/TRADING LICENSE"
-                        className="mt-1.5 uppercase"
+                        className="uppercase"
                       />
                     </div>
                     <div>
@@ -814,7 +819,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                         value={formData.issuingAuthority}
                         onChange={(e) => handleInputChange('issuingAuthority', e.target.value.toUpperCase())}
                         placeholder="ENTER ISSUING AUTHORITY"
-                        className="mt-1.5 uppercase"
+                        className="uppercase"
                       />
                     </div>
                   </div>
@@ -829,7 +834,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                         value={formData.validFrom}
                         onChange={(e) => handleInputChange('validFrom', e.target.value)}
                         placeholder="DD-MM-YYYY"
-                        className="mt-1.5"
                       />
                     </div>
                     <div>
@@ -841,7 +845,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                         value={formData.validTill}
                         onChange={(e) => handleInputChange('validTill', e.target.value)}
                         placeholder="DD-MM-YYYY"
-                        className="mt-1.5"
                       />
                     </div>
                   </div>
@@ -857,7 +860,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       value={countryOptions.find(opt => opt.label === formData.country)}
                       onChange={(selected) => handleInputChange("country", selected?.label)}
                       placeholder="SELECT COUNTRY"
-                      className="mt-1.5 uppercase"
+                      className="uppercase"
                     />
                   </div>
 
@@ -870,7 +873,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       value={formData.address}
                       onChange={(e) => handleInputChange('address', e.target.value.toUpperCase())}
                       placeholder="ENTER ADDRESS"
-                      className="mt-1.5 uppercase"
+                      className="uppercase"
                     />
                   </div>
 
@@ -898,7 +901,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       value={formData.postal_code}
                       onChange={(e) => handleInputChange('postal_code', e.target.value)}
                       placeholder="ENTER POSTAL CODE"
-                      className="mt-1.5"
                     />
                   </div>
                   <div className="col-span-1">
@@ -912,7 +914,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       value={formData.unit}
                       onChange={(e) => handleInputChange('unit', e.target.value)}
                       placeholder="ENTER UNIT NO."
-                      className="mt-1.5"
                     />
                   </div>
                   <div className="flex items-center space-x-2 pt-6">
@@ -939,7 +940,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       value={formData.phone1}
                       onChange={(e) => handleInputChange('phone1', e.target.value)}
                       placeholder="ENTER PHONE 1"
-                      className="mt-1.5"
                     />
                   </div>
                   <div>
@@ -951,7 +951,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       value={formData.phone2}
                       onChange={(e) => handleInputChange('phone2', e.target.value)}
                       placeholder="ENTER PHONE 2"
-                      className="mt-1.5"
                     />
                   </div>
                   <div>
@@ -963,7 +962,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       value={formData.fax}
                       onChange={(e) => handleInputChange('fax', e.target.value)}
                       placeholder="ENTER FAX"
-                      className="mt-1.5"
                     />
                   </div>
                 </div>
@@ -977,7 +975,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                     value={formData.email}
                     onChange={(e) => handleInputChange('email', e.target.value.toUpperCase())}
                     placeholder="ENTER EMAIL"
-                    className="mt-1.5 uppercase"
+                    className="uppercase"
                   />
                 </div>
 
@@ -1003,15 +1001,15 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                     onChange={(e) => handleInputChange('remarks', e.target.value.toUpperCase())}
                     placeholder="ENTER REMARKS"
                     rows={3}
-                    className="w-full mt-1.5 px-3 py-2 text-sm border rounded-md uppercase resize-none"
+                    className="w-full px-3 py-2 text-sm border rounded-md uppercase resize-none"
                   />
                 </div>
               </div>
             </Card>
 
             {/* Company Representative Section */}
-            <Card className="p-6 mb-6">
-              <h3 className="text-lg font-medium mb-6 border-b pb-3">Company Representative</h3>
+            <Card className="p-6">
+              <h3 className="text-lg font-medium border-b">Company Representative</h3>
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
@@ -1025,7 +1023,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       value={formData.repName}
                       onChange={(e) => handleInputChange('repName', e.target.value.toUpperCase())}
                       placeholder="ENTER REPRESENTATIVE NAME"
-                      className="mt-1.5 uppercase"
+                      className="uppercase"
                     />
                   </div>
                   <div>
@@ -1039,7 +1037,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       value={formData.repIc}
                       onChange={(e) => handleInputChange('repIc', e.target.value.toUpperCase())}
                       placeholder="ENTER NRIC/FIN/PASSPORT NO."
-                      className="mt-1.5 uppercase"
+                      className="uppercase"
                     />
                   </div>
                 </div>
@@ -1056,7 +1054,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       value={nationalityOptions.find(opt => opt.label === formData.repNationality)}
                       onChange={(selected) => handleInputChange("repNationality", selected?.label)}
                       placeholder="SELECT NATIONALITY"
-                      className="mt-1.5 uppercase"
+                      className="uppercase"
                     />
                   </div>
                   <div>
@@ -1068,7 +1066,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       value={formData.repDob}
                       onChange={(e) => handleInputChange('repDob', e.target.value)}
                       placeholder="DD-MM-YYYY"
-                      className="mt-1.5"
                     />
                   </div>
                 </div>
@@ -1085,7 +1082,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                           value={identifierOptions.find(opt => opt.label === formData.repIdentifierType)}
                           onChange={(selected) => handleInputChange("repIdentifierType", selected?.label ?? "")}
                           placeholder="SELECT IDENTIFIER TYPE"
-                          className="mt-1.5 uppercase"
+                          className="uppercase"
                         />
                       </div>
                   <div>
@@ -1097,7 +1094,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       value={formData.repDoe || ""}
                       onChange={(e) => handleInputChange('repDoe', e.target.value)}
                       placeholder="DD-MM-YYYY"
-                      className="mt-1.5"
                     />
                   </div>
                 </div>
@@ -1114,7 +1110,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       value={formData.repPosition}
                       onChange={(e) => handleInputChange('repPosition', e.target.value.toUpperCase())}
                       placeholder="ENTER POSITION"
-                      className="mt-1.5 uppercase"
+                      className="uppercase"
                     />
                   </div>
                   <div>
@@ -1126,7 +1122,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       value={countryOptions.find(opt => opt.label === formData.repCountry)}
                       onChange={(selected) => handleInputChange("repCountry", selected?.label)}
                       placeholder="SELECT COUNTRY"
-                      className="mt-1.5 uppercase"
+                      className="uppercase"
                     />
                   </div>
                 </div>
@@ -1140,7 +1136,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                     value={formData.repAddress1}
                     onChange={(e) => handleInputChange('repAddress1', e.target.value.toUpperCase())}
                     placeholder="ENTER ADDRESS 1"
-                    className="mt-1.5 uppercase"
+                    className="uppercase"
                   />
                 </div>
 
@@ -1165,7 +1161,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       value={formData.repPostalCode}
                       onChange={(e) => handleInputChange('repPostalCode', e.target.value)}
                       placeholder="ENTER POSTAL CODE"
-                      className="mt-1.5"
                     />
                   </div>
                   <div className="col-span-1">
@@ -1179,7 +1174,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       value={formData.repUnitNo}
                       onChange={(e) => handleInputChange('repUnitNo', e.target.value)}
                       placeholder="ENTER UNIT NO."
-                      className="mt-1.5"
                     />
                   </div>
                   <div className="flex items-center space-x-2 pt-6">
@@ -1206,7 +1200,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       value={formData.repPhoneNumber}
                       onChange={(e) => handleInputChange('repPhoneNumber', e.target.value)}
                       placeholder="ENTER PHONE NUMBER"
-                      className="mt-1.5"
                     />
                   </div>
                   <div>
@@ -1218,7 +1211,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       value={formData.repFax}
                       onChange={(e) => handleInputChange('repFax', e.target.value)}
                       placeholder="ENTER FAX"
-                      className="mt-1.5"
                     />
                   </div>
                 </div>
@@ -1356,8 +1348,8 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
         </div>
 
         {/* Company Contact Section */}
-        <Card className="p-6 mb-6">
-          <h3 className="text-lg font-medium mb-6 border-b pb-3 ">Company Contact <div className="flex items-center space-x-2 pt-6">
+        <Card className="p-6 mb-4">
+          <h3 className="text-lg font-medium border-b pb-3 ">Company Contact <div className="flex items-center space-x-2 pt-6">
                 <Checkbox
                   id="contact_as_rep"
                   checked={formData.contact_as_rep}
@@ -1382,7 +1374,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                   value={formData.contactName}
                   onChange={(e) => handleInputChange('contactName', e.target.value.toUpperCase())}
                   placeholder='ENTER CONTACT NAME'
-                  className="mt-1.5 uppercase"
+                  className="uppercase"
                 />
               </div>
               <div>
@@ -1396,7 +1388,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                   value={formData.contactIc}
                   onChange={(e) => handleInputChange('contactIc', e.target.value.toUpperCase())}
                   placeholder='ENTER NRIC/FIN/PASSPORT NO.'
-                  className="mt-1.5 uppercase"
+                  className="uppercase"
                 />
               </div>
             </div>
@@ -1413,7 +1405,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                   value={nationalityOptions.find(opt => opt.label === formData.contactNationality)}
                   onChange={(selected) => handleInputChange("contactNationality", selected?.label)}
                   placeholder="SELECT NATIONALITY"
-                  className="mt-1.5 uppercase"
+                  className="uppercase"
                 />
               </div>
               <div>
@@ -1425,7 +1417,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                   value={formData.contactDob}
                   onChange={(e) => handleInputChange('contactDob', e.target.value)}
                   placeholder="DD-MM-YYYY"
-                  className="mt-1.5"
                 />
               </div>
             </div>
@@ -1442,7 +1433,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       value={identifierOptions.find(opt => opt.label === formData.contactIdentifierType)}
                       onChange={(selected) => handleInputChange("contactIdentifierType", selected?.label ?? "")}
                       placeholder="SELECT IDENTIFIER TYPE"
-                      className="mt-1.5 uppercase"
+                      className="uppercase"
                     />
                   </div>
               <div>
@@ -1454,7 +1445,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                   value={formData.contactDoe || ""}
                   onChange={(e) => handleInputChange('contactDoe', e.target.value)}
                   placeholder="DD-MM-YYYY"
-                  className="mt-1.5"
                 />
               </div>
             </div>
@@ -1471,7 +1461,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                   value={formData.contactPosition}
                   onChange={(e) => handleInputChange('contactPosition', e.target.value.toUpperCase())}
                   placeholder="ENTER POSITION"
-                  className="mt-1.5 uppercase"
+                  className="uppercase"
                 />
               </div>
               <div>
@@ -1483,7 +1473,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                   value={countryOptions.find(opt => opt.label === formData.contactCountry)}
                   onChange={(selected) => handleInputChange("contactCountry", selected?.label)}
                   placeholder="SELECT COUNTRY"
-                  className="mt-1.5 uppercase"
+                  className="uppercase"
                 />
               </div>
             </div>
@@ -1497,7 +1487,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                 value={formData.contactAddress1}
                 onChange={(e) => handleInputChange('contactAddress1', e.target.value.toUpperCase())}
                 placeholder="ENTER ADDRESS 1"
-                className="mt-1.5 uppercase"
+                className="uppercase"
               />
             </div>
 
@@ -1508,7 +1498,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                 value={formData.contactAddress2}
                 onChange={(e) => handleInputChange('contactAddress2', e.target.value.toUpperCase())}
                 placeholder="ENTER ADDRESS 2"
-                className="mt-1.5 uppercase"
+                className="uppercase"
               />
             </div>
 
@@ -1522,7 +1512,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                   value={formData.contactPostalCode}
                   onChange={(e) => handleInputChange('contactPostalCode', e.target.value)}
                   placeholder="ENTER POSTAL CODE"
-                  className="mt-1.5 uppercase"
+                  className="uppercase"
                 />
               </div>
               <div className="col-span-1">
@@ -1536,7 +1526,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                   value={formData.contactUnitNo}
                   onChange={(e) => handleInputChange('contactUnitNo', e.target.value)}
                   placeholder="ENTER UNIT NO."
-                  className="mt-1.5"
                 />
               </div>
               <div className="flex items-center space-x-2 pt-6">
@@ -1563,7 +1552,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                   value={formData.contactPhoneNumber}
                   onChange={(e) => handleInputChange('contactPhoneNumber', e.target.value)}
                   placeholder="ENTER PHONE NUMBER"
-                  className="mt-1.5"
                 />
               </div>
               <div>
@@ -1575,7 +1563,6 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                   value={formData.contactFax}
                   onChange={(e) => handleInputChange('contactFax', e.target.value)}
                   placeholder="ENTER FAX"
-                  className="mt-1.5"
                 />
               </div>
             </div>
@@ -1589,7 +1576,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                 value={formData.contactEmail}
                 onChange={(e) => handleInputChange('contactEmail', e.target.value.toUpperCase())}
                 placeholder="ENTER EMAIL"
-                className="mt-1.5 uppercase"
+                className="uppercase"
               />
             </div>
           </div>
@@ -1598,27 +1585,26 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
         </Card>
 
         {/* Referral Section */}
-          <Card className="p-6 mb-6">
-            <h3 className="text-lg font-medium mb-6 pb-3 border-b flex items-center gap-2">
+          <Card className="p-6 mb-4">
+            <h3 className="text-lg font-medium pb-3 border-b flex items-center gap-2">
               <User2 className="w-5 h-5 text-blue-600" />
               Referral
             </h3>
             <div>
                 <div>
                   <Label htmlFor="refType" className="text-sm">Refferal Type</Label>
-                  <Select
-                    value={formData.refType}
-                    onValueChange={(value) => { value == "''" ? handleInputChange('refType', '')  : handleInputChange('refType', value)}}
-                  >
-                    <SelectTrigger className="mt-1.5 uppercase">
-                      <SelectValue placeholder="SELECT REFERRAL TYPE" />
-                    </SelectTrigger>
-                    <SelectContent className="uppercase">
-                      <SelectItem value="''">SELECT REFERRAL TYPE</SelectItem>
-                      <SelectItem value="POINT_MARGIN">Point/Margin (%)</SelectItem>
-                      <SelectItem value="FIXED_AMOUNT">Fixed Amount Per Transaction</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Select2
+                    id="refType"
+                    className="mt-1.5 uppercase"
+                    classNamePrefix="select"
+                    options={referralTypeOptions}
+                    value={referralTypeOptions.find(opt => opt.value === formData.refType)}
+                    onChange={(selected: any) => {
+                      // selected is an option object
+                      handleInputChange('refType', selected ? selected.value : '');
+                    }}
+                    placeholder="SELECT REFERRAL TYPE"
+                  />
                 </div>
             </div>
 
@@ -1635,7 +1621,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                         value={formData.refMargin}
                         onChange={(e) => handleInputChange('refMargin', e.target.value.toUpperCase())}
                         placeholder="ENTER MARGIN"
-                        className="mt-1.5 uppercase"
+                        className="uppercase"
                         disabled={formData.refType == ''}
                       />
                     </div>
@@ -1648,7 +1634,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                         onChange={(e) => handleInputChange('refPoint', e.target.value.toUpperCase())}
                         value={formData.refPoint}
                         placeholder="ENTER POINT"
-                        className="mt-1.5 uppercase"
+                        className="uppercase"
                         disabled={formData.refType == ''}
                       />
                     </div>
@@ -1663,7 +1649,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                         onChange={(e) => handleInputChange('refPerTransaction', e.target.value.toUpperCase())}
                         value={formData.refPerTransaction}
                         placeholder="ENTER VALUE"
-                        className="mt-1.5 uppercase"
+                        className="uppercase"
                         disabled={formData.refType == ''}
                       />
                     </div>
@@ -1673,8 +1659,8 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
           </Card>
 
         {/* Documents Upload */}
-          <Card className="p-6 mb-6">
-            <h3 className="text-lg font-medium mb-6 pb-3 border-b flex items-center gap-2">
+          <Card className="p-6 mb-4">
+            <h3 className="text-lg font-medium border-b flex items-center gap-2">
               <Upload className="w-5 h-5 text-blue-600" />
               Upload Documents
             </h3>

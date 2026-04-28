@@ -99,9 +99,13 @@ class CashCustomerController extends Controller
         // Convert dates if provided
         if (!empty($data['dob'])) {
             $data['dob'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['dob'])->format('Y-m-d');
+        } else {
+            $data['dob'] = null;
         }
         if (!empty($data['doe'])) {
             $data['doe'] = \Carbon\Carbon::createFromFormat('d-m-Y', $data['doe'])->format('Y-m-d');
+        } else {
+            $data['doe'] = null;
         }
 
         // Update customer fields

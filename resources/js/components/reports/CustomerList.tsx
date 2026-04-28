@@ -810,6 +810,17 @@ export function CustomerList() {
                                   >
                                 <Edit className="h-4 w-4" />
                               </Button>
+                              <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => {
+                                      uploadedDocs[customer.id] = uploadedDocs[customer.id] || [];
+                                      setUploadedDocs(uploadedDocs);
+                                    }}
+                                    className="h-8 w-8 p-0"
+                                  >
+                                <FileUp className="h-4 w-4" />
+                              </Button>
                           </TableCell>
                         </TableRow>
                       ))
@@ -1079,6 +1090,14 @@ export function CustomerList() {
                                     className="h-8 w-8 p-0"
                                   >
                                 <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => {}}
+                                    className="h-8 w-8 p-0"
+                                  >
+                                <FileUp className="h-4 w-4" />
                               </Button>
                           </TableCell>
                         </TableRow>
