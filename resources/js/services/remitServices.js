@@ -16,6 +16,8 @@ const remitService = {
         serviceType,
         currencyID,
     }),
+    getPayments: (id) => apiClient.get(`/remits/${id}/payments`),
+    savePayments: (id, data) => apiClient.post(`/remits/${id}/payments`, data),
 };
 
 export default remitService;

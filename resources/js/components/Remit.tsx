@@ -239,8 +239,17 @@ export function Remit({ initialView = null }: RemitProps) {
 
   // const [baseAmount, setBaseAmount] = useState(false);
   
+  //make date static, so no timezone shift
+  const formatDateToLocal = (date: Date) => {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  };
+
+
   // Search filters for Listing tab
-  const today = new Date().toISOString().split('T')[0];
+  const today = formatDateToLocal(new Date());
 
   const [searchFilters, setSearchFilters] = useState({
     keyword: '',
@@ -1332,6 +1341,7 @@ export function Remit({ initialView = null }: RemitProps) {
   const [posted, setPosted] = useState(0); // 0 = To Post, 1 = Posted
   const [summary, setSummary] = useState<any>(null);
 
+  const [paymentModalReadonly, setPaymentModalReadonly] = useState(false);
 
   const screeningOptions = [
     { value: 'all', label: 'All' },
@@ -1372,8 +1382,8 @@ export function Remit({ initialView = null }: RemitProps) {
       const res = await remitService.getAll(payload);      
       
       const response = res as any;
-      console.log('SUMMARY:', response.summary);
-      
+      //console.log('SUMMARY:', response.summary);
+
       setTransactions(res.data || []);
       setMeta(res.meta || null);
 
@@ -1388,13 +1398,6 @@ export function Remit({ initialView = null }: RemitProps) {
   };
 
 
-  //make date static, so no timezone shift
-  const formatDateToLocal = (date: Date) => {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  };
 
 
   const handleFromDateChange = (newDate: Date | undefined) => {
@@ -1665,11 +1668,12 @@ export function Remit({ initialView = null }: RemitProps) {
 
               </div>
               <div>
-                <Label htmlFor="amountx" className="text-sm">Amount</Label>
+                <Label htmlFor="amountx" className="text-sm">Amount (equal or more)</Label>
                 <Input
                   id="amountx"
-                  value={searchFilters.amount}
-                  onChange={(e) => handleSearchFilterChange('amount', e.target.value)}
+                  type='text'
+                  value={formatMoneyInput(searchFilters.amount)}
+                  onChange={(e) => handleSearchFilterChange('amount', stripMoneyFormat(e.target.value))}
                   placeholder="Amount/LAmount"
                   className="mt-1"
                 />                
@@ -1813,7 +1817,7 @@ export function Remit({ initialView = null }: RemitProps) {
                   </TableHead>
                   <TableHead className='text-white'>Post</TableHead>
                   <TableHead className='text-white'>Trans</TableHead>
-                  <TableHead className='text-white'>Receipt No</TableHead>
+                  <TableHead className='text-white'>Payment</TableHead>
                   <TableHead className='text-white'>From Account</TableHead>
                   <TableHead className='text-white'>Payee</TableHead>
                   <TableHead className='text-white text-right'>LAmount/FAmount</TableHead>
@@ -1850,18 +1854,56 @@ export function Remit({ initialView = null }: RemitProps) {
                       <div>{transaction.created_at}</div>
                       <div className="">{transaction.remit_code}</div>
                       <div className="text-xs text-green-600 flex items-center gap-1 mt-1">
-                        {transaction.created_name}
+                        {transaction.created_name?.toUpperCase()}
                       </div>
                     </TableCell>
 
-                    {/* RECEIPT */}
+                    {/* PAYMENT */}
                     <TableCell className='align-top'>
                       {transaction.payment?.status === 0 ? (
-                        <div className="text-red-600">NOT PAID</div>
+                        <div className="flex flex-col gap-1">
+                          <span className="text-red-600 text-sm">NOT PAID</span>
+
+                          <Button
+                            size="sm"
+                            className="self-start h-5 px-2 text-[10px] bg-blue-600 hover:bg-blue-700"
+                            onClick={() => {
+                              setPaymentModalReadonly(false);
+                              setSelectedTransaction(transaction);
+                              setShowPaymentDetailsModal(true);
+                            }}
+                          >
+                            Pay Now
+                          </Button>
+                        </div>
+                      ) : transaction.payment?.status === 1 ? (
+                        <div className="flex flex-col gap-1">
+                          <span className="text-red-600 text-sm">PARTIAL</span>
+
+                          <Button
+                            size="sm"
+                            className="self-start h-5 px-2 text-[10px] bg-blue-600 hover:bg-blue-700"
+                            onClick={() => {
+                              setPaymentModalReadonly(false);
+                              setSelectedTransaction(transaction);
+                              setShowPaymentDetailsModal(true);
+                            }}
+                          >
+                            Pay Now
+                          </Button>
+                        </div>                          
                       ) : (
                         <div>
-                          <div className="text-blue-600">{transaction.payment?.code}</div>
-                          <div className="text-xs mt-1">{transaction.payment?.received_name}</div>
+                          <div 
+                            className="text-blue-600 cursor-pointer hover:underline"
+                            onClick={() => {
+                              setPaymentModalReadonly(true);
+                              setSelectedTransaction(transaction);
+                              setShowPaymentDetailsModal(true);
+                            }}                            
+                            >{transaction.payment?.code}
+                          </div>
+                          <div className="text-xs mt-1">{transaction.payment?.received_name?.toUpperCase()}</div>
                         </div>
                       )}                       
                     </TableCell>
@@ -1869,6 +1911,7 @@ export function Remit({ initialView = null }: RemitProps) {
                      {/* FROM ACCOUNT */}
                     <TableCell className="max-w-[200px] align-top">
                       <div className="text-xs">{transaction.customer?.name}</div>
+                      <div className="text-xs">{transaction.customer?.code}</div>
                       <div className="flex items-center gap-1 mt-1">
                         <Badge variant="outline" className="text-xs">
                           {transaction.buy?.name}
@@ -1930,24 +1973,25 @@ export function Remit({ initialView = null }: RemitProps) {
                       </Badge>
                       {/* Payment Details Modal */}
                       {showPaymentDetailsModal && selectedTransaction && (
-                      <PaymentDetailsModal
-                        transaction={selectedTransaction}
-                        onClose={() => {
-                          setShowPaymentDetailsModal(false);
-                          setSelectedTransaction(null);
-                        }}
-                        onUpdate={(newStatus: 'Received' | 'Pending') => {
-                          // Update the transaction status
-                          setTransactions(prev => 
-                            prev.map(t => 
-                              t.id === selectedTransaction.id 
-                                ? { ...t, paidStatus: newStatus }
-                                : t
-                            )
-                          );
-                        }}
-                      />
-                    )}
+                        <PaymentDetailsModal
+                          transaction={{
+                            id: selectedTransaction.id,
+                            total_amount: Number(
+                              selectedTransaction.total_amount ?? selectedTransaction.totalAmount ?? 0
+                            ),
+                            payment: selectedTransaction.payment,
+                          }}
+                          readonly={paymentModalReadonly}
+                          onClose={() => {
+                            setShowPaymentDetailsModal(false);
+                            setSelectedTransaction(null);
+                            setPaymentModalReadonly(false);
+                          }}
+                          onUpdate={() => {
+                            loadTransactions(page, perPage, posted);
+                          }}
+                        />
+                      )}
                     </TableCell>
 
                     {/* ACTION */}
@@ -3095,6 +3139,7 @@ export function Remit({ initialView = null }: RemitProps) {
                 </table>
               </div>
             </Card>
+
           </div>
           {/* Action Buttons */}
             <div className="flex justify-end gap-3 mt-6 pt-6 border-t">

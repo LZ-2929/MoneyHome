@@ -18,35 +18,63 @@ export const formatMoney = (
   value: string | number,
   decimals?: number
 ): string => {
-
   if (value === null || value === undefined || value === '') {
     return '';
   }
 
   let cleaned = String(value).replace(/,/g, '');
 
-  if (!/^\d*\.?\d*$/.test(cleaned)) {
-    cleaned = cleaned.slice(0, -1);
-  }
+  // ✅ FIX: remove invalid chars instead of slicing
+  cleaned = cleaned.replace(/[^\d.]/g, '');
 
   let [intPart = '', decimalPart = ''] = cleaned.split('.');
 
-  // limit decimals
   if (decimals !== undefined) {
-    decimalPart = decimalPart.slice(0, decimals);
-
-    // 🔥 ADD THIS (pad zero)
-    decimalPart = decimalPart.padEnd(decimals, '0');
+    decimalPart = decimalPart.slice(0, decimals).padEnd(decimals, '0');
   }
 
   const formattedInt = intPart
     ? intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-    : '';
+    : '0';
 
   return decimals !== undefined
     ? `${formattedInt}.${decimalPart}`
     : formattedInt;
 };
+
+// export const formatMoney = (
+//   value: string | number,
+//   decimals?: number
+// ): string => {
+
+//   if (value === null || value === undefined || value === '') {
+//     return '';
+//   }
+
+//   let cleaned = String(value).replace(/,/g, '');
+
+//   if (!/^\d*\.?\d*$/.test(cleaned)) {
+//     cleaned = cleaned.slice(0, -1);
+//   }
+
+//   let [intPart = '', decimalPart = ''] = cleaned.split('.');
+
+//   // limit decimals
+//   if (decimals !== undefined) {
+//     decimalPart = decimalPart.slice(0, decimals);
+
+//     // 🔥 ADD THIS (pad zero)
+//     decimalPart = decimalPart.padEnd(decimals, '0');
+//   }
+
+//   const formattedInt = intPart
+//     ? intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+//     : '';
+
+//   return decimals !== undefined
+//     ? `${formattedInt}.${decimalPart}`
+//     : formattedInt;
+// };
 
 
 export const formatMoneyInput = (value: any): string => {

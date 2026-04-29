@@ -7,6 +7,8 @@ use App\Http\Requests\RemitCreateRequest;
 use App\Http\Resources\RemitResource;
 
 use App\Models\Remits;
+use App\Models\RemitsPayment;
+
 use App\Models\SystemSetting;
 use App\Models\Category;
 use App\Models\ServiceCharges;
@@ -120,95 +122,6 @@ class RemitController extends Controller
         return RemitResource::collection($rows)->additional([
             'summary' => $summary,
         ]);
-
-    // $perPage = (int) $request->get('per_page', 100);
-    // $posted  = (int) $request->get('posted', 0);
-
-    // $keyword     = trim((string) $request->get('keyword', ''));
-    // $currency    = $request->get('currency');
-    // $amount      = trim((string) $request->get('amount', ''));
-    // $serviceType = $request->get('service_type');
-    // $screening   = $request->get('screening');
-    // $user        = trim((string) $request->get('user', ''));
-    // $fromDate    = $request->get('from_date');
-    // $toDate      = $request->get('to_date');
-
-    // $rows = DB::table('remits as r')
-    //     ->leftJoin('users as u', 'r.created_by', '=', 'u.id')
-    //     ->leftJoin('users as ua', 'r.updated_by', '=', 'ua.id')
-    //     ->leftJoin('users as up', 'r.payment_received_by', '=', 'up.id')
-    //     ->leftJoin('categories as buy', 'r.buy_curr', '=', 'buy.id')
-    //     ->leftJoin('categories as sell', 'r.sell_curr', '=', 'sell.id')
-    //     ->leftJoin('corporate_customers as cc', 'r.customer_id', '=', 'cc.id')
-    //     ->leftJoin('corporate_customers as cg', 'r.customer_id', '=', 'cg.id')
-    //     ->whereNull('r.deleted_at')
-    //     ->where('r.posted', $posted)
-
-    //     ->when($fromDate && $toDate, function ($q) use ($fromDate, $toDate) {
-    //         $q->whereBetween('r.created_at', [
-    //             $fromDate . ' 00:00:00',
-    //             $toDate . ' 23:59:59',
-    //         ]);
-    //     })
-
-    //     ->when($currency, function ($q) use ($currency) {
-    //         $q->where(function ($qq) use ($currency) {
-    //             $qq->where('r.buy_curr', $currency)
-    //                ->orWhere('r.sell_curr', $currency);
-    //         });
-    //     })
-
-    //     ->when($amount !== '', function ($q) use ($amount) {
-    //         $q->where(function ($qq) use ($amount) {
-    //             $qq->where('r.amount', $amount)
-    //                ->orWhere('r.amount_base', $amount)
-    //                ->orWhere('r.total', $amount);
-    //         });
-    //     })
-
-    //     ->when($serviceType !== null && $serviceType !== '', function ($q) use ($serviceType) {
-    //         $q->where('r.service_type', $serviceType);
-    //     })
-
-    //     ->when($screening !== null && $screening !== '' && $screening !== 'all', function ($q) use ($screening) {
-    //         $q->where('r.screening_id', $screening);
-    //     })
-
-    //     ->when($user !== '', function ($q) use ($user) {
-    //         $q->where(function ($qq) use ($user) {
-    //             $qq->where('r.created_by', $user)
-    //             ->orWhere('r.updated_by', $user)
-    //             ->orWhere('r.payment_received_by', $user);
-    //         });
-    //     })
-
-    //     ->when($keyword !== '', function ($q) use ($keyword) {
-    //         $q->where(function ($qq) use ($keyword) {
-    //             $qq->where('r.remit_code', 'like', "%{$keyword}%")
-    //                ->orWhere('r.customer_code', 'like', "%{$keyword}%")
-    //                ->orWhere('r.customer_name', 'like', "%{$keyword}%")
-    //                ->orWhere('r.customer_mobile', 'like', "%{$keyword}%")
-    //                ->orWhere('r.customer_nric', 'like', "%{$keyword}%")
-    //                ->orWhere('r.beneficiary_name', 'like', "%{$keyword}%")
-    //                ->orWhere('r.bank_name', 'like', "%{$keyword}%")
-    //                ->orWhere('r.bank_account_number', 'like', "%{$keyword}%");
-    //         });
-    //     })
-
-    //     ->select([
-    //         'r.*',
-    //         'u.username as created_name',
-    //         'ua.username as updated_name',
-    //         'up.username as received_name',
-    //         'cg.customer_code as agent_code',
-    //         'buy.code as buy_code',
-    //         'sell.code as sell_code',
-    //     ])
-    //     ->orderByDesc('r.id')
-    //     ->paginate($perPage);
-
-    //     return RemitResource::collection($rows);
-
                 
     }
 
@@ -383,4 +296,131 @@ class RemitController extends Controller
         return response()->json(['value' => 0], 404);  // Return 0 if not found
 
     }
+
+    public function getPayments($id)
+    {
+        $rows = DB::table('remits_payment')
+            ->where('remit_id', $id)
+            ->whereNull('deleted_at')
+            ->orderBy('row_no')
+            ->get();
+
+        return response()->json([
+            'data' => $rows
+        ]);
+    }    
+
+    public function savePayments(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'payment_date' => 'required|date',
+            'payment_status' => 'required|integer|in:0,1,2',
+            'payments' => 'required|array|min:1',
+            'payments.*.row_no' => 'required|integer',
+            'payments.*.settlement_id' => 'required|integer',
+            'payments.*.settlement_name' => 'required|string',
+            'payments.*.paid_amount' => 'required|numeric|min:0.01',
+        ]);
+
+    return DB::transaction(function () use ($validated, $id) {
+        $remit = Remits::findOrFail($id);
+
+        if (empty($remit->payment_code)) {
+            $prefix = 'R' . strtoupper($remit->trans_origin ?? 'X');            
+            $remit->payment_code = RunningNumberService::generate('PAYMENT', $prefix);
+        }
+                
+        foreach ($validated['payments'] as $payment) {
+        $row = RemitsPayment::where('remit_id', $remit->id)
+            ->where('row_no', $payment['row_no'])
+            ->first();
+
+        if ($row) {
+            $row->update([
+            'settlement_id' => $payment['settlement_id'],
+            'paid_mode'     => $payment['settlement_name'],
+            'paid_amount'   => $payment['paid_amount'],
+            'payment_date'  => $validated['payment_date'],
+            'updated_by'    => auth()->id(),
+            ]);
+        } else {
+            RemitsPayment::create([
+            'remit_id'      => $remit->id,
+            'row_no'        => $payment['row_no'],
+            'settlement_id' => $payment['settlement_id'],
+            'paid_amount'   => $payment['paid_amount'],
+            'paid_mode'     => $payment['settlement_name'],
+            'payment_date'  => $validated['payment_date'],
+            'created_by'    => auth()->id(),
+            'updated_by'    => auth()->id(),
+            ]);
+        }
+        }
+
+        $remit->payment_status = (int) $validated['payment_status'];
+        $remit->payment_received_by = auth()->id();
+        $remit->save();
+
+        return response()->json([
+        'message' => 'Payment updated successfully',
+        'payment_status' => $remit->payment_status,
+        ]);
+    });
+    }
+
+    // public function savePayments(Request $request, $id){
+    //     $validated = $request->validate([
+    //         'payment_date' => 'required|date',
+    //         'payment_status' => 'required|integer|in:0,1,2',
+    //         'payments' => 'required|array|min:1',
+    //         'payments.*.row_no' => 'required|integer',
+    //         'payments.*.settlement_id' => 'required|integer',
+    //         'payments.*.paid_amount' => 'required|numeric|min:0.01',
+    //     ]);   
+                
+    //     return DB::transaction(function () use ($validated, $id) {
+    //         $remit = Remits::findOrFail($id);
+
+    //         // simple approach: delete old payment rows then re-insert
+    //         RemitsPayment::where('remit_id', $remit->id)->delete();
+
+    //         foreach ($validated['payments'] as $payment) {
+
+    //             $row = RemitsPayment::where([
+    //                 'remit_id' => $remit->id,
+    //                 'row_no'   => $payment['row_no'],
+    //             ])->first();
+
+    //             if ($row) {
+    //                 // UPDATE
+    //                 $row->update([
+    //                 'settlement_id' => $payment['settlement_id'],
+    //                 'paid_amount'   => $payment['paid_amount'],
+    //                 'payment_date'  => $validated['payment_date'],
+    //                 'updated_by'    => auth()->id(),
+    //                 ]);
+    //             } else {
+    //                 // CREATE
+    //                 RemitsPayment::create([
+    //                 'remit_id'      => $remit->id,
+    //                 'row_no'        => $payment['row_no'],
+    //                 'settlement_id' => $payment['settlement_id'],
+    //                 'paid_amount'   => $payment['paid_amount'],
+    //                 'payment_date'  => $validated['payment_date'],
+    //                 'created_by'    => auth()->id(),
+    //                 ]);
+    //             }
+
+    //         }
+
+    //         $remit->payment_status = (int) $validated['payment_status'];
+    //         $remit->save();
+
+    //         return response()->json([
+    //         'message' => 'Payment updated successfully',
+    //         'payment_status' => $remit->payment_status,
+    //         ]);
+    //     });
+                
+    // }
 }
