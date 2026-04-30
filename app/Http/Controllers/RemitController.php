@@ -322,105 +322,57 @@ class RemitController extends Controller
             'payments.*.paid_amount' => 'required|numeric|min:0.01',
         ]);
 
-    return DB::transaction(function () use ($validated, $id) {
-        $remit = Remits::findOrFail($id);
+        return DB::transaction(function () use ($validated, $id) {
+            $remit = Remits::findOrFail($id);
 
-        if (empty($remit->payment_code)) {
-            $prefix = 'R' . strtoupper($remit->trans_origin ?? 'X');            
-            $remit->payment_code = RunningNumberService::generate('PAYMENT', $prefix);
-        }
-                
-        foreach ($validated['payments'] as $payment) {
-        $row = RemitsPayment::where('remit_id', $remit->id)
-            ->where('row_no', $payment['row_no'])
-            ->first();
+            if ($validated['payment_status'] == 2 && empty($remit->payment_code)) {
+                $prefix = 'R' . strtoupper($remit->trans_origin ?? 'X');            
+                $remit->payment_code = RunningNumberService::generate('PAYMENT', $prefix);
+            }
+                    
+            foreach ($validated['payments'] as $payment) {
+            $row = RemitsPayment::where('remit_id', $remit->id)
+                ->where('row_no', $payment['row_no'])
+                ->first();
 
-        if ($row) {
-            $row->update([
-            'settlement_id' => $payment['settlement_id'],
-            'paid_mode'     => $payment['settlement_name'],
-            'paid_amount'   => $payment['paid_amount'],
-            'payment_date'  => $validated['payment_date'],
-            'updated_by'    => auth()->id(),
+            if ($row) {
+                $row->update([
+                'settlement_id' => $payment['settlement_id'],
+                'paid_mode'     => $payment['settlement_name'],
+                'paid_amount'   => $payment['paid_amount'],
+                'payment_date'  => $validated['payment_date'],
+                'updated_by'    => auth()->id(),
+                ]);
+            } else {
+                RemitsPayment::create([
+                'remit_id'      => $remit->id,
+                'row_no'        => $payment['row_no'],
+                'settlement_id' => $payment['settlement_id'],
+                'paid_amount'   => $payment['paid_amount'],
+                'paid_mode'     => $payment['settlement_name'],
+                'payment_date'  => $validated['payment_date'],
+                'created_by'    => auth()->id(),
+                'updated_by'    => auth()->id(),
+                ]);
+            }
+            }
+
+            $remit->payment_status = (int) $validated['payment_status'];
+            $remit->payment_received_by = auth()->id();
+            // if (empty($remit->payment_at)) {
+            //     $remit->payment_at = now(); // Laravel helper (better than date())
+            // }
+            if ($validated['payment_status'] == 2 && empty($remit->payment_at)) {
+                $remit->payment_at = now();
+            }            
+            $remit->save();
+
+            return response()->json([
+                'message' => 'Payment updated successfully',
+                'payment_status' => $remit->payment_status,
             ]);
-        } else {
-            RemitsPayment::create([
-            'remit_id'      => $remit->id,
-            'row_no'        => $payment['row_no'],
-            'settlement_id' => $payment['settlement_id'],
-            'paid_amount'   => $payment['paid_amount'],
-            'paid_mode'     => $payment['settlement_name'],
-            'payment_date'  => $validated['payment_date'],
-            'created_by'    => auth()->id(),
-            'updated_by'    => auth()->id(),
-            ]);
-        }
-        }
-
-        $remit->payment_status = (int) $validated['payment_status'];
-        $remit->payment_received_by = auth()->id();
-        $remit->save();
-
-        return response()->json([
-        'message' => 'Payment updated successfully',
-        'payment_status' => $remit->payment_status,
-        ]);
-    });
+        });
     }
 
-    // public function savePayments(Request $request, $id){
-    //     $validated = $request->validate([
-    //         'payment_date' => 'required|date',
-    //         'payment_status' => 'required|integer|in:0,1,2',
-    //         'payments' => 'required|array|min:1',
-    //         'payments.*.row_no' => 'required|integer',
-    //         'payments.*.settlement_id' => 'required|integer',
-    //         'payments.*.paid_amount' => 'required|numeric|min:0.01',
-    //     ]);   
-                
-    //     return DB::transaction(function () use ($validated, $id) {
-    //         $remit = Remits::findOrFail($id);
 
-    //         // simple approach: delete old payment rows then re-insert
-    //         RemitsPayment::where('remit_id', $remit->id)->delete();
-
-    //         foreach ($validated['payments'] as $payment) {
-
-    //             $row = RemitsPayment::where([
-    //                 'remit_id' => $remit->id,
-    //                 'row_no'   => $payment['row_no'],
-    //             ])->first();
-
-    //             if ($row) {
-    //                 // UPDATE
-    //                 $row->update([
-    //                 'settlement_id' => $payment['settlement_id'],
-    //                 'paid_amount'   => $payment['paid_amount'],
-    //                 'payment_date'  => $validated['payment_date'],
-    //                 'updated_by'    => auth()->id(),
-    //                 ]);
-    //             } else {
-    //                 // CREATE
-    //                 RemitsPayment::create([
-    //                 'remit_id'      => $remit->id,
-    //                 'row_no'        => $payment['row_no'],
-    //                 'settlement_id' => $payment['settlement_id'],
-    //                 'paid_amount'   => $payment['paid_amount'],
-    //                 'payment_date'  => $validated['payment_date'],
-    //                 'created_by'    => auth()->id(),
-    //                 ]);
-    //             }
-
-    //         }
-
-    //         $remit->payment_status = (int) $validated['payment_status'];
-    //         $remit->save();
-
-    //         return response()->json([
-    //         'message' => 'Payment updated successfully',
-    //         'payment_status' => $remit->payment_status,
-    //         ]);
-    //     });
-                
-    // }
 }

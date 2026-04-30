@@ -5,6 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\RemitsPayment;
+use App\Models\Category;
+use App\Models\User;
 
 class Remits extends Model
 {   
@@ -85,4 +88,20 @@ class Remits extends Model
         'is_remit',
         'is_suspicious',
     ];    
+
+    public function payment_details()
+    {
+        return $this->hasMany(RemitsPayment::class, 'remit_id', 'id');
+    }
+
+    public function sell_currency()
+    {
+        return $this->belongsTo(Category::class, 'sell_curr', 'id');
+    }
+
+    public function staff()
+    {
+        return $this->belongsTo(User::class, 'payment_received_by', 'id');
+    }
+
 }

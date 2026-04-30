@@ -1450,6 +1450,16 @@ export function Remit({ initialView = null }: RemitProps) {
   };
 
 
+  //control modal open edit mode or not
+  const openPaymentModal = (transaction: any) => {
+    const status = Number(transaction.payment?.status ?? 0);
+
+    setPaymentModalReadonly(status === 2); //only done, then read only!
+    setSelectedTransaction(transaction);
+    setShowPaymentDetailsModal(true);
+  };
+
+
   const compactSelectStyles = {
     control: (base: any) => ({
       ...base,
@@ -1867,11 +1877,7 @@ export function Remit({ initialView = null }: RemitProps) {
                           <Button
                             size="sm"
                             className="self-start h-5 px-2 text-[10px] bg-blue-600 hover:bg-blue-700"
-                            onClick={() => {
-                              setPaymentModalReadonly(false);
-                              setSelectedTransaction(transaction);
-                              setShowPaymentDetailsModal(true);
-                            }}
+                            onClick={() => openPaymentModal(transaction)}
                           >
                             Pay Now
                           </Button>
@@ -1883,24 +1889,17 @@ export function Remit({ initialView = null }: RemitProps) {
                           <Button
                             size="sm"
                             className="self-start h-5 px-2 text-[10px] bg-blue-600 hover:bg-blue-700"
-                            onClick={() => {
-                              setPaymentModalReadonly(false);
-                              setSelectedTransaction(transaction);
-                              setShowPaymentDetailsModal(true);
-                            }}
+                            onClick={() => openPaymentModal(transaction)}
                           >
                             Pay Now
                           </Button>
                         </div>                          
                       ) : (
                         <div>
+                          <div>{transaction.payment?.date}</div>
                           <div 
                             className="text-blue-600 cursor-pointer hover:underline"
-                            onClick={() => {
-                              setPaymentModalReadonly(true);
-                              setSelectedTransaction(transaction);
-                              setShowPaymentDetailsModal(true);
-                            }}                            
+                            onClick={() => openPaymentModal(transaction)}                       
                             >{transaction.payment?.code}
                           </div>
                           <div className="text-xs mt-1">{transaction.payment?.received_name?.toUpperCase()}</div>
@@ -1960,14 +1959,13 @@ export function Remit({ initialView = null }: RemitProps) {
                     <TableCell className='text-center align-top'>
                       <Badge 
                         className={`cursor-pointer ${
-                          transaction.payment?.label === 'Received' 
+                          transaction.payment?.status === 2 
                             ? 'bg-green-100 text-green-800 hover:bg-green-200' 
+                            : transaction.payment?.status === 1
+                            ? 'bg-blue-100 text-blue-800 hover:bg-blue-200'
                             : 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200'
                         }`}
-                        onClick={() => {
-                          setSelectedTransaction(transaction);
-                          setShowPaymentDetailsModal(true);
-                        }}
+                        onClick={() => openPaymentModal(transaction)}
                       >
                         {transaction.payment?.label}
                       </Badge>
@@ -2002,6 +2000,9 @@ export function Remit({ initialView = null }: RemitProps) {
                           size="icon" 
                           className="h-8 w-8"
                           title="View Receipt"
+                          onClick={() => {
+                            window.open(`/pdf/remit-receipt/${transaction.id}`, '_blank');
+                          }}                          
                         >
                           <FileText className="w-4 h-4 text-red-600" />
                         </Button>

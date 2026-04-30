@@ -7,9 +7,9 @@ use Illuminate\Support\Facades\DB;
 
 class RunningNumberService
 {
-  public static function generate(string $type, string $prefix, int $padding = 3): string
+  public static function generate(string $type, string $prefix, int $padding = 4): string
   {
-    $period = date('Ymd');
+    $period = date('ymd');
 
     return DB::transaction(function () use ($type, $prefix, $period, $padding) {
       $row = RunningNumber::where('type', $type)
@@ -27,7 +27,9 @@ class RunningNumberService
         ]);
       }
 
-      if ($row->current_no > 999) {
+      $max = pow(10, $padding) - 1;
+
+      if ($row->current_no > $max) {
         throw new \Exception("Daily running number limit exceeded for {$type} {$prefix}");
       }
 

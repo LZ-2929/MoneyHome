@@ -94,4 +94,5 @@ Route::middleware('auth:api')->group(function () {
 	Route::apiResource('remits', RemitController::class);
 	Route::apiResource('service-charges',  ServiceChargeController::class);
 
+
 	});

@@ -63,9 +63,15 @@ class RemitResource extends JsonResource
 
             'payment' => [
                 'status' => (int) $this->payment_status,
-                'label' => (int) $this->payment_status == 1 ? 'Done' : 'Pending',
+                'label' => match((int) $this->payment_status) {
+                                0 => 'Pending',
+                                1 => 'Partial',
+                                2 => 'Done',
+                                default => 'Unknown',
+                            },
                 'code'  => $this->payment_code,
                 'received_name' => $this->received_name,
+                'date' => $this->payment_at,
             ],            
 
             'agent' => [

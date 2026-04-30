@@ -7,6 +7,7 @@ use Inertia\Inertia;
 use App\Http\Controllers\CompanyMasterController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\XEApiController;
+use App\Http\Controllers\PdfController;
 
 Route::get('/login', function () {
     return Inertia::render('Login');
@@ -147,5 +148,10 @@ Route::middleware(['auth'])->group(function () {
         return Inertia::render('SystemMasterData');
     })->name('systemmasterdata')->middleware('permission:system_master_data.view');
 
+
+	//PDF Printing all will be in PdfController
+    Route::middleware(['auth'])->group(function () {
+    Route::get('/pdf/remit-receipt/{id}', [PdfController::class, 'remitReceipt']);
+    });
 
 });

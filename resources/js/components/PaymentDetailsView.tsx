@@ -142,8 +142,12 @@ export function PaymentDetailsModal({ transaction, onClose, onUpdate, readonly =
       return sum + toNumber(row.amount);
     }, 0);
 
-    setPaid(paidAmount);
-    setBalance(paidAmount - payableAmount);
+    const roundedPaid = Math.round(paidAmount * 100) / 100;
+    const roundedPayable = Math.round(payableAmount * 100) / 100;
+    const roundedBalance = Math.round((roundedPayable - roundedPaid) * 100) / 100;
+
+    setPaid(roundedPaid);
+    setBalance(roundedBalance);
   }, [paymentRows, payableAmount]);
 
   const handleSubmit = async () => {
@@ -211,6 +215,7 @@ export function PaymentDetailsModal({ transaction, onClose, onUpdate, readonly =
             <Popover>
               <PopoverTrigger asChild>
                 <Button
+                  disabled="true"
                   variant="outline"
                   className="w-full justify-start text-left font-normal h-11 bg-white border-blue-100 text-slate-600 hover:bg-blue-50/50 rounded-lg"
                 >
