@@ -12,8 +12,10 @@ use App\Models\RemitsPayment;
 use App\Models\SystemSetting;
 use App\Models\Category;
 use App\Models\ServiceCharges;
+use App\Models\Screening;
 
 use App\Services\RunningNumberService;
+use App\Jobs\RunScreeningJob;
 
 use Illuminate\Support\Facades\DB;
 
@@ -130,136 +132,272 @@ class RemitController extends Controller
      */
     public function store(RemitCreateRequest $request)
     {           
+    
         $data = $request->validated();
-
-        $baseCurrency = SystemSetting::where('category', 'BASE_CURRENCY')->pluck('value')->first();
-        if (!$baseCurrency) {
-            return response()->json(['error' => 'Base currency not found'], 400);
-        }
-
-        $baseCurrencyId = Category::where('category', 'CURRENCY')
-            ->where('code', $baseCurrency)
-            ->pluck('id')
-            ->first();
-        if (!$baseCurrencyId) {
-            return response()->json(['error' => 'Base currency not exist in categories.'], 400);
-        }
         
-        // Check BENE exist or not, not exist create!
-        $beneficiaryId = (int) ($data['beneficiary_id'] ?? 0);
-        
-        if ($beneficiaryId === 0) {
+        DB::beginTransaction();
 
-            $beneficiaryTable = (int) $data['customer_type'] === 1
-            ? 'corporate_customer_beneficiaries'
-            : 'cash_customer_beneficiaries';
-
-            $customerColumn = (int) $data['customer_type'] === 1
-            ? 'corporate_customer_id'
-            : 'cash_customer_id';
-
-            $beneficiaryId = DB::table($beneficiaryTable)->insertGetId([
-                $customerColumn => $data['customer_id'],
-                // 'beneType' => $data['screening_id'],
-                'name' => $data['beneficiary_name'],
-                'mobile_no' => $data['beneficiary_phone'],
-                'country' => $data['beneficiary_country_id'],
-                'address' => strtoupper(trim($data['beneficiary_address'])),
-                'postalCode' => $data['beneficiary_postcode'],
-                'bankName' => strtoupper($data["bank_name"]),
-                'swiftCode' => $data['swiftCodeId'],
-                'bankBranch' => strtoupper(trim($data['bank_branch'])),
-                'bankAccountNumber' => $data["bank_account_number"],
-                'relationship' => $data['relationship_id'],
-                'sourceOfFund' => $data['source_fund_id'],
-                'screeningType' => $data['screening_id'],
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-                        
-        }
-
-
-
-        $remit = Remits::create([
-
-            'remit_type' => $data["remit_type"],
-            'collection_type' => $data["collection_type"],
-            'trans_origin' => $data["trans_origin"],
-
-            'customer_id' => $data["customer_id"],
-            'customer_type' => $data["customer_type"],
-
-            'customer_code' => $data["customer_code"],
-            'customer_name' => $data["customer_name"],
-            'customer_nric' => $data["customer_nric"],
-            'customer_mobile_no' => $data["customer_mobile"],
-            'customer_nationality_name' => $data["customer_nationality"],
-            'customer_address' => $data["customer_address"],
-
-            'buy_curr' => $baseCurrencyId,
-            'sell_curr' => $data["currency_id"],  
-
-            'useBase' => $data["use_base"], 
-            'rate_exchange' => $data["rate_exchange"], 
-            'rate_conversion' => $data["rate_conversion"], 
-
-            'buy_amount' => $data["amount_base"], 
-            'sell_amount' => $data["amount"], 
-
-            'service_type' => $data["service_type"], 
-            'service_fee' => $data["service_fee"], 
+        try {
+            $baseCountryCode = SystemSetting::where('category', 'BASE_COUNTRY')
+                ->where('sub_category', 'CODE')
+                ->value('value') ?? 'SG';
             
-            'total_amount' => $data["total"], 
+            $baseCountryRow = Category::where('category', 'COUNTRY')
+                ->where('code', $baseCountryCode)
+                ->first();
 
-            'beneficiary_id' => $data["beneficiary_id"], 
-            'beneficiary_name' => strtoupper($data["beneficiary_name"]), 
+            if (!$baseCountryRow) {
+                return response()->json([
+                    'error' => 'Base country not exist in categories.'
+                ], 400);
+            }
 
-            'beneficiary_address' => strtoupper($data["beneficiary_address"]), 
-            'beneficiary_postal_code' => $data["beneficiary_postcode"], 
-            'beneficiary_mobile_no' => $data["beneficiary_phone"], 
+                
+            $baseCurrency = SystemSetting::where('category', 'BASE_CURRENCY')->pluck('value')->first();
+            if (!$baseCurrency) {
+                return response()->json(['error' => 'Base currency not found'], 400);
+            }
 
-            'beneficiary_country_id' => $data["beneficiary_country_id"], 
-            'beneficiary_country_name' => $data["beneficiary_country"], 
+            $baseCurrencyId = Category::where('category', 'CURRENCY')
+                ->where('code', $baseCurrency)
+                ->pluck('id')
+                ->first();
+            if (!$baseCurrencyId) {
+                return response()->json(['error' => 'Base currency not exist in categories.'], 400);
+            }
+            
+            // Check BENE exist or not, not exist create!
+            $beneficiaryId = (int) ($data['beneficiary_id'] ?? 0);
+            
+            if ($beneficiaryId === 0) {
 
-            'beneficiary_swiftcode_id' => $data["swiftCodeId"], 
-            'beneficiary_swiftcode' => strtoupper($data["swiftCode"]), 
+                $beneficiaryTable = (int) $data['customer_type'] === 1
+                ? 'corporate_customer_beneficiaries'
+                : 'cash_customer_beneficiaries';
 
-            'beneficiary_bank_name' => strtoupper($data["bank_name"]), 
-            'beneficiary_bank_branch' => strtoupper($data["bank_branch"]), 
-            'beneficiary_bank_account_number' => $data["bank_account_number"], 
+                $customerColumn = (int) $data['customer_type'] === 1
+                ? 'corporate_customer_id'
+                : 'cash_customer_id';
 
-            'purpose_id' => $data["purpose_id"], 
-            'purpose' => strtoupper($data["purpose"]), 
+                $beneficiaryId = DB::table($beneficiaryTable)->insertGetId([
+                    $customerColumn => $data['customer_id'],
+                    // 'beneType' => $data['screening_id'],
+                    'name' => $data['beneficiary_name'],
+                    'mobile_no' => $data['beneficiary_phone'],
+                    'country' => $data['beneficiary_country_id'],
+                    'address' => strtoupper(trim($data['beneficiary_address'])),
+                    'postalCode' => $data['beneficiary_postcode'],
+                    'bankName' => strtoupper($data["bank_name"]),
+                    'swiftCode' => $data['swiftCodeId'],
+                    'bankBranch' => strtoupper(trim($data['bank_branch'])),
+                    'bankAccountNumber' => $data["bank_account_number"],
+                    'relationship' => $data['relationship_id'],
+                    'sourceOfFund' => $data['source_fund_id'],
+                    'screeningType' => $data['screening_id'],
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+                            
+            }
 
-            'beneficiary_screening_type_id' => $data["screening_id"], 
-            'beneficiary_screening_type' => strtoupper($data["screening"]), 
+            $remit = Remits::create([
 
-            'beneficiary_relationship_id' => $data["relationship_id"], 
-            'beneficiary_relationship' => strtoupper($data["relationship"]), 
+                'remit_type' => $data["remit_type"],
+                'collection_type' => $data["collection_type"],
+                'trans_origin' => $data["trans_origin"],
 
-            'beneficiary_source_of_fund_id' => $data["source_fund_id"], 
-            'beneficiary_source_of_fund' => strtoupper($data["source_fund"]), 
+                'customer_id' => $data["customer_id"],
+                'customer_type' => $data["customer_type"],
 
-            'branch_id' => auth()->user()->location_id,
+                'customer_code' => $data["customer_code"],
+                'customer_name' => $data["customer_name"],
+                'customer_nric' => $data["customer_nric"],
+                'customer_mobile_no' => $data["customer_mobile"],
+                'customer_nationality_name' => $data["customer_nationality"],
+                'customer_address' => $data["customer_address"],
 
-            'remarks' => $data["remark"], 
-            'created_by' =>  auth()->id(),
-            'updated_by' =>  auth()->id(),
+                'buy_curr' => $baseCurrencyId,
+                'sell_curr' => $data["currency_id"],  
 
-        ]);
+                'useBase' => $data["use_base"], 
+                'rate_exchange' => $data["rate_exchange"], 
+                'rate_conversion' => $data["rate_conversion"], 
 
-        //GENERATE REMIT CODE/ TRANS CODE = will be A0000001, S0000001 or W00000001
-        $remitCode = RunningNumberService::generate('REMIT', $data["trans_origin"]);
-        $remit->remit_code = $remitCode;
+                'buy_amount' => $data["amount_base"], 
+                'sell_amount' => $data["amount"], 
 
-        //this below too simple
-        // $remitCode = $data["transOrigin"] . str_pad($remit->id, 6, '0', STR_PAD_LEFT);
-        // $remit->remit_code = $remitCode;
-        $remit->save();
+                'service_type' => $data["service_type"], 
+                'service_fee' => $data["service_fee"], 
+                
+                'total_amount' => $data["total"], 
 
-        return response()->json($remit, 201);
+                'beneficiary_id' => $beneficiaryId, 
+                'beneficiary_name' => strtoupper($data["beneficiary_name"]), 
 
+                'beneficiary_address' => strtoupper($data["beneficiary_address"]), 
+                'beneficiary_postal_code' => $data["beneficiary_postcode"], 
+                'beneficiary_mobile_no' => $data["beneficiary_phone"], 
+
+                'beneficiary_country_id' => $data["beneficiary_country_id"], 
+                'beneficiary_country_name' => $data["beneficiary_country"], 
+
+                'beneficiary_swiftcode_id' => $data["swiftCodeId"], 
+                'beneficiary_swiftcode' => strtoupper($data["swiftCode"]), 
+
+                'beneficiary_bank_name' => strtoupper($data["bank_name"]), 
+                'beneficiary_bank_branch' => strtoupper($data["bank_branch"]), 
+                'beneficiary_bank_account_number' => $data["bank_account_number"], 
+
+                'purpose_id' => $data["purpose_id"], 
+                'purpose' => strtoupper($data["purpose"]), 
+
+                'beneficiary_screening_type_id' => $data["screening_id"], 
+                'beneficiary_screening_type' => strtoupper($data["screening"]), 
+
+                'beneficiary_relationship_id' => $data["relationship_id"], 
+                'beneficiary_relationship' => strtoupper($data["relationship"]), 
+
+                'beneficiary_source_of_fund_id' => $data["source_fund_id"], 
+                'beneficiary_source_of_fund' => strtoupper($data["source_fund"]), 
+
+                'branch_id' => auth()->user()->location_id,
+
+                'remarks' => $data["remark"], 
+                'created_by' =>  auth()->id(),
+                'updated_by' =>  auth()->id(),
+
+            ]);
+
+            //GENERATE REMIT CODE/ TRANS CODE = will be A0000001, S0000001 or W00000001
+            $remitCode = RunningNumberService::generate('REMIT', $data["trans_origin"]);
+            $remit->remit_code = $remitCode;
+
+            //this below too simple
+            // $remitCode = $data["transOrigin"] . str_pad($remit->id, 6, '0', STR_PAD_LEFT);
+            // $remit->remit_code = $remitCode;
+            $remit->save();
+
+
+            //SCREENING PART
+            // 0 = pending / not started
+            // 1 = clean / approved
+            // 2 = review required
+            // 3 = rejected / blocked
+            // 4 = failed API
+            // 5 = processing
+
+            $customerDob = null;
+            $customerIdentifier = null;
+            if ((int) $data['customer_type'] === 1) {
+                $customerDob = DB::table('corporate_customers')
+                    ->where('id', $data['customer_id'])
+                    ->value('incorporateDate'); // or your correct company date column
+            } else {
+                $cashCustomer = DB::table('cash_customers as cc')
+                    ->leftJoin('categories as idc', function ($join) {
+                    $join->on('cc.id_type', '=', 'idc.id')
+                        ->where('idc.category', 'IDENTIFIER');
+                    })
+                    ->where('cc.id', $data['customer_id'])
+                    ->select([
+                    'cc.dob',
+                    'cc.id_type',
+                    'idc.name as id_type_name',
+                    'idc.code as id_type_code',
+                    ])
+                    ->first();
+
+                $customerDob = $cashCustomer?->dob;
+                $customerIdentifier = $cashCustomer?->id_type_name;
+            }
+
+            $customerScreening = Screening::create([
+                'customer_type' => $data['customer_type'],
+                'screening_type_id' => $data['screening_id'], // from frontend
+                'entity_id' => $data['customer_id'],
+                'entity_name' => strtoupper($data['customer_name']),
+                'entity_dob' => $customerDob,
+                'entity_identifier' => $customerIdentifier,
+                'entity_ic' => $data['customer_nric'] ?? null,
+                'entity_address' => strtoupper($data['customer_address'] ?? ''),
+                'entity_country_code' => $data['customer_country_code'] ?? $baseCountryRow->code,
+                'entity_nationality_code' => $data['customer_nationality_code'] ?? null,
+                'entity_bank_name' => null,
+                'entity_bank_account' => null,
+
+                'is_bene' => 0,
+                'is_manual' => 0,
+                'remit_id' => $remit->id,
+
+                'country_id' =>  $baseCountryRow->id ?? null,
+                'country_name' => $baseCountryRow->name ?? null,
+
+                'screened_at' => null,
+                'provider' => null,
+
+                'status' => 0,
+                'approved_status' => 0,
+
+                'created_by' => auth()->id(),
+                'updated_by' => auth()->id(),
+            ]);        
+            
+            $beneCountryCode = $data['beneficiary_country_code'] ?? null;
+
+            $beneficiaryScreening = Screening::create([
+                'customer_type' => null,
+                'screening_type_id' => $data['screening_id'], // from frontend
+                'entity_id' => $beneficiaryId,
+                'entity_name' => strtoupper($data['beneficiary_name']),
+                'entity_dob' => null,
+                'entity_identifier' => null,
+                'entity_ic' => null,
+                'entity_address' => strtoupper($data['beneficiary_address'] ?? ''),
+                'entity_country_code' => $beneCountryCode,
+                'entity_nationality_code' => $beneCountryCode,
+                'entity_bank_name' => strtoupper($data['bank_name'] ?? ''),
+                'entity_bank_account' => $data['bank_account_number'] ?? null,
+
+                'is_bene' => 1,
+                'is_manual' => 0,
+                'remit_id' => $remit->id,
+
+                'country_id' => $data['beneficiary_country_id'] ?? null,
+                'country_name' => $data['beneficiary_country'] ?? null,
+
+                'screened_at' => null,
+                'provider' => null,
+
+                'status' => 0,
+                'approved_status' => 0,
+
+                'created_by' => auth()->id(),
+                'updated_by' => auth()->id(),
+            ]);
+
+            $remit->update([
+                'customer_screening' => 5, // processing
+                'customer_screening_result_id' => $customerScreening->id,
+
+                'beneficiary_screening' => 5, // processing
+                'beneficiary_screening_result_id' => $beneficiaryScreening->id,
+            ]);
+
+            DB::commit();
+
+            //send to dispatch
+            RunScreeningJob::dispatch($remit->id)->afterCommit();    
+            //END SCREENING PART
+
+            return response()->json($remit, 201);
+        } catch (\Throwable $e) {
+
+            DB::rollBack();
+
+            return response()->json([
+            'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**

@@ -120,8 +120,10 @@ export function Remit({ initialView = null }: RemitProps) {
   const [showCustomerDialog, setShowCustomerDialog] = useState(false);
   const [showDocumentDialog, setShowDocumentDialog] = useState(false);
   const [showBeneficiaryHistoryDialog, setShowBeneficiaryHistoryDialog] = useState(false);
-  const [selectedUnpostTransactions, setSelectedUnpostTransactions] = useState<string[]>([]);
+//  const [selectedUnpostTransactions, setSelectedUnpostTransactions] = useState<string[]>([]);
+  const [selectedUnpostTransactions, setSelectedUnpostTransactions] = useState<any[]>([]);
   const [showAssignAgentDialog, setShowAssignAgentDialog] = useState(false);
+  const [showScreeningDialog, setShowScreeningDialog] = useState(false);
   const [assignAgentData, setAssignAgentData] = useState({
     assignType: '', 
     agentCode: '',
@@ -325,7 +327,9 @@ export function Remit({ initialView = null }: RemitProps) {
     customerMobile: '',
     customerNationality: '',
     customerNationalityId: 0,
+    customerNationalityCode: '',
     customerCountry: '',
+    customerCountryCode: '',
     customerCountryId: 0,
     customerAddress: '',
 
@@ -357,6 +361,7 @@ export function Remit({ initialView = null }: RemitProps) {
 
     beneficiaryCountry: '',
     beneficiaryCountryId: 0,
+    beneficiaryCountryCode: '',
 
     swiftCodeId: 0,
     swiftCode: '',
@@ -566,6 +571,7 @@ export function Remit({ initialView = null }: RemitProps) {
       customer_mobile : formData.customerMobile,
       customer_nationality : formData.customerType === 1 ? formData.customerCountry.toUpperCase() : formData.customerNationality.toUpperCase(),
       customer_nationality_id : formData.customerType === 1 ? formData.customerCountryId : formData.customerNationalityId,
+      customer_nationality_code : formData.customerType === 1 ? formData.customerCountryCode : formData.customerNationalityCode,
       customer_address : formData.customerAddress.toUpperCase(),
 
       // buy_curr_id : 0,
@@ -592,6 +598,7 @@ export function Remit({ initialView = null }: RemitProps) {
 
       beneficiary_country: String(formData.beneficiaryCountry || '').toUpperCase(),
       beneficiary_country_id: formData.beneficiaryCountryId,
+      beneficiary_country_code: formData.beneficiaryCountryCode,
 
       swiftCodeId: formData.swiftCodeId,
       swiftCode: formData.swiftCode.toUpperCase(),
@@ -665,13 +672,25 @@ export function Remit({ initialView = null }: RemitProps) {
         
   };
 
-  const handleSelectUnpostTransaction = (id: string) => {
-    setSelectedUnpostTransactions(prev => 
-      prev.includes(id) 
-        ? prev.filter(tid => tid !== id)
-        : [...prev, id]
-    );
-  };
+  // const handleSelectUnpostTransaction = (id: string) => {
+  //   setSelectedUnpostTransactions(prev => 
+  //     prev.includes(id) 
+  //       ? prev.filter(tid => tid !== id)
+  //       : [...prev, id]
+  //   );
+  // };
+
+  const handleSelectUnpostTransaction = (transaction: any) => {
+    setSelectedUnpostTransactions(prev => {
+      const exists = prev.some(t => String(t.id) === String(transaction.id));
+
+      if (exists) {
+        return prev.filter(t => String(t.id) !== String(transaction.id));
+      }
+
+      return [...prev, transaction];
+    });
+  };  
 
   const handleSelectAllUnpost = () => {
     if (selectedUnpostTransactions.length === transactions.length) {
@@ -763,6 +782,7 @@ export function Remit({ initialView = null }: RemitProps) {
         rows.map((row: any) => ({
           id: Number(row.value),
           name: row.label,
+          code: row.code,
         }))
       );
     } catch (error) {
@@ -780,6 +800,7 @@ export function Remit({ initialView = null }: RemitProps) {
         rows.map((row: any) => ({
           id: Number(row.value),
           name: row.label,
+          code: row.code,
         }))
       );
     } catch (error) {
@@ -818,17 +839,20 @@ export function Remit({ initialView = null }: RemitProps) {
   // Country type to fetch API
   type Country = {
     id: number;
+    code: string;
     name: string;
   };
 
   const countryOptions = countries.map(c => ({
     value: c.id,
-    label: c.name.toUpperCase()
+    label: c.name.toUpperCase(),
+    code: c.code.toUpperCase(), 
   }));
 
   const nationalityOptions = nationalities.map(n => ({
     value: n.id,
     label: n.name,
+    code: n.code.toUpperCase(), 
   }));
 
   // Currency options - fetched from API
@@ -946,8 +970,10 @@ export function Remit({ initialView = null }: RemitProps) {
       handleInputChangeNumber('relationship', '');  
       handleInputChangeNumber('sourcefundId', 0);
       handleInputChange('sourcefund', '');
+
       handleInputChange('beneficiaryCountry', '');      
       handleInputChangeNumber('beneficiaryCountryId', 0);      
+      handleInputChange('beneficiaryCountryCode', '');      
       return;
     }
 
@@ -956,9 +982,13 @@ export function Remit({ initialView = null }: RemitProps) {
 
     if (bene) {
 
-      const countryLabel =
-        countryOptions.find(opt => String(opt.value) === String(bene.country))?.label || '';
-              
+      const countryOption =
+        countryOptions.find(opt => String(opt.value) === String(bene.country)) || null;
+        // countryOptions.find(opt => String(opt.value) === String(bene.country))?.label || '';
+      
+      const countryLabel = countryOption?.label || '';
+      const countryCode = countryOption?.code || ''; 
+
       handleInputChange('beneficiaryName', bene.name || '');
       handleInputChange('beneficiaryTelephone', bene.mobile_no || '');
       handleInputChange('beneficiaryAddress', bene.address || '');
@@ -974,6 +1004,7 @@ export function Remit({ initialView = null }: RemitProps) {
 
       handleInputChange('beneficiaryCountry', countryLabel);
       handleInputChangeNumber('beneficiaryCountryId', bene.country || 0);
+      handleInputChange('beneficiaryCountryCode', countryCode);
 
       setSelectedSwiftOption(bene.swiftCode);
 
@@ -1783,14 +1814,7 @@ export function Remit({ initialView = null }: RemitProps) {
               </div>
               
               <div className="flex gap-3">
-                {selectedUnpostTransactions.length > 0 && (
-                  <Button 
-                    onClick={handleConvertPost}
-                    className="bg-green-600 hover:bg-green-700"
-                  >
-                    Convert Post ({selectedUnpostTransactions.length})
-                  </Button>
-                )}
+
                 <Button className="bg-blue-600 hover:bg-blue-700"
                   onClick={handleSearch}>
                   <Search className="w-4 h-4 mr-2" />
@@ -1855,8 +1879,15 @@ export function Remit({ initialView = null }: RemitProps) {
           
 
           {/* Transactions Table */}
-          <Card>
-
+            {selectedUnpostTransactions.length > 0 && (
+              <Button 
+                onClick={handleConvertPost}
+                className="bg-green-600 hover:bg-green-700 mb-2"
+              >
+                Convert Post ({selectedUnpostTransactions.length})
+              </Button>
+            )}
+          <Card>            
             <Table>
               <TableHeader>
                 <TableRow className='sticky top-0 bg-gradient-to-r from-[#0077B6] to-[#1E88E5] text-white z-10'>
@@ -1956,7 +1987,7 @@ export function Remit({ initialView = null }: RemitProps) {
                         <Badge variant="outline" className="text-xs">
                           {transaction.buy?.name}
                         </Badge>
-                        {transaction.customer_screening === 1 ? (
+                        {transaction.customer?.screening === 1 ? (
                           <Check className="w-5 h-5 text-green-600" />
                         ) : (
                           <X className="w-5 h-5 text-red-600" />
@@ -1974,7 +2005,7 @@ export function Remit({ initialView = null }: RemitProps) {
                         <Badge variant="outline" className="text-xs bg-green-50">
                           {transaction.sell?.name}
                         </Badge>
-                        {transaction.beneficiary_screening === 1 ? (
+                        {transaction.beneficiary?.screening === 1 ? (
                           <Check className="w-5 h-5 text-green-600" />
                         ) : (
                           <X className="w-5 h-5 text-red-600" />
@@ -2380,6 +2411,20 @@ export function Remit({ initialView = null }: RemitProps) {
                               })
                               .join(', ');
 
+                              const countryOption = countryOptions.find(
+                                opt => String(opt.value) === String(selected.data.country)
+                              ) || null;
+
+                              const nationalityOption = nationalityOptions.find(
+                                opt => String(opt.value) === String(selected.data.nationality)
+                              ) || null;
+
+                              const countryLabel = countryOption?.label || '';
+                              const nationalityLabel = nationalityOption?.label || '';
+
+                              const countryCode = countryOption?.code || '';         
+                              const nationalityCode = nationalityOption?.code || '';                               
+
                               const countryLabel =
                                 countryOptions.find(opt => String(opt.value) === String(selected.data.country))?.label || '';
 
@@ -2395,8 +2440,11 @@ export function Remit({ initialView = null }: RemitProps) {
                               
                               handleInputChange('customerCountry', countryLabel);
                               handleInputChange('customerCountryId', selected.data.country);
+                              handleInputChange('customerCountryCode', countryCode); 
+
                               handleInputChange('customerNationality', nationalityLabel);
                               handleInputChange('customerNationalityId', selected.data.nationality);
+                              handleInputChange('customerNationalityCode', nationalityCode);
                               
                               handleInputChange('customerAddress', address);
                               
@@ -2672,6 +2720,7 @@ export function Remit({ initialView = null }: RemitProps) {
                             setSelectedCountryOption(selected || null);
                             handleInputChange('beneficiaryCountry', selected ? selected.label : '');
                             handleInputChangeNumber('beneficiaryCountryId', selected ? selected.value : '');
+                            handleInputChange('beneficiaryCountryCode', selected ? selected.code : '');
                           }}
                         />
 
@@ -4389,6 +4438,11 @@ export function Remit({ initialView = null }: RemitProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog open={showScreeningDialog} onOpenChange={setShowScreeningDialog}>
+
+      </Dialog>
+
     </div>
   );
 }

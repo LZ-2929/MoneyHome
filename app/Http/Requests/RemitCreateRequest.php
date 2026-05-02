@@ -34,6 +34,7 @@ class RemitCreateRequest extends FormRequest
             'customer_nric'         => 'required|string',
             'customer_mobile'       => 'required|string',
             'customer_nationality'  => 'required|string',
+            'customer_nationality_code'  => 'required|string',
             'customer_address'      => 'required|string',
 
             // 'buy_curr_id'           => 'nullable|integer',
@@ -60,6 +61,7 @@ class RemitCreateRequest extends FormRequest
 
             'beneficiary_country'   => 'required|string',
             'beneficiary_country_id'   => 'required|integer',
+            'beneficiary_country_code' => 'required|string',
 
             'swiftCodeId'           => 'nullable|integer',
             'swiftCode'             => 'nullable|string',
