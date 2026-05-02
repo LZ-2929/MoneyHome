@@ -2422,15 +2422,9 @@ export function Remit({ initialView = null }: RemitProps) {
                               const countryLabel = countryOption?.label || '';
                               const nationalityLabel = nationalityOption?.label || '';
 
-                              const countryCode = countryOption?.code || '';         
-                              const nationalityCode = nationalityOption?.code || '';                               
-
-                              const countryLabel =
-                                countryOptions.find(opt => String(opt.value) === String(selected.data.country))?.label || '';
-
-                              const nationalityLabel =
-                                nationalityOptions.find(opt => String(opt.value) === String(selected.data.nationality))?.label || '';
-                                                                
+                              const countryCode = countryOption?.code || '';
+                              const nationalityCode = nationalityOption?.code || '';
+                              
                               handleInputChange('customerIC', selected.data.ic);
                               handleInputChange('customerName', selected.data.name);
                               handleInputChange('customerMobile', selected.data.mobile_no);
