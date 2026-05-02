@@ -18,6 +18,8 @@
         "laravel/passport": "^13.4",
         "laravel/tinker": "^2.10.1",
         "maatwebsite/excel": "^3.1",
+        "spatie/browsershot": "^5.3",
+        "spatie/laravel-pdf": "^2.8",
         "spatie/laravel-permission": "^6.24"
     },
     "require-dev": {

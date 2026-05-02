@@ -5,6 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\RemitsPayment;
+use App\Models\Category;
+use App\Models\User;
 
 class Remits extends Model
 {   
@@ -15,8 +18,11 @@ class Remits extends Model
 
     protected $fillable = [
         'remit_type',
+        'collection_type',
+        'trans_origin',
         
         'customer_id',
+        'customer_type',
         'customer_code',
         'customer_name',
         'customer_mobile_no',
@@ -54,6 +60,12 @@ class Remits extends Model
         'purpose_id',
         'purpose',
 
+        'posted',
+
+        'payment_status',
+        'payment_code',
+        'payment_received_by',
+
         'beneficiary_screening_type_id',
         'beneficiary_screening_type',
 
@@ -65,6 +77,32 @@ class Remits extends Model
 
         'remark',
 
+        'agent_id',
+        'agent_rate',
+        'agent_fee',
+        'agent_amount',
+
         'created_by',
+        'updated_by',
+
+        'branch_id',
+        'is_remit',
+        'is_suspicious',
     ];    
+
+    public function payment_details()
+    {
+        return $this->hasMany(RemitsPayment::class, 'remit_id', 'id');
+    }
+
+    public function sell_currency()
+    {
+        return $this->belongsTo(Category::class, 'sell_curr', 'id');
+    }
+
+    public function staff()
+    {
+        return $this->belongsTo(User::class, 'payment_received_by', 'id');
+    }
+
 }

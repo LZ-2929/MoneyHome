@@ -4,10 +4,16 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Http\Requests\RemitCreateRequest;
+use App\Http\Resources\RemitResource;
 
 use App\Models\Remits;
+use App\Models\RemitsPayment;
+
 use App\Models\SystemSetting;
 use App\Models\Category;
+use App\Models\ServiceCharges;
+
+use App\Services\RunningNumberService;
 
 use Illuminate\Support\Facades\DB;
 
@@ -16,9 +22,107 @@ class RemitController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        //
+        $perPage = (int) $request->get('per_page', 100);
+        $posted  = (int) $request->get('posted', 0);
+
+        $keyword     = trim((string) $request->get('keyword', ''));
+        $currency    = $request->get('currency');
+        $amount      = trim((string) $request->get('amount', ''));
+        $serviceType = $request->get('service_type');
+        $screening   = $request->get('screening');
+        $user        = trim((string) $request->get('user', ''));
+        $fromDate    = $request->get('from_date');
+        $toDate      = $request->get('to_date');
+
+        $query = DB::table('remits as r')
+            ->leftJoin('users as u', 'r.created_by', '=', 'u.id')
+            ->leftJoin('users as ua', 'r.updated_by', '=', 'ua.id')
+            ->leftJoin('users as up', 'r.payment_received_by', '=', 'up.id')
+            ->leftJoin('categories as buy', 'r.buy_curr', '=', 'buy.id')
+            ->leftJoin('categories as sell', 'r.sell_curr', '=', 'sell.id')
+            ->leftJoin('corporate_customers as cc', 'r.customer_id', '=', 'cc.id')
+            ->leftJoin('corporate_customers as cg', 'r.customer_id', '=', 'cg.id')
+            ->whereNull('r.deleted_at')
+            ->where('r.posted', $posted)
+
+            // keep all your ->when() filters here
+            ->when($fromDate && $toDate, function ($q) use ($fromDate, $toDate) {
+                $q->whereBetween('r.created_at', [
+                    $fromDate . ' 00:00:00',
+                    $toDate . ' 23:59:59',
+                ]);
+            })
+
+            ->when($keyword !== '', function ($q) use ($keyword) {
+                $q->where(function ($qq) use ($keyword) {
+                    $qq->where('r.remit_code', 'like', "%{$keyword}%")
+                    ->orWhere('r.customer_code', 'like', "%{$keyword}%")
+                    ->orWhere('r.customer_name', 'like', "%{$keyword}%")
+                    ->orWhere('r.customer_mobile_no', 'like', "%{$keyword}%")
+                    ->orWhere('r.customer_nric', 'like', "%{$keyword}%")
+                    ->orWhere('r.beneficiary_name', 'like', "%{$keyword}%")
+                    ->orWhere('r.beneficiary_bank_name', 'like', "%{$keyword}%")
+                    ->orWhere('r.beneficiary_bank_account_number', 'like', "%{$keyword}%");
+                });
+            })
+
+            ->when($amount !== '', function ($q) use ($amount) {
+                $q->where(function ($qq) use ($amount) {
+                    $qq->where('r.buy_amount', '>=', $amount)
+                    ->where('r.total_amount', '>=', $amount);
+                });
+            })            
+
+            ->when($serviceType !== null && $serviceType !== '', function ($q) use ($serviceType) {
+                $q->where('r.service_type', $serviceType);
+            })
+
+            ->when($screening !== null && $screening !== '' && $screening !== 'all', function ($q) use ($screening) {
+                $q->where(function ($qq) use ($screening) {
+                    $qq->where('r.customer_screening', $screening)
+                    ->andWhere('r.beneficiary_screening', $screening);
+                });
+            })
+
+            ->when($user !== '', function ($q) use ($user) {
+                $q->where(function ($qq) use ($user) {
+                    $qq->where('r.created_by', $user)
+                    ->orWhere('r.updated_by', $user)
+                    ->orWhere('r.payment_received_by', $user);
+                });
+            })            
+            ;
+
+        $summary = (clone $query)
+            ->selectRaw('
+                COUNT(*) as total_transaction,
+                COALESCE(SUM(r.total_amount), 0) as total_amount,
+                COALESCE(SUM(CASE WHEN r.collection_type IN (0,2) THEN r.total_amount ELSE 0 END), 0) as bank_amount,
+                COALESCE(SUM(CASE WHEN r.collection_type = 1 THEN r.total_amount ELSE 0 END), 0) as cash_amount,
+                COALESCE(SUM(CASE WHEN r.payment_status = 0 THEN r.total_amount ELSE 0 END), 0) as total_not_paid,
+                COALESCE(SUM(CASE WHEN r.payment_status = 1 THEN r.total_amount ELSE 0 END), 0) as total_paid
+            ')
+            ->first();
+                    
+        $rows = (clone $query)
+            ->select([
+                'r.*',
+                'u.username as created_name',
+                'ua.username as updated_name',
+                'up.username as received_name',
+                'cg.customer_code as agent_code',
+                'buy.code as buy_code',
+                'sell.code as sell_code',
+            ])
+            ->orderByDesc('r.id')
+            ->paginate($perPage);
+
+        return RemitResource::collection($rows)->additional([
+            'summary' => $summary,
+        ]);
+                
     }
 
     /**
@@ -41,17 +145,56 @@ class RemitController extends Controller
             return response()->json(['error' => 'Base currency not exist in categories.'], 400);
         }
         
-        // return response()->json(['baseCurrencyId' => $baseCurrencyId]);
+        // Check BENE exist or not, not exist create!
+        $beneficiaryId = (int) ($data['beneficiary_id'] ?? 0);
+        
+        if ($beneficiaryId === 0) {
+
+            $beneficiaryTable = (int) $data['customer_type'] === 1
+            ? 'corporate_customer_beneficiaries'
+            : 'cash_customer_beneficiaries';
+
+            $customerColumn = (int) $data['customer_type'] === 1
+            ? 'corporate_customer_id'
+            : 'cash_customer_id';
+
+            $beneficiaryId = DB::table($beneficiaryTable)->insertGetId([
+                $customerColumn => $data['customer_id'],
+                // 'beneType' => $data['screening_id'],
+                'name' => $data['beneficiary_name'],
+                'mobile_no' => $data['beneficiary_phone'],
+                'country' => $data['beneficiary_country_id'],
+                'address' => strtoupper(trim($data['beneficiary_address'])),
+                'postalCode' => $data['beneficiary_postcode'],
+                'bankName' => strtoupper($data["bank_name"]),
+                'swiftCode' => $data['swiftCodeId'],
+                'bankBranch' => strtoupper(trim($data['bank_branch'])),
+                'bankAccountNumber' => $data["bank_account_number"],
+                'relationship' => $data['relationship_id'],
+                'sourceOfFund' => $data['source_fund_id'],
+                'screeningType' => $data['screening_id'],
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+                        
+        }
+
+
 
         $remit = Remits::create([
 
             'remit_type' => $data["remit_type"],
+            'collection_type' => $data["collection_type"],
+            'trans_origin' => $data["trans_origin"],
 
             'customer_id' => $data["customer_id"],
+            'customer_type' => $data["customer_type"],
+
             'customer_code' => $data["customer_code"],
             'customer_name' => $data["customer_name"],
-            'customer_mobile' => $data["customer_mobile"],
-            'customer_nationality' => $data["customer_nationality"],
+            'customer_nric' => $data["customer_nric"],
+            'customer_mobile_no' => $data["customer_mobile"],
+            'customer_nationality_name' => $data["customer_nationality"],
             'customer_address' => $data["customer_address"],
 
             'buy_curr' => $baseCurrencyId,
@@ -76,7 +219,8 @@ class RemitController extends Controller
             'beneficiary_postal_code' => $data["beneficiary_postcode"], 
             'beneficiary_mobile_no' => $data["beneficiary_phone"], 
 
-            'beneficiary_country_id' => $data["beneficiary_country"], 
+            'beneficiary_country_id' => $data["beneficiary_country_id"], 
+            'beneficiary_country_name' => $data["beneficiary_country"], 
 
             'beneficiary_swiftcode_id' => $data["swiftCodeId"], 
             'beneficiary_swiftcode' => strtoupper($data["swiftCode"]), 
@@ -97,14 +241,21 @@ class RemitController extends Controller
             'beneficiary_source_of_fund_id' => $data["source_fund_id"], 
             'beneficiary_source_of_fund' => strtoupper($data["source_fund"]), 
 
+            'branch_id' => auth()->user()->location_id,
+
             'remarks' => $data["remark"], 
             'created_by' =>  auth()->id(),
+            'updated_by' =>  auth()->id(),
 
         ]);
 
         //GENERATE REMIT CODE/ TRANS CODE = will be A0000001, S0000001 or W00000001
-        $remitCode = $data["transOrigin"] . str_pad($remit->id, 6, '0', STR_PAD_LEFT);
+        $remitCode = RunningNumberService::generate('REMIT', $data["trans_origin"]);
         $remit->remit_code = $remitCode;
+
+        //this below too simple
+        // $remitCode = $data["transOrigin"] . str_pad($remit->id, 6, '0', STR_PAD_LEFT);
+        // $remit->remit_code = $remitCode;
         $remit->save();
 
         return response()->json($remit, 201);
@@ -141,23 +292,125 @@ class RemitController extends Controller
             'serviceType' => 'required|integer',
             'customerType' => 'required|integer',
             'customerID' => 'required|integer',
+            'currencyID' => 'required|integer',
         ]);
 
-        // Fetch commission rate based on service type and customer ID
-        $commission_type = "";
-        if ($validated['serviceType'] === 0){
-            $commission_type = "NORMAL";
-        }else{
-            $commission_type = "EXPRESS";
+        // Map service type
+        $column = 'normal';
+        if ((int) $validated['serviceType'] === 1) {
+            $column = 'express';
+        } elseif ((int) $validated['serviceType'] === 2) {
+            $column = 'wallet';
         }
+        
+        $serviceCharge = ServiceCharges::where('currency_id', $validated['currencyID'])->first();
+                    
+        if ($serviceCharge && $serviceCharge->$column !== null) {
+            return response()->json([
+                'value' => $serviceCharge->$column
+            ]);
+        }
+        
+        $commissionType = strtoupper($column); // NORMAL / EXPRESS / WALLET
+
+        // Fetch commission rate based on service type and customer ID
+        // $commission_type = "";
+        // if ($validated['serviceType'] === 0){
+        //     $commission_type = "NORMAL";
+        // }else if ($validated['serviceType'] === 1){
+        //     $commission_type = "EXPRESS";
+        // }else{
+        //     $commission_type = "WALLET";
+        // }
+
         $commissionRate = SystemSetting::where('category', 'SYSTEM_CONFIG')
-            ->where('sub_category', 'COMMISSION_' . $commission_type)
+            ->where('sub_category', 'COMMISSION_' . $commissionType)
             ->first();
 
         if ($commissionRate) {
             return response()->json(['value' => $commissionRate->value]);
-        } else {
-            return response()->json(['value' => 0], 404);  // Return 0 if not found
-        }        
+        }       
+
+        return response()->json(['value' => 0], 404);  // Return 0 if not found
+
     }
+
+    public function getPayments($id)
+    {
+        $rows = DB::table('remits_payment')
+            ->where('remit_id', $id)
+            ->whereNull('deleted_at')
+            ->orderBy('row_no')
+            ->get();
+
+        return response()->json([
+            'data' => $rows
+        ]);
+    }    
+
+    public function savePayments(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'payment_date' => 'required|date',
+            'payment_status' => 'required|integer|in:0,1,2',
+            'payments' => 'required|array|min:1',
+            'payments.*.row_no' => 'required|integer',
+            'payments.*.settlement_id' => 'required|integer',
+            'payments.*.settlement_name' => 'required|string',
+            'payments.*.paid_amount' => 'required|numeric|min:0.01',
+        ]);
+
+        return DB::transaction(function () use ($validated, $id) {
+            $remit = Remits::findOrFail($id);
+
+            if ($validated['payment_status'] == 2 && empty($remit->payment_code)) {
+                $prefix = 'R' . strtoupper($remit->trans_origin ?? 'X');            
+                $remit->payment_code = RunningNumberService::generate('PAYMENT', $prefix);
+            }
+                    
+            foreach ($validated['payments'] as $payment) {
+            $row = RemitsPayment::where('remit_id', $remit->id)
+                ->where('row_no', $payment['row_no'])
+                ->first();
+
+            if ($row) {
+                $row->update([
+                'settlement_id' => $payment['settlement_id'],
+                'paid_mode'     => $payment['settlement_name'],
+                'paid_amount'   => $payment['paid_amount'],
+                'payment_date'  => $validated['payment_date'],
+                'updated_by'    => auth()->id(),
+                ]);
+            } else {
+                RemitsPayment::create([
+                'remit_id'      => $remit->id,
+                'row_no'        => $payment['row_no'],
+                'settlement_id' => $payment['settlement_id'],
+                'paid_amount'   => $payment['paid_amount'],
+                'paid_mode'     => $payment['settlement_name'],
+                'payment_date'  => $validated['payment_date'],
+                'created_by'    => auth()->id(),
+                'updated_by'    => auth()->id(),
+                ]);
+            }
+            }
+
+            $remit->payment_status = (int) $validated['payment_status'];
+            $remit->payment_received_by = auth()->id();
+            // if (empty($remit->payment_at)) {
+            //     $remit->payment_at = now(); // Laravel helper (better than date())
+            // }
+            if ($validated['payment_status'] == 2 && empty($remit->payment_at)) {
+                $remit->payment_at = now();
+            }            
+            $remit->save();
+
+            return response()->json([
+                'message' => 'Payment updated successfully',
+                'payment_status' => $remit->payment_status,
+            ]);
+        });
+    }
+
+
 }

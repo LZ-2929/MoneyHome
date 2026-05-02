@@ -244,9 +244,13 @@ input[data-slot="input"].text-right {
   text-align: right !important; /* Ensures the text aligns to the right */
 }
 
+input[data-slot="input"].rate-input {
+  background-color: aliceblue !important;
+}
+
 /* Editable inputs → white */
 input[data-slot="input"]:not([readonly]):not(:disabled) {
-  background-color: white !important;
+  background-color: white ;
   border:1px solid #ccc;
   height: 32px !important;
   min-height: 32px !important;
@@ -397,5 +401,30 @@ button[data-slot="popover-trigger"] {
 [data-state="checked"] svg {
     color: #2563eb !important;
     stroke: #2563eb !important;
+}
+
+.swal2-icon {
+  display: none !important;
+}
+.swal2-icon.swal2-error {
+  display: none !important;
+}
+.swal2-title{
+  padding: 6px 4px!important;
+  background-color: #b53434!important;
+  color: white!important;  
+  font-size: 1.4rem;
+}
+.swal2-confirm{
+  background-color: #b53434;
+}
+.swal2-html-container{
+  font-size: 14px;
+}
+
+@media (width >= 64rem) {
+    .lg\:grid-cols-6 {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
 }
 

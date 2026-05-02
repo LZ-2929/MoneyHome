@@ -67,6 +67,7 @@ export function CompanyMaster() {
     passwordValidity: '',
     commissionNormal: '',
     commissionExpress: '',
+    commissionWallet: '',
   });
 
 
@@ -92,6 +93,7 @@ export function CompanyMaster() {
       passwordValidity: settings?.PASSWORD_VALIDITY ?? '0',
       commissionNormal: settings?.COMMISSION_NORMAL ?? '0',
       commissionExpress: settings?.COMMISSION_EXPRESS ?? '0',
+      commissionWallet: settings?.COMMISSION_WALLET ?? '0',
       rateMargin: settings?.RATE_MARGIN ?? '0',
     });
   }, [company, settings]);
@@ -450,7 +452,7 @@ export function CompanyMaster() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="commissionNormal">Commision Normal</Label>
+                    <Label htmlFor="commissionNormal">Service Charge Normal</Label>
                     <Input
                       id="commissionNormal"
                       type="number"
@@ -462,7 +464,7 @@ export function CompanyMaster() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="commissionExpress">Commision Express</Label>
+                    <Label htmlFor="commissionExpress">Service Charge Express</Label>
                     <Input
                       id="commissionExpress"
                       type="number"
@@ -472,6 +474,19 @@ export function CompanyMaster() {
                       className="h-11"
                     />
                   </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="commissionExpress">Service Charge Wallet</Label>
+                    <Input
+                      id="commissionWallet"
+                      type="number"
+                      step="0.01"
+                      value={formData.commissionWallet}
+                      onChange={(e) => handleInputChange('commissionWallet', e.target.value)}
+                      className="h-11"
+                    />
+                  </div>
+
 
                   <div className="space-y-2">
                     <Label htmlFor="rateMargin">Rate Margin</Label>

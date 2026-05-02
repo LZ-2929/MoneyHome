@@ -6,7 +6,8 @@ async function get(resource, params = {}) {
     const payload = res.data;
     const data = payload && payload.data ? payload.data : [];
     const meta = payload && payload.meta ? payload.meta : null;
-    return { data, meta };
+    const summary = payload && payload.summary ? payload.summary : null;
+    return { data, meta, summary  };
 }
 
 async function getById(resource, id) {
