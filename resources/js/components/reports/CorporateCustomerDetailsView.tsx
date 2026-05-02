@@ -351,7 +351,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
     const contactIdentifierType = (formData.contactIdentifierType ?? "").toString().trim();
     const contactnationality = (data.contactNationality ?? "").toString().trim();
     const contactcountry = (data.contactCountry ?? "").toString().trim();
-    const exemptTypes = [  "SINGAPOREAN (NRIC)", "DRIVING LICENSE","PERMANENT RESIDENT (NRIC)", "MALAYSIAN IC", "OTHERS"];
+    const exemptTypes = [  "13527", "13526","13528", "13521", "13520"];
     
 
     if (!data.name.trim()) errors.push("Company Name is required");
@@ -400,12 +400,12 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
 
   const validateBeneficiary = (bene: any) => {
     const errors: string[] = [];
-    const bankName = (bene.bankName ?? "").toString().trim();
+    const country = (bene.country ?? "").toString().trim();
 
     if (!bene.name.trim()) errors.push("Beneficiary Name is required");
-    if (!bene.country.trim()) errors.push("Beneficiary Country is required");
+    //if (!bene.country.trim()) errors.push("Beneficiary Country is required");
+    if (!country) {errors.push("Beneficiary Country is required");}
     //if (!bene.bankName.trim()) errors.push("Bank Name is required");
-    if (!bankName) {errors.push("Bank Name is required");}
     if (!bene.bankBranch.trim()) errors.push("Bank Branch is required");
     if (!bene.bankAccountNumber.trim()) errors.push("Bank Account Number is required");
     if (bene.screeningType === null || bene.screeningType === undefined) {errors.push("Screening Type is required");}
@@ -497,7 +497,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
     }
   };
 
-  const handleBeneInputChange = (field: string, value: string) => {
+  const handleBeneInputChange = (field: string, value: string|number) => {
     setBeneFormData(prev => ({ ...prev, [field]: value }));
   };
 
@@ -770,7 +770,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       />
                     </div>
                     <div>
-                      <Label htmlFor="type" className="text-sm">Type</Label>
+                      <Label htmlFor="type" className="text-sm">Type <span className="text-red-500">*</span></Label>
                       <Select2
                         id="type"
                         classNamePrefix="select"
@@ -857,8 +857,8 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       id="country"
                       classNamePrefix="select"
                       options={countryOptions}
-                      value={countryOptions.find(opt => opt.label === formData.country)}
-                      onChange={(selected) => handleInputChange("country", selected?.label)}
+                      value={countryOptions.find(opt => opt.value === Number(formData.country))}
+                      onChange={(selected) => handleInputChange("country", selected ? Number(selected.value) : null)}
                       placeholder="SELECT COUNTRY"
                       className="uppercase"
                     />
@@ -1051,8 +1051,8 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       id="nationality"
                       classNamePrefix="select"
                       options={nationalityOptions}
-                      value={nationalityOptions.find(opt => opt.label === formData.repNationality)}
-                      onChange={(selected) => handleInputChange("repNationality", selected?.label)}
+                      value={nationalityOptions.find(opt => opt.value === Number(formData.repNationality))}
+                      onChange={(selected) => handleInputChange("repNationality", selected ? Number(selected.value) : null)}
                       placeholder="SELECT NATIONALITY"
                       className="uppercase"
                     />
@@ -1079,8 +1079,8 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                           id="id_type"
                           classNamePrefix="select"
                           options={identifierOptions}
-                          value={identifierOptions.find(opt => opt.label === formData.repIdentifierType)}
-                          onChange={(selected) => handleInputChange("repIdentifierType", selected?.label ?? "")}
+                          value={identifierOptions.find(opt => opt.value === Number(formData.repIdentifierType))}
+                          onChange={(selected) => handleInputChange("repIdentifierType", selected ? Number(selected.value) : null)}
                           placeholder="SELECT IDENTIFIER TYPE"
                           className="uppercase"
                         />
@@ -1119,8 +1119,8 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       id="repCountry"
                       classNamePrefix="select"
                       options={countryOptions}
-                      value={countryOptions.find(opt => opt.label === formData.repCountry)}
-                      onChange={(selected) => handleInputChange("repCountry", selected?.label)}
+                      value={countryOptions.find(opt => opt.value === Number(formData.repCountry))}
+                      onChange={(selected) => handleInputChange("repCountry", selected ? Number(selected.value) : null)}
                       placeholder="SELECT COUNTRY"
                       className="uppercase"
                     />
@@ -1402,8 +1402,8 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                   id="contactNationality"
                   classNamePrefix="select"
                   options={nationalityOptions}
-                  value={nationalityOptions.find(opt => opt.label === formData.contactNationality)}
-                  onChange={(selected) => handleInputChange("contactNationality", selected?.label)}
+                  value={nationalityOptions.find(opt => opt.value === Number(formData.contactNationality))}
+                  onChange={(selected) => handleInputChange("contactNationality", selected ? Number(selected.value) : null)}
                   placeholder="SELECT NATIONALITY"
                   className="uppercase"
                 />
@@ -1430,8 +1430,8 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                       id="contactIdentifierType"
                       classNamePrefix="select"
                       options={identifierOptions}
-                      value={identifierOptions.find(opt => opt.label === formData.contactIdentifierType)}
-                      onChange={(selected) => handleInputChange("contactIdentifierType", selected?.label ?? "")}
+                      value={identifierOptions.find(opt => opt.value === Number(formData.contactIdentifierType))}
+                      onChange={(selected) => handleInputChange("contactIdentifierType", selected ? Number(selected.value) : null)}
                       placeholder="SELECT IDENTIFIER TYPE"
                       className="uppercase"
                     />
@@ -1470,8 +1470,8 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                   id="contactCountry"
                   classNamePrefix="select"
                   options={countryOptions}
-                  value={countryOptions.find(opt => opt.label === formData.contactCountry)}
-                  onChange={(selected) => handleInputChange("contactCountry", selected?.label)}
+                  value={countryOptions.find(opt => opt.value === Number(formData.contactCountry))}
+                  onChange={(selected) => handleInputChange("contactCountry", selected ? Number(selected.value) : null)}
                   placeholder="SELECT COUNTRY"
                   className="uppercase"
                 />
@@ -1961,7 +1961,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                           value={beneFormData.name}
                           onChange={(e) => handleBeneInputChange('name', e.target.value.toUpperCase())}
                           placeholder="ENTER NAME"
-                          className="mt-1.5 uppercase"
+                          className="uppercase"
                         />
                       </div>
 
@@ -1976,7 +1976,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                           value={beneFormData.mobile_no}
                           onChange={(e) => handleBeneInputChange('mobile_no', e.target.value)}
                           placeholder="ENTER MOBILE NUMBER"
-                          className="mt-1.5 uppercase"
+                          className="uppercase"
                         />
                       </div>
 
@@ -1990,7 +1990,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                             value={beneFormData.address}
                             onChange={(e) => handleBeneInputChange('address', e.target.value.toUpperCase())}
                             placeholder="ENTER ADDRESS"
-                            className="mt-1.5 uppercase"
+                            className="uppercase"
                           />
                         </div>
                         <div className="col-span-1">
@@ -2002,7 +2002,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                             value={beneFormData.postalCode}
                             onChange={(e) => handleBeneInputChange('postalCode', e.target.value)}
                             placeholder="ENTER POSTAL CODE"
-                            className="mt-1.5 uppercase"
+                            className="uppercase"
                           />
                         </div>
                       </div>
@@ -2016,10 +2016,10 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                             id="bene-relationship"
                             classNamePrefix="select"
                             options={relationshipOptions}
-                            value={relationshipOptions.find(opt => opt.label === beneFormData.relationship)}
-                            onChange={(selected) => handleBeneInputChange("relationship", selected?.label)}
+                            value={relationshipOptions.find(opt => opt.value === beneFormData.relationship)}
+                            onChange={(selected) => handleBeneInputChange("relationship", selected?.value)}
                             placeholder="SELECT RELATION"
-                            className="mt-1.5 uppercase"
+                            className="uppercase"
                           />
                       </div>
 
@@ -2034,7 +2034,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                             value={screeningTypeOptions.find(opt => opt.value === beneFormData.screeningType)}
                             onChange={(selected) => handleBeneInputChange("screeningType", selected?.value)}
                             placeholder="SELECT SCREENING TYPE"
-                            className="mt-1.5 uppercase"
+                            className="uppercase"
                           />
                       </div>
                       </div>
@@ -2053,7 +2053,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                             value={selectedSwiftOption}
                             onChange={(selected) => {
                               setSelectedSwiftOption(selected || null);
-                              handleBeneInputChange('swiftCode', selected ? selected.value : '');
+                              handleBeneInputChange('swiftCode', selected ? selected.data?.id : '');
                               handleBeneInputChange('bankName', selected?.data?.bank_name || '');
                               handleBeneInputChange('bankBranch', selected?.data?.bank_branch || '');
 
@@ -2065,7 +2065,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
 
                                 if (found) {
                                   setSelectedCountryOption(found);
-                                  handleBeneInputChange('country', found.label);
+                                  handleBeneInputChange('country', found.value);
                                 }
                               }
                                                           
@@ -2083,7 +2083,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                           value={beneFormData.bankAccountNumber}
                           onChange={(e) => handleBeneInputChange('bankAccountNumber', e.target.value)}
                           placeholder="ACCOUNT NO"
-                          className="mt-1.5 uppercase"
+                          className="uppercase"
                         />
                       </div>
                       </div>
@@ -2091,14 +2091,14 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                         <Label htmlFor="bene-bankName" className="text-sm">
                           Bank Name <span className="text-red-500">*</span>
                         </Label>
-                        <Select2
+                        <Input
                           id="bene-bankName"
-                          classNamePrefix="select"
-                          options={bankOptions}
-                          value={bankOptions.find(opt => opt.label === beneFormData.bankName)}
-                          onChange={(selected) => handleBeneInputChange("bankName", selected?.label)}
-                          placeholder="SELECT BANK NAME"
-                          className="mt-1.5 uppercase"
+                          type="text"
+                          inputMode="text"
+                          value={beneFormData.bankName}
+                          onChange={(e) => handleBeneInputChange('bankName', e.target.value.toLocaleUpperCase())}
+                          placeholder="BANK NAME"
+                          className="uppercase"
                         />
                       </div>
 
@@ -2107,8 +2107,8 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                           Bank Branch Address <span className="text-red-500">*</span>
                         </Label>
                         <Input
-                          id="bankBranch"
-                          className="mt-2"
+                          id="bene-bankBranch"
+                          className="uppercase"
                           type="text"
                           inputMode="text"
                           value={beneFormData.bankBranch}
@@ -2124,14 +2124,14 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                         </Label>
                         <Select2
                           id="bene_country"
-                          className=""
+                          className="uppercase"
                           classNamePrefix="select"
                           options={countryOptions}
                           placeholder="Select Country"
                           value={selectedCountryOption}
                           onChange={(selected) => {
                             setSelectedCountryOption(selected || null);
-                            handleBeneInputChange('country', selected ? selected.label : '');
+                            handleBeneInputChange('country', selected ? selected.value : '');
                           }}
                         />
                         </div>

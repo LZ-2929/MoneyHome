@@ -249,7 +249,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
     const country = (data.country ?? "").toString().trim();
     const IdentifierType = (formData.id_type ?? "").toString().trim();
     const nationality = (data.nationality ?? "").toString().trim();
-    const exemptTypes = [  "SINGAPOREAN (NRIC)", "DRIVING LICENSE","PERMANENT RESIDENT (NRIC)", "MALAYSIAN IC", "OTHERS"];
+    const exemptTypes = [  "13527", "13526","13528", "13521", "13520"];
 
     if (!data.name.trim()) errors.push("Name is required");
     if (!data.ic.trim()) errors.push("NRIC No. is required");
@@ -624,8 +624,8 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                       id="nationality"
                       classNamePrefix="select"
                       options={nationalityOptions}
-                      value={nationalityOptions.find(opt => opt.label === formData.nationality)}
-                      onChange={(selected) => handleInputChange("nationality", selected?.label)}
+                      value={nationalityOptions.find(opt => opt.value === Number(formData.nationality))}
+                      onChange={(selected) => handleInputChange("nationality", selected ? Number(selected.value) : null)}
                       placeholder="SELECT NATIONALITY"
                       className="uppercase"
                     />
@@ -639,8 +639,8 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                       id="id_type"
                       classNamePrefix="select"
                       options={identifierOptions}
-                      value={identifierOptions.find(opt => opt.label === formData.id_type)}
-                      onChange={(selected) => handleInputChange("id_type", selected?.label)}
+                      value={identifierOptions.find(opt => opt.value === Number(formData.id_type))}
+                      onChange={(selected) => handleInputChange("id_type", selected ? Number(selected.value) : null)}
                       placeholder="SELECT IDENTIFIER TYPE"
                       className="uppercase"
                     />
@@ -678,8 +678,8 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                     id="country"
                     classNamePrefix="select"
                     options={countryOptions}
-                    value={countryOptions.find(opt => opt.label === formData.country)}
-                    onChange={(selected) => handleInputChange("country", selected?.label)}
+                    value={countryOptions.find(opt => opt.value === Number(formData.country))}
+                    onChange={(selected) => handleInputChange("country", selected ? Number(selected.value) : null)}
                     placeholder="SELECT COUNTRY"
                     className="uppercase"
                   />
@@ -796,8 +796,8 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                         id="employmentType"
                         classNamePrefix="select"
                         options={employmentOptions}
-                        value={employmentOptions.find(opt => opt.label === formData.employmentType)}
-                        onChange={(selected) => handleInputChange("employmentType", selected?.label)}
+                        value={employmentOptions.find(opt => opt.value === Number(formData.employmentType))}
+                        onChange={(selected) => handleInputChange("employmentType", selected ? Number(selected.value) : null)}
                         placeholder="SELECT EMPLOYMENT TYPE"
                         className="uppercase"
                       />
@@ -809,8 +809,8 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                         id="sourceOfIncome"
                         classNamePrefix="select"
                         options={sourceOfIncomeOptions}
-                        value={sourceOfIncomeOptions.find(opt => opt.label === formData.sourceOfIncome)}
-                        onChange={(selected) => handleInputChange("sourceOfIncome", selected?.label)}
+                        value={sourceOfIncomeOptions.find(opt => opt.value === Number(formData.sourceOfIncome))}
+                        onChange={(selected) => handleInputChange("sourceOfIncome", selected ? Number(selected.value) : null)}
                         placeholder="SELECT INCOME TYPE"
                         className="uppercase"
                       />
@@ -883,7 +883,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
 
                 {/* Referral Section */}
                 <Card className="p-4 mt-4">
-                  <h3 className="text-lg font-medium mb-6 border-b flex items-center gap-2">
+                  <h3 className="text-lg font-medium border-b flex items-center gap-2">
                     <User2 className="w-5 h-5 text-blue-600" />
                     Referral
                   </h3>
@@ -953,6 +953,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                     )
                   }
                 </Card>
+                
               </div>
 
               
@@ -960,14 +961,14 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
           </div>
           {/* Documents Upload */}
           <Card className="p-6">
-            <h3 className="text-lg font-medium mb-6 pb-3 border-b flex items-center gap-2">
+            <h3 className="text-lg font-medium border-b flex items-center gap-2">
               <Upload className="w-5 h-5 text-blue-600" />
               Upload Documents
             </h3>
             <div className="grid grid-cols-2 gap-6">
               {/* NRIC Front */}
               <div>
-                <Label className="text-sm font-medium mb-2 block">
+                <Label className="text-sm font-medium block">
                   NRIC Front <span className="text-red-500">*</span>
                 </Label>
                 <div className="relative">
@@ -1012,7 +1013,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
 
               {/* NRIC Back */}
               <div>
-                <Label className="text-sm font-medium mb-2 block">
+                <Label className="text-sm font-medium block">
                   NRIC Back <span className="text-red-500">*</span>
                 </Label>
                 <div className="relative">
@@ -1056,7 +1057,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
 
               {/* Customer Photo */}
               <div>
-                <Label className="text-sm font-medium mb-2 block">
+                <Label className="text-sm font-medium block">
                   Customer Photo <span className="text-red-500">*</span>
                 </Label>
                 <div className="relative">
@@ -1100,7 +1101,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
 
               {/* MOM Document */}
               <div>
-                <Label className="text-sm font-medium mb-2 block">
+                <Label className="text-sm font-medium block">
                   MOM Document
                 </Label>
                 <div className="relative">
@@ -1144,7 +1145,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
 
               {/* Address Proof Document */}
               <div>
-                <Label className="text-sm font-medium mb-2 block">
+                <Label className="text-sm font-medium block">
                   Address Proof Document
                 </Label>
                 <div className="relative">
@@ -1188,7 +1189,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
 
               {/* Additional Documents */}
               <div>
-                <Label className="text-sm font-medium mb-2 block">
+                <Label className="text-sm font-medium block">
                   Additional Documents
                 </Label>
                 <div className="relative">
@@ -1259,7 +1260,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                           value={beneFormData.name}
                           onChange={(e) => handleBeneInputChange('name', e.target.value.toUpperCase())}
                           placeholder="ENTER NAME"
-                          className="mt-1.5 uppercase"
+                          className="uppercase"
                         />
                       </div>
                       <div>
@@ -1273,7 +1274,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                           value={beneFormData.mobile_no}
                           onChange={(e) => handleBeneInputChange('mobile_no', e.target.value)}
                           placeholder="ENTER MOBILE NUMBER"
-                          className="mt-1.5 uppercase"
+                          className="uppercase"
                         />
                       </div>
 
@@ -1287,7 +1288,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                             value={beneFormData.address}
                             onChange={(e) => handleBeneInputChange('address', e.target.value.toUpperCase())}
                             placeholder="ENTER ADDRESS"
-                            className="mt-1.5 uppercase"
+                            className="uppercase"
                           />
                         </div>
                         <div className="col-span-1">
@@ -1299,7 +1300,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                             value={beneFormData.postalCode}
                             onChange={(e) => handleBeneInputChange('postalCode', e.target.value)}
                             placeholder="ENTER POSTAL CODE"
-                            className="mt-1.5 uppercase"
+                            className="uppercase"
                           />
                         </div>
                       </div>
@@ -1313,10 +1314,10 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                             id="bene-relationship"
                             classNamePrefix="select"
                             options={relationshipOptions}
-                            value={relationshipOptions.find(opt => opt.label === beneFormData.relationship)}
-                            onChange={(selected) => handleBeneInputChange("relationship", selected?.label)}
+                            value={relationshipOptions.find(opt => opt.value === beneFormData.relationship)}
+                            onChange={(selected) => handleBeneInputChange("relationship", selected?.value)}
                             placeholder="SELECT RELATION"
-                            className="mt-1.5 uppercase"
+                            className="uppercase"
                           />
                         </div>
                         <div>
@@ -1330,7 +1331,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                             value={screeningTypeOptions.find(opt => opt.value === beneFormData.screeningType)}
                             onChange={(selected) => handleBeneInputChange("screeningType", selected?.value)} // stores 0 or 1
                             placeholder="SELECT SCREENING TYPE"
-                            className="mt-1.5 uppercase"
+                            className="uppercase"
                           />
                         </div>
                       </div>
@@ -1361,7 +1362,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
 
                                 if (found) {
                                   setSelectedCountryOption(found);
-                                  handleBeneInputChange('country', found.label);
+                                  handleBeneInputChange('country', found.value);
                                 }
                               }
                                                           
@@ -1379,7 +1380,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                             value={beneFormData.bankAccountNumber}
                             onChange={(e) => handleBeneInputChange('bankAccountNumber', e.target.value)}
                             placeholder="ACCOUNT NO"
-                            className="mt-1.5 uppercase"
+                            className="uppercase"
                           />
                         </div>
                       </div>
@@ -1390,12 +1391,11 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                         </Label>
                         <Input
                           id="bankName"
-                          className="mt-2"
                           type="text"
                           inputMode="text"
                           value={beneFormData.bankName}
                           onChange={(e) => handleBeneInputChange('bankName', e.target.value.toLocaleUpperCase())}
-                          placeholder="Bank Name"
+                          placeholder="BANK NAME"
                         />
                       </div>
 
@@ -1405,12 +1405,11 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                         </Label>
                         <Input
                           id="bankBranch"
-                          className="mt-2"
                           type="text"
                           inputMode="text"
                           value={beneFormData.bankBranch}
                           onChange={(e) => handleBeneInputChange('bankBranch', e.target.value.toLocaleUpperCase())}
-                          placeholder="Bank Branch"
+                          placeholder="BANK BRANCH ADDRESS"
                         />
                       </div>
 
@@ -1421,14 +1420,14 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                           </Label>
                           <Select2
                           id="bene_country"
-                          className=""
+                          className="uppercase"
                           classNamePrefix="select"
                           options={countryOptions}
-                          placeholder="Select Country"
+                          placeholder="SELECT COUNTRY"
                           value={selectedCountryOption}
                           onChange={(selected) => {
                             setSelectedCountryOption(selected || null);
-                            handleBeneInputChange('country', selected ? selected.label : '');
+                            handleBeneInputChange('country', selected ? selected.value : '');
                           }}
                         />
                         </div>
