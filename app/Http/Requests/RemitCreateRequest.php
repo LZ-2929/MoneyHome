@@ -27,8 +27,11 @@ class RemitCreateRequest extends FormRequest
             'collection_type'       => 'required|integer', //0 bank 1 cash 2 wallet
 
             'customer_id'           => 'required|integer',
+            'customer_type'         => 'required|integer', //0customer 1 company
+
             'customer_code'         => 'nullable|string',
             'customer_name'         => 'required|string',
+            'customer_nric'         => 'required|string',
             'customer_mobile'       => 'required|string',
             'customer_nationality'  => 'required|string',
             'customer_address'      => 'required|string',
@@ -55,7 +58,8 @@ class RemitCreateRequest extends FormRequest
             'beneficiary_postcode'  => 'nullable|string',
             'beneficiary_phone'     => 'required|string',
 
-            'beneficiary_country'   => 'required|integer',
+            'beneficiary_country'   => 'required|string',
+            'beneficiary_country_id'   => 'required|integer',
 
             'swiftCodeId'           => 'nullable|integer',
             'swiftCode'             => 'nullable|string',

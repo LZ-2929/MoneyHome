@@ -145,7 +145,41 @@ class RemitController extends Controller
             return response()->json(['error' => 'Base currency not exist in categories.'], 400);
         }
         
-        // return response()->json(['baseCurrencyId' => $baseCurrencyId]);
+        // Check BENE exist or not, not exist create!
+        $beneficiaryId = (int) ($data['beneficiary_id'] ?? 0);
+        
+        if ($beneficiaryId === 0) {
+
+            $beneficiaryTable = (int) $data['customer_type'] === 1
+            ? 'corporate_customer_beneficiaries'
+            : 'cash_customer_beneficiaries';
+
+            $customerColumn = (int) $data['customer_type'] === 1
+            ? 'corporate_customer_id'
+            : 'cash_customer_id';
+
+            $beneficiaryId = DB::table($beneficiaryTable)->insertGetId([
+                $customerColumn => $data['customer_id'],
+                // 'beneType' => $data['screening_id'],
+                'name' => $data['beneficiary_name'],
+                'mobile_no' => $data['beneficiary_phone'],
+                'country' => $data['beneficiary_country_id'],
+                'address' => strtoupper(trim($data['beneficiary_address'])),
+                'postalCode' => $data['beneficiary_postcode'],
+                'bankName' => strtoupper($data["bank_name"]),
+                'swiftCode' => $data['swiftCodeId'],
+                'bankBranch' => strtoupper(trim($data['bank_branch'])),
+                'bankAccountNumber' => $data["bank_account_number"],
+                'relationship' => $data['relationship_id'],
+                'sourceOfFund' => $data['source_fund_id'],
+                'screeningType' => $data['screening_id'],
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+                        
+        }
+
+
 
         $remit = Remits::create([
 
@@ -154,10 +188,13 @@ class RemitController extends Controller
             'trans_origin' => $data["trans_origin"],
 
             'customer_id' => $data["customer_id"],
+            'customer_type' => $data["customer_type"],
+
             'customer_code' => $data["customer_code"],
             'customer_name' => $data["customer_name"],
-            'customer_mobile' => $data["customer_mobile"],
-            'customer_nationality' => $data["customer_nationality"],
+            'customer_nric' => $data["customer_nric"],
+            'customer_mobile_no' => $data["customer_mobile"],
+            'customer_nationality_name' => $data["customer_nationality"],
             'customer_address' => $data["customer_address"],
 
             'buy_curr' => $baseCurrencyId,
@@ -182,7 +219,8 @@ class RemitController extends Controller
             'beneficiary_postal_code' => $data["beneficiary_postcode"], 
             'beneficiary_mobile_no' => $data["beneficiary_phone"], 
 
-            'beneficiary_country_id' => $data["beneficiary_country"], 
+            'beneficiary_country_id' => $data["beneficiary_country_id"], 
+            'beneficiary_country_name' => $data["beneficiary_country"], 
 
             'beneficiary_swiftcode_id' => $data["swiftCodeId"], 
             'beneficiary_swiftcode' => strtoupper($data["swiftCode"]), 

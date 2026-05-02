@@ -192,6 +192,12 @@
       : $remit->rate_exchange;
   @endphp
 
+  @php
+  $paymentText = $remit->payment_details
+      ->map(fn($p) => strtoupper($p->paid_mode) . ' ' . number_format($p->paid_amount, 2))
+      ->implode(', ');
+  @endphp
+
   <div class="page">
 
     <!-- HEADER ------------------------------------------------------------------------------------------------------------------------------------>
@@ -238,6 +244,7 @@
             <tr><td class="col-name">Mobile</td>                          <td class="td-colon" valign="top">:</td><td valign="top">{{ $remit->customer_mobile_no ?? '' }}</td></tr>
             <tr><td class="col-name">Nationality</td>                     <td class="td-colon" valign="top">:</td><td valign="top">{{ $remit->customer_nationality_name ?? '' }}</td></tr>
             <tr><td class="col-name" valign="top">Address</td>            <td class="td-colon" valign="top">:</td><td valign="top">{{ $remit->customer_address ?? '' }}</td></tr>
+            <tr><td class="col-name" valign="top">Pay Mode</td>           <td class="td-colon" valign="top">:</td><td valign="top">{{ $paymentText }}</td></tr>
 
           </table>
         </div>
@@ -369,6 +376,7 @@
             <tr><td class="col-name">Mobile</td>                          <td class="td-colon" valign="top">:</td><td valign="top">{{ $remit->customer_mobile_no ?? '' }}</td></tr>
             <tr><td class="col-name">Nationality</td>                     <td class="td-colon" valign="top">:</td><td valign="top">{{ $remit->customer_nationality_name ?? '' }}</td></tr>
             <tr><td class="col-name" valign="top">Address</td>            <td class="td-colon" valign="top">:</td><td valign="top">{{ $remit->customer_address ?? '' }}</td></tr>
+            <tr><td class="col-name" valign="top">Pay Mode</td>           <td class="td-colon" valign="top">:</td><td valign="top">{{ $paymentText }}</td></tr>
 
           </table>
         </div>

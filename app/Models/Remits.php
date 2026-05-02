@@ -22,6 +22,7 @@ class Remits extends Model
         'trans_origin',
         
         'customer_id',
+        'customer_type',
         'customer_code',
         'customer_name',
         'customer_mobile_no',
