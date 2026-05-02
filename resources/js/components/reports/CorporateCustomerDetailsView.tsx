@@ -405,7 +405,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
     if (!bene.name.trim()) errors.push("Beneficiary Name is required");
     //if (!bene.country.trim()) errors.push("Beneficiary Country is required");
     if (!country) {errors.push("Beneficiary Country is required");}
-    //if (!bene.bankName.trim()) errors.push("Bank Name is required");
+    if (!bene.bankName.trim()) errors.push("Bank Name is required");
     if (!bene.bankBranch.trim()) errors.push("Bank Branch is required");
     if (!bene.bankAccountNumber.trim()) errors.push("Bank Account Number is required");
     if (bene.screeningType === null || bene.screeningType === undefined) {errors.push("Screening Type is required");}
@@ -2218,11 +2218,18 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                           <TableRow key={bene.id} className="hover:bg-gray-50">
                             <TableCell className="text-muted-foreground">{index + 1}</TableCell>
                             <TableCell className="font-medium">{bene.name}</TableCell>
-                            <TableCell>{bene.relationship}</TableCell>
+                            <TableCell>
+                              {relationshipOptions.find(opt => Number(opt.value) === Number(bene.relationship))?.label || bene.relationship}
+                            </TableCell>
                             <TableCell>{bene.mobile_no}</TableCell>
+                            <TableCell className="font-mono text-sm">
+                              {swiftCodeOptions.find(opt => Number(opt.value) === Number(bene.swiftCode))?.code || '-'}
+                            </TableCell>
                             <TableCell>{bene.bankName}</TableCell>
                             <TableCell className="font-mono text-sm">{bene.bankAccountNumber}</TableCell>
-                            <TableCell>{bene.country}</TableCell>
+                            <TableCell>
+                              {countryOptions.find(opt => Number(opt.value) === Number(bene.country))?.label || bene.country}
+                            </TableCell>
                             <TableCell>
                               <div className="flex items-center justify-center gap-2">
                                 <Button

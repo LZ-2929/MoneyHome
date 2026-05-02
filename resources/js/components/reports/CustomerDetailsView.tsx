@@ -1350,7 +1350,7 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                             value={selectedSwiftOption}
                             onChange={(selected) => {
                               setSelectedSwiftOption(selected || null);
-                              handleBeneInputChange('swiftCode', selected ? selected.value : '');
+                              handleBeneInputChange('swiftCode', selected ? selected.data?.id : '');
                               handleBeneInputChange('bankName', selected?.data?.bank_name || '');
                               handleBeneInputChange('bankBranch', selected?.data?.bank_branch || '');
 
@@ -1492,14 +1492,13 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                         <TableHead className="w-12">S.No</TableHead>
                         <TableHead>Name</TableHead>
                         <TableHead>Mobile Number</TableHead>
-                        <TableHead>Country</TableHead>
+                        <TableHead>Relationship</TableHead>
                         {/*<TableHead>Address</TableHead>
                         <TableHead>Postal Code</TableHead> */}
                         <TableHead>Bank Name</TableHead>
                         <TableHead>Account Number</TableHead>
                         <TableHead>Swift Code</TableHead>
-                        <TableHead>Bank Branch</TableHead>
-                        <TableHead>Relationship</TableHead>
+                        <TableHead>Country</TableHead>
                         <TableHead>Screening Type</TableHead>
                         <TableHead className="text-center w-32">Actions</TableHead>
                       </TableRow>
@@ -1517,14 +1516,19 @@ export function CustomerDetailsView({ customer,editState, onClose, uploadedFiles
                             <TableCell className="text-muted-foreground">{index + 1}</TableCell>
                             <TableCell className="font-medium">{bene.name}</TableCell>
                             <TableCell>{bene.mobile_no}</TableCell>
-                            <TableCell>{bene.country}</TableCell>
+                            <TableCell>
+                              {relationshipOptions.find(opt => Number(opt.value) === Number(bene.relationship))?.label || bene.relationship}
+                            </TableCell>
                             {/**<TableCell className="max-w-xs truncate">{bene.address}</TableCell>
                             <TableCell>{bene.postalCode || '-'}</TableCell>*/}
                             <TableCell>{bene.bankName}</TableCell>
                             <TableCell className="font-mono text-sm">{bene.bankAccountNumber}</TableCell>
-                            <TableCell className="font-mono text-sm">{bene.swiftCode || '-'}</TableCell>
-                            <TableCell>{bene.bankBranch}</TableCell>
-                            <TableCell>{bene.relationship}</TableCell>
+                            <TableCell className="font-mono text-sm">
+                              {swiftCodeOptions.find(opt => Number(opt.value) === Number(bene.swiftCode))?.code || '-'}
+                            </TableCell>
+                            <TableCell>
+                              {countryOptions.find(opt => Number(opt.value) === Number(bene.country))?.label || bene.country}
+                            </TableCell>
                             <TableCell>
                               <Badge variant={bene.screeningType === 0 ? "default" : 1}>
                                 {screeningTypeLabels[bene.screeningType]}

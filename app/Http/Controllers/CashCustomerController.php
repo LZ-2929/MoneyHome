@@ -20,7 +20,7 @@ class CashCustomerController extends Controller
 {
     public function index(CashCustomerListRequest $request)
     {
-        $r = CashCustomer::query()->with(['location', 'additionalDocs']);
+        $r = CashCustomer::query()->with(['location', 'additionalDocs', 'identifierType']);
         
         $this->applySearchFilter($r, $request, 'nameQuery', ['name']);
         $this->applySearchFilter($r, $request, 'phoneQuery', ['telephone_no', 'mobile_no']);

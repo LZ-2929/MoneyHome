@@ -71,4 +71,9 @@ class CashCustomer extends Model
     {
         return $this->hasMany(CashCustomerAdditionalDocument::class, 'cash_customer_id');
     }
+
+    public function identifierType()
+    {
+        return $this->belongsTo(Category::class, 'id_type');
+    }
 }
