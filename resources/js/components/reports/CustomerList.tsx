@@ -785,7 +785,7 @@ export function CustomerList() {
                             {customer.dob}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
-                            {customer.id_type}
+                            {customer.id_type_code || customer.id_type}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
                             {customer.ic}

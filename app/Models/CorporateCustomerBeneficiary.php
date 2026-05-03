@@ -13,6 +13,9 @@ class CorporateCustomerBeneficiary extends Model
     ];
     
     protected $casts = [
+        'country' => 'integer',
+        'relationship' => 'integer',
+        'swiftCode' => 'integer',
         'screeningType' => 'integer',
     ];
 

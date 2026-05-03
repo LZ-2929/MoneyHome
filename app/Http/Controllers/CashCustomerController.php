@@ -20,7 +20,7 @@ class CashCustomerController extends Controller
 {
     public function index(CashCustomerListRequest $request)
     {
-        $r = CashCustomer::query()->with(['location', 'additionalDocs']);
+        $r = CashCustomer::query()->with(['location', 'additionalDocs', 'identifierType']);
         
         $this->applySearchFilter($r, $request, 'nameQuery', ['name']);
         $this->applySearchFilter($r, $request, 'phoneQuery', ['telephone_no', 'mobile_no']);
@@ -204,14 +204,14 @@ class CashCustomerController extends Controller
             'id' => 'nullable|integer|exists:cash_customer_beneficiaries,id',
             'name' => 'required|string|max:255',
             'mobile_no' => 'required|string|max:50',
-            'country' => 'nullable|string|max:100',
+            'country' => 'nullable|integer',
             'address' => 'nullable|string|max:255',
             'postalCode' => 'nullable|string|max:20',
             'bankName' => 'nullable|string|max:255',
             'bankAccountNumber' => 'nullable|string|max:50',
-            'swiftCode' => 'nullable|string|max:50',
+            'swiftCode' => 'nullable|integer',
             'bankBranch' => 'nullable|string|max:255',
-            'relationship' => 'nullable|string|max:100',
+            'relationship' => 'nullable|integer',
             'sourceOfFund' => 'nullable|string|max:255',
             'screeningType' => 'nullable|in:0,1',
         ]);
