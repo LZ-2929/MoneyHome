@@ -18,13 +18,17 @@ class RunScreeningJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     protected $remitId;
+    protected $isBene; // null = both, 0 = customer, 1 = beneficiary
 
     /**
      * Create a new job instance.
      */
-    public function __construct(int $remitId)
+    // 0 = customer only
+    // 1 = beneficiary only
+    public function __construct(int $remitId, ?int $isBene = null)
     {
         $this->remitId = $remitId;
+        $this->isBene = $isBene;
     }
 
     public function tries(): int
@@ -61,8 +65,15 @@ class RunScreeningJob implements ShouldQueue
         $remit = Remits::find($this->remitId);
         if (!$remit) return;
 
-        $this->processScreening($remit, $remit->customer_screening_result_id, 'customer_screening');
-        $this->processScreening($remit, $remit->beneficiary_screening_result_id, 'beneficiary_screening');
+        if ($this->isBene === null || (int) $this->isBene === 0) {
+            $this->processScreening($remit, $remit->customer_screening_result_id, 'customer_screening');
+        }
+        
+        if ($this->isBene === null || (int) $this->isBene === 1) {
+            $this->processScreening($remit, $remit->beneficiary_screening_result_id, 'beneficiary_screening');
+        }
+        // $this->processScreening($remit, $remit->customer_screening_result_id, 'customer_screening');
+        // $this->processScreening($remit, $remit->beneficiary_screening_result_id, 'beneficiary_screening');
 
     }
 
@@ -70,7 +81,7 @@ class RunScreeningJob implements ShouldQueue
     {
         if (!$screeningId) {
             $remit->update([
-            $remitStatusColumn => 4, // failed
+                $remitStatusColumn => 4, // failed
             ]);
 
             return;
@@ -80,7 +91,7 @@ class RunScreeningJob implements ShouldQueue
 
         if (!$screening) {
             $remit->update([
-            $remitStatusColumn => 4, // failed
+                $remitStatusColumn => 4, // failed
             ]);
 
             return;
@@ -94,12 +105,13 @@ class RunScreeningJob implements ShouldQueue
             $apiResult = [
                 'hit_count' => 0,
                 'category' => null,
-                'result_text' => 'No match found',
+                'result_text' => 'No match found in API',
             ];
 
             $status = $this->determineStatus($apiResult);
 
             $screening->update([
+                'status' => 0,
                 'status' => $status,
                 'category' => $apiResult['category'] ?? null,
                 'result_text' => $apiResult['result_text'] ?? null,
@@ -131,16 +143,33 @@ class RunScreeningJob implements ShouldQueue
 
     public function failed(\Throwable $e): void
     {
-    $remit = Remits::find($this->remitId);
+        $remit = Remits::find($this->remitId);
 
-    if (!$remit) {
-        return;
-    }
+        if (!$remit) {
+            return;
+        }
+        
+        $updates = [];
 
-    $remit->update([
-        'customer_screening' => $remit->customer_screening == 5 ? 4 : $remit->customer_screening,
-        'beneficiary_screening' => $remit->beneficiary_screening == 5 ? 4 : $remit->beneficiary_screening,
-    ]);
+        if ($this->isBene === null || (int) $this->isBene === 0) {
+            if ((int) $remit->customer_screening === 5) {
+            $updates['customer_screening'] = 4;
+            }
+        }
+
+        if ($this->isBene === null || (int) $this->isBene === 1) {
+            if ((int) $remit->beneficiary_screening === 5) {
+            $updates['beneficiary_screening'] = 4;
+            }
+        }
+
+        if (!empty($updates)) {
+            $remit->update($updates);
+        }        
+        // $remit->update([
+        //     'customer_screening' => $remit->customer_screening == 5 ? 4 : $remit->customer_screening,
+        //     'beneficiary_screening' => $remit->beneficiary_screening == 5 ? 4 : $remit->beneficiary_screening,
+        // ]);
     }
 
 

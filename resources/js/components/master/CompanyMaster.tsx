@@ -505,8 +505,20 @@ export function CompanyMaster() {
               </div>
             </div>
 
+            <div className='mt-4 mb-4 text-right'> 
+              <PermissionView permission="edit" permissions={userPermissions}>
+              <Button 
+                className="gap-2 bg-[#1E88E5] hover:bg-[#1976D2] transition-all duration-200 shadow-md hover:shadow-lg"
+                onClick={handleSave}
+              >
+                <Save className="w-4 h-4" />
+                Save Changes
+              </Button>
+              </PermissionView>              
+            </div>
+
             {/* Branches Section */}
-            <div className="border-t pt-8 mt-4 p-4" >
+            <div className="border-t pt-8 mt-8 p-4" >
               <div className="flex items-center justify-between mb-6">
                 <h3 className="text-lg font-semibold text-sidebar-foreground">
                   Branches

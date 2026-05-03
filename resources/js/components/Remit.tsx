@@ -32,6 +32,7 @@ import { PaymentDetailsModal } from './PaymentDetailsView';
 import categoryService from '@/services/categoryServices';
 import userService from '@/services/userServices';
 import remitService from '@/services/remitServices';
+import screeningService from '@/services/screeningServices';
 
 import { toast } from 'sonner';
 import Swal from 'sweetalert2';
@@ -45,6 +46,7 @@ import { PermissionView } from '@/components/PermissionView'
 
 
 import { formatNumber, formatMoney, stripMoneyFormat, formatMoneyInput, formatRateInput } from '../utils/numberUtils';
+import { formatDateFull, formatDateShort } from '../utils/dateUtils';
 
 type CustomerOption = {
   value: string;
@@ -123,7 +125,7 @@ export function Remit({ initialView = null }: RemitProps) {
 //  const [selectedUnpostTransactions, setSelectedUnpostTransactions] = useState<string[]>([]);
   const [selectedUnpostTransactions, setSelectedUnpostTransactions] = useState<any[]>([]);
   const [showAssignAgentDialog, setShowAssignAgentDialog] = useState(false);
-  const [showScreeningDialog, setShowScreeningDialog] = useState(false);
+
   const [assignAgentData, setAssignAgentData] = useState({
     assignType: '', 
     agentCode: '',
@@ -1560,6 +1562,179 @@ export function Remit({ initialView = null }: RemitProps) {
   };
 
 
+  //SCREENING 
+  const [showScreeningDialog, setShowScreeningDialog] = useState(false);
+  const [selectedScreening, setSelectedScreening] = useState<any>(null);
+  const [screeningRemarks, setScreeningRemarks] = useState('');
+  const isReviewed = selectedScreening?.status === 1 || selectedScreening?.status === 2;
+
+  const openScreeningDialog = async (
+      type: 'customer' | 'beneficiary', 
+      transaction: any
+    ) => {
+
+    const isBeneficiary = type === 'customer' ? 0 : 1;
+
+    setSelectedScreening({
+      type,
+      remit_code : transaction.remit_code,
+      created_at : transaction.created_at,
+      name: type === 'customer'
+        ? transaction.customer?.name
+        : transaction.beneficiary?.name,
+      status: type === 'customer'
+        ? transaction.customer?.screening
+        : transaction.beneficiary?.screening,
+      screeningId: type === 'customer'
+        ? transaction.customer_screening_result_id
+        : transaction.beneficiary_screening_result_id,
+      score: 0,
+      screening_id : 0,
+      remit_id : 0,
+    });
+
+    try {
+      const res = await screeningService.getByRemit(
+        transaction.id,
+        isBeneficiary
+      );
+
+      const data = res.data.data;
+
+      let remark = "";
+      if (data.is_manual){
+        remark = data.result_text;
+        setScreeningRemarks(remark);
+      }
+
+      setSelectedScreening((prev: any) => ({
+        ...prev,
+        ...data,
+        score: Math.round(Number(data?.score_match ?? 0)),
+        screening_id: data?.id,
+        remit_id : data?.remit_id,
+      }));
+
+    } catch (err) {
+      console.error('Error fetching screening:', err);
+    }
+    
+    setShowScreeningDialog(true);
+  };
+
+  const handleScreeningApprove = async () => {
+    if (!screeningRemarks || screeningRemarks.trim() === '') {
+      Swal.fire({
+        title: 'Error',
+        html: 'Approval remark is required',
+        icon: 'error',
+      });
+      return;
+    }
+
+    const isBene = selectedScreening.is_bene ? 1 : 0;
+
+    await screeningService.approve(
+      selectedScreening.id,
+      selectedScreening.remit_id,
+      isBene,
+      screeningRemarks
+    );
+
+    updateScreeningRowStatus(selectedScreening.remit_id, isBene, 1);
+
+    setSelectedScreening((prev: any) => ({
+      ...prev,
+      status: 1,
+      approved_status: 1,
+    }));
+
+    setShowScreeningDialog(false);
+    setScreeningRemarks('');
+
+    toast.success('Screening approved');
+  };
+
+
+  const handleScreeningReject = async () => {
+    if (!screeningRemarks || screeningRemarks.trim() === '') {
+      Swal.fire({
+        title: 'Error',
+        html: 'Rejection remark is required',
+        icon: 'error',
+      });
+      return;
+    }
+
+    const isBene = selectedScreening.is_bene ? 1 : 0;
+
+    await screeningService.reject(
+      selectedScreening.id,
+      selectedScreening.remit_id,
+      isBene,
+      screeningRemarks
+    );
+
+    updateScreeningRowStatus(selectedScreening.remit_id, isBene, 2);
+
+    setSelectedScreening((prev: any) => ({
+      ...prev,
+      status: 2,
+      approved_status: 2,
+    }));
+
+    setShowScreeningDialog(false);
+    setScreeningRemarks('');
+
+    toast.success('Screening rejected');
+  };
+
+
+  const handleScreeningNow = async () => {
+    try {
+      await screeningService.screenNow(
+        selectedScreening.remit_id,
+        selectedScreening.is_bene ? 1 : 0
+      );
+
+      // set UI to processing
+      setSelectedScreening((prev: any) => ({
+        ...prev,
+        status: 5,
+      }));
+
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+
+  const updateScreeningRowStatus = (remitId: number, isBene: number, status: number) => {
+    setTransactions((prev) =>
+      prev.map((transaction) => {
+        if (Number(transaction.id) !== Number(remitId)) return transaction;
+
+        if (Number(isBene) === 1) {
+          return {
+            ...transaction,
+            beneficiary: {
+              ...transaction.beneficiary,
+              screening: status,
+            },
+          };
+        }
+
+        return {
+          ...transaction,
+          customer: {
+            ...transaction.customer,
+            screening: status,
+          },
+        };
+      })
+    );
+  };  
+  
   return (
     <div className="p-8 max-w-[1800px] mx-auto">
       {/* Header */}
@@ -1933,7 +2108,7 @@ export function Remit({ initialView = null }: RemitProps) {
 
                     {/* DATE */}
                     <TableCell className='align-top'>
-                      <div>{transaction.created_at}</div>
+                      <div>{formatDateFull(transaction.created_at)}</div>
                       <div className="">{transaction.remit_code}</div>
                       <div className="text-xs text-green-600 flex items-center gap-1 mt-1">
                         {transaction.created_name?.toUpperCase()}
@@ -1988,9 +2163,9 @@ export function Remit({ initialView = null }: RemitProps) {
                           {transaction.buy?.name}
                         </Badge>
                         {transaction.customer?.screening === 1 ? (
-                          <Check className="w-5 h-5 text-green-600" />
+                          <Check className="w-5 h-5 text-green-600" onClick={() => openScreeningDialog('customer', transaction)} />
                         ) : (
-                          <X className="w-5 h-5 text-red-600" />
+                          <X className="w-5 h-5 text-red-600" onClick={() => openScreeningDialog('customer', transaction)} />
                         )}
                         
                       </div>
@@ -2006,9 +2181,9 @@ export function Remit({ initialView = null }: RemitProps) {
                           {transaction.sell?.name}
                         </Badge>
                         {transaction.beneficiary?.screening === 1 ? (
-                          <Check className="w-5 h-5 text-green-600" />
+                          <Check className="w-5 h-5 text-green-600" onClick={() => openScreeningDialog('beneficiary', transaction)} />
                         ) : (
-                          <X className="w-5 h-5 text-red-600" />
+                          <X className="w-5 h-5 text-red-600" onClick={() => openScreeningDialog('beneficiary', transaction)} />
                         )}                        
                         
                       </div>
@@ -2424,7 +2599,7 @@ export function Remit({ initialView = null }: RemitProps) {
 
                               const countryCode = countryOption?.code || '';
                               const nationalityCode = nationalityOption?.code || '';
-                              
+
                               handleInputChange('customerIC', selected.data.ic);
                               handleInputChange('customerName', selected.data.name);
                               handleInputChange('customerMobile', selected.data.mobile_no);
@@ -4433,8 +4608,117 @@ export function Remit({ initialView = null }: RemitProps) {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={showScreeningDialog} onOpenChange={setShowScreeningDialog}>
 
+      <Dialog open={showScreeningDialog} onOpenChange={setShowScreeningDialog}>
+        <DialogContent style={{ width: '900px', maxWidth: '90vw' }}>
+          <DialogHeader>
+            <DialogTitle>Screening Details</DialogTitle>
+          </DialogHeader>
+
+          {selectedScreening && (
+
+            <div className="space-y-4">
+
+              <table className='w-full' style={{ "border-bottom" : "1px solid #ccc" }}>
+                <tbody>
+                <tr>
+
+                  <td valign='top' style={{width: '80px'}}>
+                    <div style={{ "padding" : "10px", "margin" : "10px;", "border" : "1px solid #ccc", "border-radius" : "10px", "height" : "115px" }}>
+                      <div className='text-center font-bold' style={{ "font-size" : '18px' }}>SCORE</div>
+                      { selectedScreening.score < 85 ? (
+                      <div className="font-bold text-blue-600 text-center mb-4" style={{ 'font-size' : '50px', "position" : "relative", "margin-top" : "-9px" }}>
+                        {selectedScreening?.score ?? 0}
+                      </div>
+                      ) : (
+                      <div className="font-bold text-red-600 text-center mb-4" style={{ 'font-size' : '50px', "position" : "relative", "margin-top" : "-9px" }}>
+                        {selectedScreening?.score ?? 0}
+                      </div>
+                      )}
+                    </div>
+                  </td>  
+                  
+                  <td>&nbsp;</td>
+
+
+                  <td valign="top">
+                    <table>
+                      <tr><td style={{ "width" : "120px" }}><b>Name</b></td><td>{selectedScreening.name?.toUpperCase()}</td></tr>
+                      <tr><td><b>Type</b></td><td>{selectedScreening.type?.toUpperCase()}</td></tr>
+                      <tr><td><b>Trans ID</b></td><td>{selectedScreening.remit_code?.toUpperCase()}</td></tr>
+                      <tr><td><b>Screening Time</b></td><td>{selectedScreening.created_at}</td></tr>
+                    </table>
+
+                  </td>  
+                  
+
+                  <td valign='top' style={{width: '330px'}}>
+                    <div className="col-span-2">
+                      <Textarea
+                        className="w-full h-[120px] resize-none"
+                        placeholder="Approval/Rejection Remarks..."
+                        style={{ "height" : "80px" }}
+                        value={screeningRemarks}
+                         onChange={(e) => setScreeningRemarks(e.target.value)}
+                      />
+                    </div>
+                    <div className='flex justify-between'>
+
+                      {!isReviewed ? (
+                        <>
+                          {/* LEFT: Screen Now */}
+                          <div className="mt-2 mb-4">
+                            <Button
+                              className="bg-green-600 hover:bg-green-700"
+                              onClick={handleScreeningNow}
+                            >
+                              Screen Now
+                            </Button>
+                          </div>
+
+                          {/* RIGHT: Approve / Reject */}
+                          <div className="flex gap-2 mt-2 mb-4">
+                            <Button
+                              className="bg-red-600 hover:bg-red-700"
+                              onClick={handleScreeningReject}
+                            >
+                              Reject
+                            </Button>
+
+                            <Button
+                              className="bg-blue-600 hover:bg-blue-700"
+                              onClick={handleScreeningApprove}
+                            >
+                              Approve
+                            </Button>
+                          </div>
+                        </>
+                      ) : (
+                        //Show status instead of empty space
+                        <div className="w-full text-right mt-2 mb-4 font-semibold">
+                          {selectedScreening.approved_status === 1 && (
+                            <span className="text-green-600">APPROVED</span>
+                          )}
+                          {selectedScreening.approved_status === 2 && (
+                            <span className="text-red-600">REJECTED</span>
+                          )}
+                        </div>
+                      )}
+                      
+                    </div>
+                  </td>  
+                </tr>    
+                </tbody>           
+              </table>
+
+              <Label className="text-md text-red-700">No Records Found</Label>
+
+
+
+            </div>
+
+          )}
+        </DialogContent>
       </Dialog>
 
     </div>

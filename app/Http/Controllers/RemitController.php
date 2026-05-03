@@ -17,6 +17,8 @@ use App\Models\Screening;
 use App\Services\RunningNumberService;
 use App\Jobs\RunScreeningJob;
 
+use Carbon\Carbon;
+
 use Illuminate\Support\Facades\DB;
 
 class RemitController extends Controller
@@ -50,11 +52,17 @@ class RemitController extends Controller
             ->where('r.posted', $posted)
 
             // keep all your ->when() filters here
+            // ->when($fromDate && $toDate, function ($q) use ($fromDate, $toDate) {
+            //     $q->whereBetween('r.created_at', [
+            //         $fromDate . ' 00:00:00',
+            //         $toDate . ' 23:59:59',
+            //     ]);
+            // })
             ->when($fromDate && $toDate, function ($q) use ($fromDate, $toDate) {
-                $q->whereBetween('r.created_at', [
-                    $fromDate . ' 00:00:00',
-                    $toDate . ' 23:59:59',
-                ]);
+                $fromUtc = Carbon::parse($fromDate . ' 00:00:00', 'Asia/Singapore')->utc();
+                $toUtc = Carbon::parse($toDate . ' 23:59:59', 'Asia/Singapore')->utc();
+
+                $q->whereBetween('r.created_at', [$fromUtc, $toUtc]);
             })
 
             ->when($keyword !== '', function ($q) use ($keyword) {
@@ -335,6 +343,8 @@ class RemitController extends Controller
                 'screened_at' => null,
                 'provider' => null,
 
+                'score_match' => 0,
+
                 'status' => 0,
                 'approved_status' => 0,
 
@@ -367,6 +377,8 @@ class RemitController extends Controller
 
                 'screened_at' => null,
                 'provider' => null,
+
+                'score_match' => 0,
 
                 'status' => 0,
                 'approved_status' => 0,

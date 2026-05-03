@@ -216,7 +216,7 @@
         <div>
           <table>
             <tr><td class="header-text">Receipt No:   </td><td class="receipt-no">{{ $remit->payment_code ?? '-' }}</td></tr>
-            <tr><td class="header-text">Date:         </td><td class="header-text">{{ \Carbon\Carbon::parse($remit->payment_at)->format('d-m-Y H:i:s') }}</td></tr>
+            <tr><td class="header-text">Date:         </td><td class="header-text">{{ \Carbon\Carbon::parse($remit->payment_at)->timezone(config('app.timezone_display'))->format('d-m-Y H:i:s') }}</td></tr>
             <tr><td class="header-text">Service Type: </td><td class="header-text"><b>
                 {{ match((int) $remit->service_type) {
                     0 => 'Normal',
@@ -348,7 +348,7 @@
         <div>
           <table>
             <tr><td class="header-text">Receipt No:   </td><td class="receipt-no">{{ $remit->payment_code ?? '-' }}</td></tr>
-            <tr><td class="header-text">Date:         </td><td class="header-text">{{ \Carbon\Carbon::parse($remit->payment_at)->format('d-m-Y H:i:s') }}</td></tr>
+            <tr><td class="header-text">Date:         </td><td class="header-text">{{ \Carbon\Carbon::parse($remit->payment_at)->timezone(config('app.timezone_display'))->format('d-m-Y H:i:s') }}</td></tr>
             <tr><td class="header-text">Service Type: </td><td class="header-text"><b>
               {{ match((int) $remit->service_type) {
                   0 => 'Normal',
