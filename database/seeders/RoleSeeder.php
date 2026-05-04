@@ -20,6 +20,7 @@ class RoleSeeder extends Seeder
         DB::table('roles')->truncate();
         // Ensure Superadmin role exists
         $super = Role::firstOrCreate(['name' => 'Superadmin'], ['description' => 'Superadmin']);
+        $super = Role::firstOrCreate(['name' => 'Manager'], ['description' => 'Manager']);
 
         $user = User::first();
         if (!$user->hasRole($super->name)) {

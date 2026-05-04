@@ -23,6 +23,8 @@ import categoryService from '@/services/categoryServices';
 import Select2 from 'react-select';
 import { apiService } from '@/services/api';
 import AsyncSelect from 'react-select/async';
+import { RoleView } from '@/components/RoleView'
+import { useGlobal } from '@/hooks/useGlobal';
 
 interface Beneficiary {
   id: number|null; 
@@ -39,6 +41,7 @@ interface Beneficiary {
   relationship: string;
   sourceOfFund: string;
   screeningType: number;
+  documents: (File | { name: string; isExisting: true })[];
 }
 
 interface CorporateCustomerDetailsViewProps {
@@ -67,6 +70,7 @@ interface CategoryOption {
 
 export function CorporateCustomerDetailsView({ customer, editState, onClose, onUpload, onKYCForm, uploadedFiles, onUploadDialog, onSave, onDelete, lastId }: CorporateCustomerDetailsViewProps) {
 
+  const { state } = useGlobal();
   // Personal Details options
   const [nationalityOptions, setNationalityOptions] = useState<CategoryOption[]>([]);
   const [identifierOptions, setIdentifierOptions] = useState<CategoryOption[]>([]);
@@ -297,6 +301,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
     relationship: '',
     sourceOfFund: '',
     screeningType: 0,
+    documents: []
   });
 
   const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
@@ -519,6 +524,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
       relationship: '',
       sourceOfFund: '',
       screeningType: 0,
+      documents: []
     });
   };
 
@@ -540,6 +546,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
       relationship: bene.relationship ?? "",
       sourceOfFund: bene.sourceOfFund ?? "",
       screeningType: bene.screeningType ?? "",
+      documents: bene.documents ?? []
     });
   };
 
@@ -550,8 +557,31 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
       return; // stop save if invalid
     }
 
+    const form = new FormData();
+      Object.keys(beneFormData).forEach(key => {
+        if(key == 'id' && beneFormData[key] == null) {
+          return;
+        }
+
+        form.append(key, beneFormData[key]);
+      });
+
+    // Append multiple files (additionalDocs)
+    beneFormData.documents.forEach((file, index) => {
+      if (file){
+        if(!file.isExisting)
+          form.append('documents[]', file); // note the [] for array
+        else if(beneFormData.id)
+          form.append('existingDocuments[]', file.name);
+      }
+    });
+
+    if(beneFormData.documents.length == 0 && beneFormData.id) {
+      form.append('documents_delete', 'true');
+    }
+
     try {
-      const customerData = await corporateCustomerService.saveBeneficiary(formData.id, beneFormData);
+      const customerData = await corporateCustomerService.saveBeneficiary(formData.id, form);
       const { nricFront, nricBack, customerPhoto, momDocument, addressProof, additionalDocs, acraCopyFile, companyMemorandumFile, licenseCopyFile, ...payload } = customerData;
       
       setFormData(payload);
@@ -598,13 +628,19 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
       bankAccountNumber: '',
       relationship: '',
       sourceOfFund: '',
-      screeningType: '',
+      screeningType: 0,
+      documents: [],
     });
   };
 
 
   const handleDocumentUpload = (documentType: string, file: File) => {
-        if (documentType === 'additionalDocs') {
+      if(documentType === 'beneDocs') {
+        setBeneFormData(prev => ({
+          ...prev,
+          documents: [...prev.documents, file],
+        }));
+      } else if (documentType === 'additionalDocs') {
           setDocuments(prev => ({
             ...prev,
             additionalDocs: [...prev.additionalDocs, file],
@@ -619,7 +655,12 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
     };
   
     const handleRemoveDocument = (documentType: string, index?: number) => {
-        if (documentType === 'additionalDocs' && index !== undefined) {
+      if (documentType === 'beneDocs' && index !== undefined) {
+        setBeneFormData(prev => ({
+          ...prev,
+          documents: prev.documents.filter((_, i) => i !== index),
+        }));
+      } else if (documentType === 'additionalDocs' && index !== undefined) {
           setDocuments(prev => ({
             ...prev,
             additionalDocs: prev.additionalDocs.filter((_, i) => i !== index),
@@ -2163,6 +2204,53 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                         </Select>
                       </div> */}
                     </div>
+
+                    {/* Documents */}
+                    <RoleView roleToView={["Superadmin", "Manager"]} userRole={state?.user?.role}>
+                      <div>
+                        <Label className="text-sm font-medium block">
+                          Documents
+                        </Label>
+                        <div className="relative">
+                          <input
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png"
+                            multiple
+                            onChange={(e) => {
+                              const files = Array.from(e.target.files || []);
+                              files.forEach(file => handleDocumentUpload('beneDocs', file));
+                            }}
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                          />
+                          <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
+                            <div className="flex items-center gap-3">
+                              <FileText className="w-5 h-5 text-gray-400" />
+                              <div>
+                                <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
+                                <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB per file)</p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        {beneFormData?.documents.length > 0 && (
+                          <div className="mt-3 space-y-2">
+                            {beneFormData.documents.map((file, index) => (
+                              <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                                <p className="text-sm font-medium text-green-600"><a href="#" onClick={() => handleViewDocument(file)}>{file.name}</a></p>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleRemoveDocument('beneDocs', index)}
+                                  className="text-red-600 hover:text-red-700 h-auto p-1"
+                                >
+                                  <X className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </RoleView>
                   </div>
                   <div className="flex justify-end gap-3 mt-4 pt-4 border-t">
                     <Button variant="outline" onClick={handleCancelBeneForm}
@@ -2200,6 +2288,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                         <TableHead>Name</TableHead>
                         <TableHead>Relationship</TableHead>
                         <TableHead>Phone</TableHead>
+                        <TableHead>Shift Code</TableHead>
                         <TableHead>Bank</TableHead>
                         <TableHead>Account No</TableHead>
                         <TableHead>Country</TableHead>

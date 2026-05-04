@@ -31,6 +31,7 @@ class CorporateCustomerBeneficiaryResource extends JsonResource
             'screeningType' =>$this->screeningType,
             'created_at' => $this->created_at?->format('Y-m-d H:i:s'),
             'updated_at' => $this->updated_at?->format('Y-m-d H:i:s'),
+            'documents' => CorporateCustomerBeneDocumentResource::collection($this->whenLoaded('documents')),
         ];
     }
 }

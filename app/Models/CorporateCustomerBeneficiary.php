@@ -23,4 +23,9 @@ class CorporateCustomerBeneficiary extends Model
     {
         return $this->belongsTo(CorporateCustomer::class, 'corporate_customer_id');
     }
+
+    public function documents()
+    {
+        return $this->hasMany(CorporateCustomerBeneDocument::class, 'corporate_customer_beneficiary_id');
+    }
 }

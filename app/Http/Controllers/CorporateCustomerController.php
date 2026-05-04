@@ -10,6 +10,7 @@ use App\Http\Resources\CorporateCustomerResource;
 use App\Http\Resources\CorporateCustomerBeneficiaryResource;
 use App\Models\CorporateCustomer;
 use App\Models\CorporateCustomerAdditionalDocument;
+use App\Models\CorporateCustomerBeneDocument;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -253,12 +254,24 @@ class CorporateCustomerController extends Controller
             'relationship' => 'nullable|integer',
             'sourceOfFund' => 'nullable|string|max:255',
             'screeningType' => 'nullable|in:0,1',
+            'documents.*'=> 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
         ]);
 
         if (!empty($data['id'])) {
             // Update existing beneficiary
             $beneficiary = $corporateCustomer->beneficiaries()->find($data['id']);
             if ($beneficiary) {
+                if($request->exists('existingDocuments') || $request->exists('documents_delete')) {
+                    $docs = CorporateCustomerBeneDocument::where('corporate_customer_beneficiary_id', $beneficiary->id)->get();
+                    foreach($docs as $doc) {
+                        if(!in_array($doc->path, $request->existingDocuments ?? [])) {
+                            if (Storage::disk('public')->exists($doc->path)) {
+                                    Storage::disk('public')->delete($doc->path);
+                            }
+                            $doc->delete();
+                        }
+                    }
+                }
                 $beneficiary->update($data);
             }
         } else {
@@ -266,7 +279,25 @@ class CorporateCustomerController extends Controller
             $beneficiary = $corporateCustomer->beneficiaries()->create($data);
         }
 
+        if ($request->hasFile('documents')) {
+            foreach ($request->file('documents') as $file) {
+                $filename = "corporateBeneDocs_".uniqid().'.'.$file->getClientOriginalName();
+
+                $path = $file->storeAs(
+                    "corporate_customer/{$corporateCustomer->id}/bene/{$beneficiary->id}",
+                    $filename,
+                    'public'
+                );
+
+                CorporateCustomerBeneDocument::create([
+                    'corporate_customer_beneficiary_id' => $beneficiary->id,
+                    'path' => $path
+                ]);
+            }
+        }
+
         $corporateCustomer->load('beneficiaries');
+        $corporateCustomer->load('beneficiaries.documents');
         return new CorporateCustomerResource($corporateCustomer);
 
     }
@@ -274,15 +305,18 @@ class CorporateCustomerController extends Controller
     public function deleteBeneficiary(CorporateCustomer $corporateCustomer, $beneId)
     {
         $beneficiary = $corporateCustomer->beneficiaries()->findOrFail($beneId);
+        $beneficiary->documents()->delete();
         $beneficiary->delete();
 
         $corporateCustomer->load('beneficiaries');
+        $corporateCustomer->load('beneficiaries.documents');
         return new CorporateCustomerResource($corporateCustomer);
     }
 
     public function show(CorporateCustomer $corporateCustomer)
     {
         $corporateCustomer->load('beneficiaries');
+        $corporateCustomer->load('beneficiaries.documents');
         $corporateCustomer->load('additionalDocs');
         return new CorporateCustomerResource($corporateCustomer);
     }

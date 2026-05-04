@@ -20,7 +20,9 @@ const corporateCustomerService = {
     },
 
     saveBeneficiary: async (customerId, data) => {
-        const response = await apiClient.post(`/corporate-customers/${customerId}/beneficiaries`, data);
+        const response = await apiClient.post(`/corporate-customers/${customerId}/beneficiaries`, data, {
+            headers: { 'Content-Type': null }
+        });
         return response.data.data; // updated customer object with beneficiaries
     },
 
