@@ -227,7 +227,7 @@ class CashCustomerController extends Controller
             // Update existing beneficiary
             $beneficiary = $cashCustomer->beneficiaries()->find($data['id']);
             if ($beneficiary) {
-                if($request->exists('existingDocuments') || $request->exists('documents_delete')) {
+                if($request->exists('existingDocuments') || $request->exists('documents_delete') && $request->user()->hasAnyRole(['Superadmin','Manager'])) {
                     $docs = CashCustomerBeneDocument::where('cash_customer_beneficiary_id', $beneficiary->id)->get();
                     foreach($docs as $doc) {
                         if(!in_array($doc->path, $request->existingDocuments ?? [])) {
@@ -245,7 +245,7 @@ class CashCustomerController extends Controller
             $beneficiary = $cashCustomer->beneficiaries()->create($data);
         }
 
-        if ($request->hasFile('documents')) {
+        if ($request->hasFile('documents') && $request->user()->hasAnyRole(['Superadmin','Manager'])) {
             foreach ($request->file('documents') as $file) {
                 $filename = "cashBeneDocs_".uniqid().'.'.$file->getClientOriginalName();
 

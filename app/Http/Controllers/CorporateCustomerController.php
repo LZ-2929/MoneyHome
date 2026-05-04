@@ -257,11 +257,12 @@ class CorporateCustomerController extends Controller
             'documents.*'=> 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
         ]);
 
+
         if (!empty($data['id'])) {
             // Update existing beneficiary
             $beneficiary = $corporateCustomer->beneficiaries()->find($data['id']);
             if ($beneficiary) {
-                if($request->exists('existingDocuments') || $request->exists('documents_delete')) {
+                if($request->exists('existingDocuments') || $request->exists('documents_delete') && $request->user()->hasAnyRole(['Superadmin','Manager'])) {
                     $docs = CorporateCustomerBeneDocument::where('corporate_customer_beneficiary_id', $beneficiary->id)->get();
                     foreach($docs as $doc) {
                         if(!in_array($doc->path, $request->existingDocuments ?? [])) {
@@ -279,7 +280,7 @@ class CorporateCustomerController extends Controller
             $beneficiary = $corporateCustomer->beneficiaries()->create($data);
         }
 
-        if ($request->hasFile('documents')) {
+        if ($request->hasFile('documents') && $request->user()->hasAnyRole(['Superadmin','Manager'])) {
             foreach ($request->file('documents') as $file) {
                 $filename = "corporateBeneDocs_".uniqid().'.'.$file->getClientOriginalName();
 
