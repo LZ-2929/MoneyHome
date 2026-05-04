@@ -107,7 +107,8 @@ class CorporateCustomerResource extends JsonResource
             'refType' => $this->refType,
             'refPoint' => $this->refPoint,
             'refMargin' => $this->refMargin,
-            'refPerTransaction' => $this->refPerTransaction
+            'refPerTransaction' => $this->refPerTransaction,
+            'agent_code' => $this->agent_code,
         ];
     }
 }

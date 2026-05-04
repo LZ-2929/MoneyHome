@@ -217,6 +217,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
     // General
     customer_code: lastId ? `CORP${runningNumber(lastId)}` : customer.customer_code, 
     agent: customer.agent ?? false,
+    agent_code: customer.agent_code ?? "",
     bank: customer.bank ?? false,
     tradingType: customer.tradingType ?? 0,
     masCustomerType: customer.masCustomerType || '',
@@ -1024,7 +1025,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="agent"
-                    checked={formData.agent}
+                    checked={formData.agent == 1}
                     onCheckedChange={(checked) => handleInputChange('agent', checked)}
                   />
                   <Label htmlFor="agent" className="cursor-pointer text-sm">
@@ -1034,7 +1035,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="bank"
-                    checked={formData.bank}
+                    checked={formData.bank == 1}
                     onCheckedChange={(checked) => handleInputChange('bank', checked)}
                   />
                   <Label htmlFor="bank" className="cursor-pointer text-sm">
@@ -1042,6 +1043,22 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                   </Label>
                 </div>
               </div>
+
+              {
+                formData.agent == 1 && (
+                  <div className="col-span-2">
+                  <Label htmlFor="customer_code" className="text-sm">
+                    Agent Code <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="agent_code"
+                    value={formData.agent_code}
+                    onChange={(e) => handleInputChange('agent_code', e.target.value.toUpperCase())}
+                    className="uppercase"
+                  />
+                </div>
+                )
+              }
 
               <div className="col-span-3">
                 <Label htmlFor="tradingType" className="text-sm">Trading Type</Label>
@@ -1689,7 +1706,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
           <h3 className="text-lg font-medium border-b pb-3 ">Company Contact <div className="flex items-center space-x-2 pt-6">
                 <Checkbox
                   id="contact_as_rep"
-                  checked={formData.contact_as_rep}
+                  checked={formData.contact_as_rep == 1}
                   onCheckedChange={(checked) => handleInputChange('contact_as_rep', checked)}
                 />
                 <Label htmlFor="contact_as_rep" className="cursor-pointer text-sm">
