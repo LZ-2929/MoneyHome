@@ -255,6 +255,7 @@ export function CustomerList() {
   const [showCustomerDialog, setShowCustomerDialog] = useState(false);
   const [customerModalTab, setCustomerModalTab] = useState<'cash' | 'corporate'>('cash');
   const [editState, setEditState] = useState(false);
+  const [documentOnly, setDocumentOnly] = useState(false);
   const [pendingData, setPendingData] = useState<any>(null);
 
   // Upload state
@@ -457,6 +458,7 @@ export function CustomerList() {
 
       setShowCustomerDialog(false);
       setEditState(false);
+      setDocumentOnly(false);
       cashReset(cashFormDefaultValue);
       corporateReset(corporateFormDefaultValue);
     }
@@ -481,6 +483,7 @@ export function CustomerList() {
       setCorporateCustomer(corporateCustomer.data ?? []);
       setShowCustomerDialog(false);
       setEditState(false);
+      setDocumentOnly(false);
       cashReset(cashFormDefaultValue);
       corporateReset(corporateFormDefaultValue);
     }
@@ -579,6 +582,7 @@ export function CustomerList() {
             setShowCustomerDialog(true);   // open dialog
             setCustomerModalTab(activeTab);   // default tab is cash, user can switch
             setEditState(false);             // form is in create mode
+            setDocumentOnly(false);
           }}
           className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white shadow-lg hover:shadow-xl transition-all duration-200"
           title="Add New Customer"
@@ -805,6 +809,7 @@ export function CustomerList() {
                                     onClick={() => {
                                       handleEditCustomer(customer, 'cash');
                                       setEditState(true);
+                                      setDocumentOnly(false);
                                     }}
                                     className="h-8 w-8 p-0"
                                   >
@@ -814,8 +819,9 @@ export function CustomerList() {
                                     variant="ghost"
                                     size="sm"
                                     onClick={() => {
-                                      uploadedDocs[customer.id] = uploadedDocs[customer.id] || [];
-                                      setUploadedDocs(uploadedDocs);
+                                      handleEditCustomer(customer, 'cash');
+                                      setEditState(true);
+                                      setDocumentOnly(true);
                                     }}
                                     className="h-8 w-8 p-0"
                                   >
@@ -1086,6 +1092,7 @@ export function CustomerList() {
                                     onClick={() => {
                                       handleEditCustomer(customer, 'corporate');
                                       setEditState(true);
+                                      setDocumentOnly(false);
                                     }}
                                     className="h-8 w-8 p-0"
                                   >
@@ -1094,7 +1101,11 @@ export function CustomerList() {
                               <Button
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => {}}
+                                    onClick={() => {
+                                      handleEditCustomer(customer, 'corporate');
+                                      setEditState(true);
+                                      setDocumentOnly(true);
+                                    }}
                                     className="h-8 w-8 p-0"
                                   >
                                 <FileUp className="h-4 w-4" />
@@ -1190,6 +1201,7 @@ export function CustomerList() {
                     <CustomerDetailsView
                       customer={cashFormDefaultValue}
                       editState={editState}
+                      documentOnly={documentOnly}
                       onClose={() => setShowCustomerDialog(false)}
                       onUploadDialog={() => setShowUploadDocModal(true)}
                       uploadedFiles={[]}
@@ -1203,6 +1215,7 @@ export function CustomerList() {
                     <CorporateCustomerDetailsView
                       customer={corporateFormDefaultValue}
                       editState={editState}
+                      documentOnly={documentOnly}
                       onClose={() => setShowCustomerDialog(false)}
                       onUploadDialog={() => setShowUploadDocModal(true)}
                       uploadedFiles={[]}
@@ -1233,6 +1246,7 @@ export function CustomerList() {
                     }}
                     onSave={refreshCashCustomers}
                     onDelete={refreshCashCustomers}
+                    documentOnly={documentOnly}
                   />
                 ) : (
                   <CorporateCustomerDetailsView
@@ -1254,6 +1268,7 @@ export function CustomerList() {
                     onSaveBeneficiary={() => {}}
                     onDeleteBeneficiary={() => {}}
                     lastId={null}
+                    documentOnly={documentOnly}
                   />
                 )
               )}

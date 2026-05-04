@@ -70,8 +70,8 @@ Route::middleware('auth:api')->group(function () {
 	Route::get('/corporate-customers/{id}/documents', [CorporateCustomerController::class, 'getDocuments']);
 	Route::delete('/corporate-customers/{id}/documents/{type}', [CorporateCustomerController::class, 'deleteDocument']);
 
-	Route::apiResource('cash-customer-beneficiaries', CashCustomerBeneficiaryController::class);
-	Route::apiResource('corporate-customer-beneficiaries', CorporateCustomerBeneficiaryController::class);
+	// Route::apiResource('cash-customer-beneficiaries', CashCustomerBeneficiaryController::class);
+	// Route::apiResource('corporate-customer-beneficiaries', CorporateCustomerBeneficiaryController::class);
 	Route::post('/cash-customers/{cashCustomer}/beneficiaries', [CashCustomerController::class, 'saveBeneficiary']);
 	Route::delete('/cash-customers/{cashCustomer}/beneficiaries/{beneId}', [CashCustomerController::class, 'deleteBeneficiary']);
 	Route::post('/corporate-customers/{corporateCustomer}/beneficiaries', [CorporateCustomerController::class, 'saveBeneficiary']);

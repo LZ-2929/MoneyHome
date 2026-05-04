@@ -23,6 +23,8 @@ import categoryService from '@/services/categoryServices';
 import Select2 from 'react-select';
 import { apiService } from '@/services/api';
 import AsyncSelect from 'react-select/async';
+import { RoleView } from '@/components/RoleView'
+import { useGlobal } from '@/hooks/useGlobal';
 
 interface Beneficiary {
   id: number|null; 
@@ -39,11 +41,13 @@ interface Beneficiary {
   relationship: string;
   sourceOfFund: string;
   screeningType: number;
+  documents: (File | { name: string; isExisting: true })[];
 }
 
 interface CorporateCustomerDetailsViewProps {
   customer: any;
   editState:boolean;
+  documentOnly: boolean;
   onClose: () => void;
   onUpload: (file: File) => void;
   onKYCForm: () => void;
@@ -65,8 +69,9 @@ interface CategoryOption {
 }
 
 
-export function CorporateCustomerDetailsView({ customer, editState, onClose, onUpload, onKYCForm, uploadedFiles, onUploadDialog, onSave, onDelete, lastId }: CorporateCustomerDetailsViewProps) {
+export function CorporateCustomerDetailsView({ customer, editState, onClose, onUpload, onKYCForm, uploadedFiles, onUploadDialog, onSave, onDelete, lastId, documentOnly }: CorporateCustomerDetailsViewProps) {
 
+  const { state } = useGlobal();
   // Personal Details options
   const [nationalityOptions, setNationalityOptions] = useState<CategoryOption[]>([]);
   const [identifierOptions, setIdentifierOptions] = useState<CategoryOption[]>([]);
@@ -297,6 +302,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
     relationship: '',
     sourceOfFund: '',
     screeningType: 0,
+    documents: []
   });
 
   const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
@@ -519,6 +525,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
       relationship: '',
       sourceOfFund: '',
       screeningType: 0,
+      documents: []
     });
   };
 
@@ -540,6 +547,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
       relationship: bene.relationship ?? "",
       sourceOfFund: bene.sourceOfFund ?? "",
       screeningType: bene.screeningType ?? "",
+      documents: bene.documents ?? []
     });
   };
 
@@ -550,8 +558,31 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
       return; // stop save if invalid
     }
 
+    const form = new FormData();
+      Object.keys(beneFormData).forEach(key => {
+        if(key == 'id' && beneFormData[key] == null) {
+          return;
+        }
+
+        form.append(key, beneFormData[key]);
+      });
+
+    // Append multiple files (additionalDocs)
+    beneFormData.documents.forEach((file, index) => {
+      if (file){
+        if(!file.isExisting)
+          form.append('documents[]', file); // note the [] for array
+        else if(beneFormData.id)
+          form.append('existingDocuments[]', file.name);
+      }
+    });
+
+    if(beneFormData.documents.length == 0 && beneFormData.id) {
+      form.append('documents_delete', 'true');
+    }
+
     try {
-      const customerData = await corporateCustomerService.saveBeneficiary(formData.id, beneFormData);
+      const customerData = await corporateCustomerService.saveBeneficiary(formData.id, form);
       const { nricFront, nricBack, customerPhoto, momDocument, addressProof, additionalDocs, acraCopyFile, companyMemorandumFile, licenseCopyFile, ...payload } = customerData;
       
       setFormData(payload);
@@ -598,13 +629,19 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
       bankAccountNumber: '',
       relationship: '',
       sourceOfFund: '',
-      screeningType: '',
+      screeningType: 0,
+      documents: [],
     });
   };
 
 
   const handleDocumentUpload = (documentType: string, file: File) => {
-        if (documentType === 'additionalDocs') {
+      if(documentType === 'beneDocs') {
+        setBeneFormData(prev => ({
+          ...prev,
+          documents: [...prev.documents, file],
+        }));
+      } else if (documentType === 'additionalDocs') {
           setDocuments(prev => ({
             ...prev,
             additionalDocs: [...prev.additionalDocs, file],
@@ -619,7 +656,12 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
     };
   
     const handleRemoveDocument = (documentType: string, index?: number) => {
-        if (documentType === 'additionalDocs' && index !== undefined) {
+      if (documentType === 'beneDocs' && index !== undefined) {
+        setBeneFormData(prev => ({
+          ...prev,
+          documents: prev.documents.filter((_, i) => i !== index),
+        }));
+      } else if (documentType === 'additionalDocs' && index !== undefined) {
           setDocuments(prev => ({
             ...prev,
             additionalDocs: prev.additionalDocs.filter((_, i) => i !== index),
@@ -633,7 +675,302 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
         toast.success('Document removed');
     }; 
 
-  return (
+  const DocumentUploadComponents = () => { 
+    return (
+        <Card className="p-6 mb-4">
+            <h3 className="text-lg font-medium border-b flex items-center gap-2">
+              <Upload className="w-5 h-5 text-blue-600" />
+              Upload Documents
+            </h3>
+            <div className="grid grid-cols-2 gap-6">
+              {/* NRIC Front */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">
+                  NRIC Front <span className="text-red-500">*</span>
+                </Label>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleDocumentUpload('nricFront', file);
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-3">
+                      <Upload className="w-5 h-5 text-gray-400" />
+                      <div>
+                        {documents.nricFront ? (
+                          <p className="text-sm font-medium text-green-600">{documents.nricFront.name}</p>
+                        ) : (
+                          <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
+                        )}
+                        <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB)</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {documents.nricFront && (
+                  <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                    <p className="text-sm font-medium text-green-600"><a href="#" onClick={() => handleViewDocument(documents.nricFront)}>{documents.nricFront.name}</a></p>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRemoveDocument('nricFront')}
+                      className="text-red-600 hover:text-red-700 h-auto p-1"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {/* NRIC Back */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">
+                  NRIC Back <span className="text-red-500">*</span>
+                </Label>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleDocumentUpload('nricBack', file);
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-3">
+                      <Upload className="w-5 h-5 text-gray-400" />
+                      <div>
+                        {documents.nricBack ? (
+                          <p className="text-sm font-medium text-green-600">{documents.nricBack.name}</p>
+                        ) : (
+                          <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
+                        )}
+                        <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB)</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {documents.nricBack && (
+                  <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                    <p className="text-sm font-medium text-green-600"><a href="#" onClick={() => handleViewDocument(documents.nricBack)}>{documents.nricBack.name}</a></p>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRemoveDocument('nricBack')}
+                      className="text-red-600 hover:text-red-700 h-auto p-1"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {/* Customer Photo */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">
+                  Customer Photo <span className="text-red-500">*</span>
+                </Label>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept=".jpg,.jpeg,.png"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleDocumentUpload('customerPhoto', file);
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-3">
+                      <Camera className="w-5 h-5 text-gray-400" />
+                      <div>
+                        {documents.customerPhoto ? (
+                          <p className="text-sm font-medium text-green-600">{documents.customerPhoto.name}</p>
+                        ) : (
+                          <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
+                        )}
+                        <p className="text-xs text-gray-400">PNG, JPG (max. 5MB)</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {documents.customerPhoto && (
+                  <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                    <p className="text-sm font-medium text-green-600"><a href="#" onClick={() => handleViewDocument(documents.customerPhoto)}>{documents.customerPhoto.name}</a></p>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRemoveDocument('customerPhoto')}
+                      className="text-red-600 hover:text-red-700 h-auto p-1"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {/* MOM Document */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">
+                  MOM Document
+                </Label>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleDocumentUpload('momDocument', file);
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-3">
+                      <FileText className="w-5 h-5 text-gray-400" />
+                      <div>
+                        {documents.momDocument ? (
+                          <p className="text-sm font-medium text-green-600">{documents.momDocument.name}</p>
+                        ) : (
+                          <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
+                        )}
+                        <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB)</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {documents.momDocument && (
+                  <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                    <p className="text-sm font-medium text-green-600"><a href="#" onClick={() => handleViewDocument(documents.momDocument)}>{documents.momDocument.name}</a></p>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRemoveDocument('momDocument')}
+                      className="text-red-600 hover:text-red-700 h-auto p-1"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {/* Address Proof Document */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">
+                  Address Proof Document
+                </Label>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleDocumentUpload('addressProof', file);
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-3">
+                      <FileText className="w-5 h-5 text-gray-400" />
+                      <div>
+                        {documents.addressProof ? (
+                          <p className="text-sm font-medium text-green-600">{documents.addressProof.name}</p>
+                        ) : (
+                          <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
+                        )}
+                        <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB)</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {documents.addressProof && (
+                  <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                    <p className="text-sm font-medium text-green-600"><a href="#" onClick={() => handleViewDocument(documents.addressProof)}>{documents.addressProof.name}</a></p>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRemoveDocument('addressProof')}
+                      className="text-red-600 hover:text-red-700 h-auto p-1"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {/* Additional Documents */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">
+                  Additional Documents
+                </Label>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    multiple
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files || []);
+                      files.forEach(file => handleDocumentUpload('additionalDocs', file));
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-3">
+                      <FileText className="w-5 h-5 text-gray-400" />
+                      <div>
+                        <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
+                        <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB per file)</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {documents.additionalDocs.length > 0 && (
+                  <div className="mt-3 space-y-2">
+                    {documents.additionalDocs.map((file, index) => (
+                      <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                        <p className="text-sm font-medium text-green-600"><a href="#" onClick={() => handleViewDocument(file)}>{file.name}</a></p>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleRemoveDocument('additionalDocs', index)}
+                          className="text-red-600 hover:text-red-700 h-auto p-1"
+                        >
+                          <X className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </Card>
+    )
+  }
+
+  return documentOnly ? 
+    (
+      <div className="px-6 py-4">
+        <div className="flex-1 overflow-y-auto">
+            <DocumentUploadComponents />
+            <div className="flex items-center justify-end gap-3 px-8 py-6 border-t mb-4">
+              <Button onClick={handleSave} 
+                className="bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] hover:from-[#1E88E5] hover:to-[#1976D2] text-white hover:text-white shadow-lg hover:shadow-xl transition-all duration-200">
+                Save
+              </Button>
+              <Button onClick={onClose} variant="outline" className="gap-2 bg-white shadow-sm hover:shadow-md transition-shadow">
+                Close
+              </Button>
+            </div>
+        </div>
+      </div>
+    )
+  : (
     <div className="px-6 py-4">
       <div className="flex-1 overflow-y-auto">
         <div className="space-y-8 max-w-6xl">
@@ -1659,279 +1996,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
           </Card>
 
         {/* Documents Upload */}
-          <Card className="p-6 mb-4">
-            <h3 className="text-lg font-medium border-b flex items-center gap-2">
-              <Upload className="w-5 h-5 text-blue-600" />
-              Upload Documents
-            </h3>
-            <div className="grid grid-cols-2 gap-6">
-              {/* NRIC Front */}
-              <div>
-                <Label className="text-sm font-medium mb-2 block">
-                  NRIC Front <span className="text-red-500">*</span>
-                </Label>
-                <div className="relative">
-                  <input
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) handleDocumentUpload('nricFront', file);
-                    }}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                  />
-                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
-                    <div className="flex items-center gap-3">
-                      <Upload className="w-5 h-5 text-gray-400" />
-                      <div>
-                        {documents.nricFront ? (
-                          <p className="text-sm font-medium text-green-600">{documents.nricFront.name}</p>
-                        ) : (
-                          <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
-                        )}
-                        <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB)</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {documents.nricFront && (
-                  <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
-                    <p className="text-sm font-medium text-green-600"><a href="#" onClick={() => handleViewDocument(documents.nricFront)}>{documents.nricFront.name}</a></p>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleRemoveDocument('nricFront')}
-                      className="text-red-600 hover:text-red-700 h-auto p-1"
-                    >
-                      <X className="w-4 h-4" />
-                    </Button>
-                  </div>
-                )}
-              </div>
-
-              {/* NRIC Back */}
-              <div>
-                <Label className="text-sm font-medium mb-2 block">
-                  NRIC Back <span className="text-red-500">*</span>
-                </Label>
-                <div className="relative">
-                  <input
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) handleDocumentUpload('nricBack', file);
-                    }}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                  />
-                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
-                    <div className="flex items-center gap-3">
-                      <Upload className="w-5 h-5 text-gray-400" />
-                      <div>
-                        {documents.nricBack ? (
-                          <p className="text-sm font-medium text-green-600">{documents.nricBack.name}</p>
-                        ) : (
-                          <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
-                        )}
-                        <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB)</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                {documents.nricBack && (
-                  <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
-                    <p className="text-sm font-medium text-green-600"><a href="#" onClick={() => handleViewDocument(documents.nricBack)}>{documents.nricBack.name}</a></p>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleRemoveDocument('nricBack')}
-                      className="text-red-600 hover:text-red-700 h-auto p-1"
-                    >
-                      <X className="w-4 h-4" />
-                    </Button>
-                  </div>
-                )}
-              </div>
-
-              {/* Customer Photo */}
-              <div>
-                <Label className="text-sm font-medium mb-2 block">
-                  Customer Photo <span className="text-red-500">*</span>
-                </Label>
-                <div className="relative">
-                  <input
-                    type="file"
-                    accept=".jpg,.jpeg,.png"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) handleDocumentUpload('customerPhoto', file);
-                    }}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                  />
-                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
-                    <div className="flex items-center gap-3">
-                      <Camera className="w-5 h-5 text-gray-400" />
-                      <div>
-                        {documents.customerPhoto ? (
-                          <p className="text-sm font-medium text-green-600">{documents.customerPhoto.name}</p>
-                        ) : (
-                          <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
-                        )}
-                        <p className="text-xs text-gray-400">PNG, JPG (max. 5MB)</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                {documents.customerPhoto && (
-                  <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
-                    <p className="text-sm font-medium text-green-600"><a href="#" onClick={() => handleViewDocument(documents.customerPhoto)}>{documents.customerPhoto.name}</a></p>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleRemoveDocument('customerPhoto')}
-                      className="text-red-600 hover:text-red-700 h-auto p-1"
-                    >
-                      <X className="w-4 h-4" />
-                    </Button>
-                  </div>
-                )}
-              </div>
-
-              {/* MOM Document */}
-              <div>
-                <Label className="text-sm font-medium mb-2 block">
-                  MOM Document
-                </Label>
-                <div className="relative">
-                  <input
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) handleDocumentUpload('momDocument', file);
-                    }}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                  />
-                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
-                    <div className="flex items-center gap-3">
-                      <FileText className="w-5 h-5 text-gray-400" />
-                      <div>
-                        {documents.momDocument ? (
-                          <p className="text-sm font-medium text-green-600">{documents.momDocument.name}</p>
-                        ) : (
-                          <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
-                        )}
-                        <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB)</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                {documents.momDocument && (
-                  <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
-                    <p className="text-sm font-medium text-green-600"><a href="#" onClick={() => handleViewDocument(documents.momDocument)}>{documents.momDocument.name}</a></p>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleRemoveDocument('momDocument')}
-                      className="text-red-600 hover:text-red-700 h-auto p-1"
-                    >
-                      <X className="w-4 h-4" />
-                    </Button>
-                  </div>
-                )}
-              </div>
-
-              {/* Address Proof Document */}
-              <div>
-                <Label className="text-sm font-medium mb-2 block">
-                  Address Proof Document
-                </Label>
-                <div className="relative">
-                  <input
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) handleDocumentUpload('addressProof', file);
-                    }}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                  />
-                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
-                    <div className="flex items-center gap-3">
-                      <FileText className="w-5 h-5 text-gray-400" />
-                      <div>
-                        {documents.addressProof ? (
-                          <p className="text-sm font-medium text-green-600">{documents.addressProof.name}</p>
-                        ) : (
-                          <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
-                        )}
-                        <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB)</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                {documents.addressProof && (
-                  <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
-                    <p className="text-sm font-medium text-green-600"><a href="#" onClick={() => handleViewDocument(documents.addressProof)}>{documents.addressProof.name}</a></p>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleRemoveDocument('addressProof')}
-                      className="text-red-600 hover:text-red-700 h-auto p-1"
-                    >
-                      <X className="w-4 h-4" />
-                    </Button>
-                  </div>
-                )}
-              </div>
-
-              {/* Additional Documents */}
-              <div>
-                <Label className="text-sm font-medium mb-2 block">
-                  Additional Documents
-                </Label>
-                <div className="relative">
-                  <input
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    multiple
-                    onChange={(e) => {
-                      const files = Array.from(e.target.files || []);
-                      files.forEach(file => handleDocumentUpload('additionalDocs', file));
-                    }}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                  />
-                  <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
-                    <div className="flex items-center gap-3">
-                      <FileText className="w-5 h-5 text-gray-400" />
-                      <div>
-                        <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
-                        <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB per file)</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                {documents.additionalDocs.length > 0 && (
-                  <div className="mt-3 space-y-2">
-                    {documents.additionalDocs.map((file, index) => (
-                      <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded">
-                        <p className="text-sm font-medium text-green-600"><a href="#" onClick={() => handleViewDocument(file)}>{file.name}</a></p>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleRemoveDocument('additionalDocs', index)}
-                          className="text-red-600 hover:text-red-700 h-auto p-1"
-                        >
-                          <X className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </Card>
+        <DocumentUploadComponents />
 
         {/* BENEFICIARIES TAB */}
         <div className="space-y-6">
@@ -2163,6 +2228,53 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                         </Select>
                       </div> */}
                     </div>
+
+                    {/* Documents */}
+                    <RoleView roleToView={["Superadmin", "Manager"]} userRole={state?.user?.role}>
+                      <div>
+                        <Label className="text-sm font-medium block">
+                          Documents
+                        </Label>
+                        <div className="relative">
+                          <input
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png"
+                            multiple
+                            onChange={(e) => {
+                              const files = Array.from(e.target.files || []);
+                              files.forEach(file => handleDocumentUpload('beneDocs', file));
+                            }}
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                          />
+                          <div className="border-2 border-dashed rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer">
+                            <div className="flex items-center gap-3">
+                              <FileText className="w-5 h-5 text-gray-400" />
+                              <div>
+                                <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
+                                <p className="text-xs text-gray-400">PDF, PNG, JPG (max. 5MB per file)</p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        {beneFormData?.documents.length > 0 && (
+                          <div className="mt-3 space-y-2">
+                            {beneFormData.documents.map((file, index) => (
+                              <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                                <p className="text-sm font-medium text-green-600"><a href="#" onClick={() => handleViewDocument(file)}>{file.name}</a></p>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleRemoveDocument('beneDocs', index)}
+                                  className="text-red-600 hover:text-red-700 h-auto p-1"
+                                >
+                                  <X className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </RoleView>
                   </div>
                   <div className="flex justify-end gap-3 mt-4 pt-4 border-t">
                     <Button variant="outline" onClick={handleCancelBeneForm}
@@ -2200,6 +2312,7 @@ export function CorporateCustomerDetailsView({ customer, editState, onClose, onU
                         <TableHead>Name</TableHead>
                         <TableHead>Relationship</TableHead>
                         <TableHead>Phone</TableHead>
+                        <TableHead>Shift Code</TableHead>
                         <TableHead>Bank</TableHead>
                         <TableHead>Account No</TableHead>
                         <TableHead>Country</TableHead>
