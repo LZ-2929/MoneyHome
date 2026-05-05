@@ -1237,6 +1237,7 @@ export function Remit({ initialView = null }: RemitProps) {
 
   // Convert post
   const assignTypeOptions = [
+    { value: "", label : "- Select Type -"},
     { value: "byAgent", label: "By Agent" },
     { value: "byStock", label: "By Stock" },
   ];
@@ -1248,12 +1249,12 @@ export function Remit({ initialView = null }: RemitProps) {
     // add more as needed
   ];
 
-  const stockOptions = [
-    { value: "STOCK-001", label: "STOCK-001 - Main Stock SGD" },
-    { value: "STOCK-002", label: "STOCK-002 - Main Stock USD" },
-    { value: "STOCK-004", label: "STOCK-004 - Secondary Stock SGD" },
-    { value: "STOCK-005", label: "STOCK-005 - Agent Stock IDR" },
-  ];
+  // const stockOptions = [
+  //   { value: "STOCK-001", label: "STOCK-001 - Main Stock SGD" },
+  //   { value: "STOCK-002", label: "STOCK-002 - Main Stock USD" },
+  //   { value: "STOCK-004", label: "STOCK-004 - Secondary Stock SGD" },
+  //   { value: "STOCK-005", label: "STOCK-005 - Agent Stock IDR" },
+  // ];
   
 
   const [selectedSwiftOption, setSelectedSwiftOption] = useState<any | null>(null);
@@ -1770,8 +1771,10 @@ export function Remit({ initialView = null }: RemitProps) {
     count: 0,
     lcAmount: 0,
     fcAmount: 0,
-    currencyId: null,
-    currencyCode: '',
+    remitBuyCurrencyId: null,
+    remitBuyCurrencyCode: '',
+    remitSellCurrencyId: null,
+    remitSellCurrencyCode: '',
   });
 
 
@@ -1852,8 +1855,11 @@ export function Remit({ initialView = null }: RemitProps) {
       count: rows.length,
       lcAmount,
       fcAmount,
-      currencyId: firstRow?.sell?.id ?? firstRow?.sell_curr ?? null,
-      currencyCode: firstRow?.sell?.code ?? firstRow?.sell?.name ?? '',
+      remitBuyCurrencyId: firstRow?.buy?.id ?? firstRow?.buy_curr ?? null,
+      remitBuyCurrencyCode: firstRow?.buy?.code ?? '',
+
+      remitSellCurrencyId: firstRow?.sell?.id ?? firstRow?.sell_curr ?? null,
+      remitSellCurrencyCode: firstRow?.sell?.code ?? '',
     });
 
     setShowAssignAgentDialog(true);
@@ -1906,6 +1912,36 @@ export function Remit({ initialView = null }: RemitProps) {
     }
 
     return true;
+  };
+
+  const [stockOptions, setStockOptions] = useState<any[]>([]);
+  const loadStockOptions = async () => {
+    try {
+      const res = await apiService.get('/stocks', {
+        params: {
+          status: 1,
+          with_balance: 1,
+          // reverse matching
+          sell_currency: postSummary.remitBuyCurrencyId || '',
+          buy_currency: postSummary.remitSellCurrencyId || '',
+
+          itemsPerPage: 200,
+        },
+      });
+
+      const rows = res.data?.data ?? [];
+
+      setStockOptions(
+        rows.map((s: any) => ({
+          value: s.id,
+          label: `${s.stock_code} | Balance: ${formatNumber(s.balance, 2)}`,
+          data: s,
+        }))
+      );
+    } catch (err) {
+      console.error(err);
+      setStockOptions([]);
+    }
   };
 
   return (
@@ -4513,26 +4549,106 @@ export function Remit({ initialView = null }: RemitProps) {
                     (opt) => opt.value === assignAgentData.assignType
                   ) || null
                 }
-                onChange={(selected) => {
-                  if (selected) {
-                    setAssignAgentData((prev) => ({
-                      ...prev,
-                      assignType: selected.value,
-                      agentCode: "",
-                      stock: "",
-                      currency: "",
-                      rates: "",
-                      comm: "",
-                    }));
+                onChange={async (selected: any) => {
+                  const value = selected?.value || '';
+
+                  setAssignAgentData(prev => ({
+                    ...prev,
+                    assignType: value,
+                    agentCode: '',
+                    stock: '',
+                    currency: '',
+                    rates: '',
+                    serviceFee: '',
+                  }));
+
+                  if (value === 'byStock') {
+                    await loadStockOptions();
                   }
                 }}
                 placeholder="Select Assign Type"
-                className="h-10 w-full rounded-md border border-input bg-background text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
+
+
             </div>
 
-            {/* By Agent Form */}
             {assignAgentData.assignType === 'byAgent' && (
+              <Select2
+                classNamePrefix="select"
+                options={agentOptions}
+                value={agentOptions.find(opt => opt.value === assignAgentData.agentCode) || null}
+                onChange={(selected: any) =>
+                  setAssignAgentData(prev => ({
+                    ...prev,
+                    agentCode: selected?.value || '',
+                  }))
+                }
+                placeholder="Select Agent"
+              />
+            )}
+
+            {assignAgentData.assignType === 'byStock' && (
+              <Select2
+                classNamePrefix="select"
+                options={stockOptions}
+                value={stockOptions.find(opt => opt.value === assignAgentData.stock) || null}
+                onChange={(selected: any) => {
+                  const s = selected?.data;
+
+                  setAssignAgentData(prev => ({
+                    ...prev,
+                    stock: selected?.value || '',
+                    agentCode: s?.agent_id || '',     // auto fill
+                    currency: s?.buy_curr || '',
+                    rates: s?.rate_conversion || '',
+                  }));
+                }}
+                placeholder="Select Stock"
+              />
+            )}
+
+            {assignAgentData.assignType && (
+              <div className="grid grid-cols-2 gap-4 mt-3">
+
+                {/* Rate */}
+                <div>
+                  <Label>Rate</Label>
+                  <Input
+                    className='mt-2'
+                    value={assignAgentData.rates}
+                    onChange={(e) =>
+                      setAssignAgentData(prev => ({
+                        ...prev,
+                        rates: e.target.value,
+                      }))
+                    }
+                    placeholder="Enter Rate"
+                  />
+                </div>
+
+                {/* Service Fee */}
+                <div>
+                  <Label>Service Fee / Transaction</Label>
+                  <Input
+                    className='mt-2'
+                    value={assignAgentData.serviceFee}
+                    onChange={(e) =>
+                      setAssignAgentData(prev => ({
+                        ...prev,
+                        serviceFee: e.target.value,
+                      }))
+                    }
+                    placeholder="Enter Service Fee"
+                  />
+                </div>
+
+              </div>
+            )}
+
+
+
+            {/* By Agent Form */}
+            {/* {assignAgentData.assignType === 'byAgent' && (
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-2">
                   <Label htmlFor="assignAgentCode" className="text-sm font-medium">
@@ -4607,10 +4723,10 @@ export function Remit({ initialView = null }: RemitProps) {
                   />
                 </div>
               </div>
-            )}
+            )} */}
 
             {/* By Stock Form */}
-            {assignAgentData.assignType === 'byStock' && (
+            {/* {assignAgentData.assignType === 'byStock' && (
               <div>
                 <div className="space-y-2">
                   <Label htmlFor="assignStock" className="text-sm font-medium">
@@ -4669,7 +4785,7 @@ export function Remit({ initialView = null }: RemitProps) {
                   </div>
                 </div>
               </div>
-            )}
+            )} */}
 
             {/* Info Message */}
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">

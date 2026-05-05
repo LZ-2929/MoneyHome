@@ -73,6 +73,9 @@ class StockController extends Controller
         $agent   = $request->validated()['agent'] ?? null;
         $buyCurr = $request->validated()['currency'] ?? null;
 
+        $sellCurrency = $request->validated()['sell_currency'] ?? null;
+        $buyCurrency  = $request->validated()['buy_currency'] ?? null;
+
         $query = Stocks::query()
             ->leftJoin('categories as curr', 'curr.id', '=', 'stocks.buy_curr')
             ->leftJoin('categories as sell_curr', 'sell_curr.id', '=', 'stocks.sell_curr')
@@ -83,6 +86,19 @@ class StockController extends Controller
                 'agent.agent_code as agent_code',
                 'sell_curr.code as sell_currency_code'
         );
+
+        $balanceFilter = $request->validated()['with_balance'] ?? null;
+        if ((int)$balanceFilter == 1) {
+            $query->where('stocks.status', 1)
+                ->where('stocks.balance', '>', 0);
+
+            if ($sellCurrency) {
+                $query->where('stocks.sell_curr', (int) $sellCurrency);
+            }
+            if ($buyCurrency) {
+                $query->where('stocks.buy_curr', (int) $buyCurrency);
+            }            
+        }        
 
         // ===== FILTERS =====
         if ($status !== null && $status !== 'all') {
@@ -117,10 +133,15 @@ class StockController extends Controller
         }
 
         // ===== ORDER =====
+        if ((int)$balanceFilter == 1) {
+            $query->orderByDesc('stocks.rate_conversion');           
+        }  
+
         $query
             ->orderBy('stocks.status')
             ->orderByDesc('stocks.id');
 
+                    
         // ===== PAGINATION =====
         $stocks = $query->with('agent')->paginate($itemsPerPage, ['*'], 'page', $currentPage);
                 

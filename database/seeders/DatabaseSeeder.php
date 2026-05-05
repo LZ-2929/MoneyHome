@@ -42,6 +42,7 @@ class DatabaseSeeder extends Seeder
             SWIFTListingSeeder::class,
             IdentifierListingSeeder::class,
             EmploymentClassListingSeeder::class,
+            SystemSettingSeeder::class,
         ]);
     }
 }
