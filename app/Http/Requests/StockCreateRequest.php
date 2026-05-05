@@ -30,6 +30,8 @@ class StockCreateRequest extends FormRequest
             'buy_currency_id'  => 'required|integer|exists:categories,id',
             'buy_amount'       => 'required|numeric|min:0.0000001',
             'buy_rate'         => 'required|numeric|min:0.0000001',
+            'rate_exchange'    => 'required|numeric|min:0.0000001',
+            'rate_conversion'  => 'required|numeric|min:0.0000001',
 
             'date'   => 'required|date',
             'status' => 'required|in:0,1,2',

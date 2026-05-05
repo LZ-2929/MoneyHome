@@ -135,7 +135,7 @@ class StockController extends Controller
             $data['buy_currency_id'],
             $data['agent_id'],
             $data['date'],
-            $data['buy_rate']
+            $data['rate_conversion']
         );
 
         $display_rate = (float) $data['buy_rate'];
@@ -154,6 +154,8 @@ class StockController extends Controller
             'buy_curr' => $data['buy_currency_id'],
             'buy_amount' => $data['buy_amount'],
             'buy_rate' => $data['buy_rate'],
+            'rate_exchange' => $data['rate_exchange'],
+            'rate_conversion' => $data['rate_conversion'],
             'display_rate' => $display_rate,
             'balance' => $data['buy_amount'],
             'status' => $data['status'],
@@ -230,7 +232,7 @@ class StockController extends Controller
         ], 200);
     }
 
-    private function generateStockCode($currencyId, $agentId, $date, $rate){
+    private function generateStockCode($currencyId, $agentId, $date, $rateConversion){
         //get currency buy code
         $currency = Category::find($currencyId);
         $currencyCode = $currency?->code ?? $currencyId;
@@ -254,9 +256,24 @@ class StockController extends Controller
         // }
 
         // $rateFormatted = (int) round($rate * 10000);
-        $rateFormatted = $rate;
+        // $rateFormatted = $rate;
+        $rateFormatted = $this->formatRateForLot($rateConversion);
 
         return "{$currencyCode}-{$agentCode}-{$dateFormatted}-{$sequence}@{$rateFormatted}";
+    }
+
+    private function formatRateForLot($rateConversion)
+    {
+        if (!$rateConversion || $rateConversion <= 0) {
+            return '0';
+        }
+
+        // match frontend logic
+        if ($rateConversion < 1) {
+            return number_format($rateConversion, 6, '.', '');
+        }
+
+        return (string) round($rateConversion);
     }
 
     public function exportExcel()

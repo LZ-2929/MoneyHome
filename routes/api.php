@@ -80,6 +80,7 @@ Route::middleware('auth:api')->group(function () {
 	Route::get('/stocks/summary-open', [StockController::class, 'summaryOpenStock']);
 	Route::apiResource('stocks', StockController::class);
 
+	Route::get('/agents', [AgentController::class, 'index']);	
 	Route::get('getCurrencyRates', [CurrencyRatesController::class, 'getCurrencyRate']);
 
   Route::get('/customer/search', [CustomerLookupController::class, 'search']);

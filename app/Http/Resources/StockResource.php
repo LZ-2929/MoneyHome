@@ -31,6 +31,9 @@ class StockResource extends JsonResource
             'sell_amount' => (float) $this->sell_amount,
             'sell_rate'   => (float) $this->sell_rate,
 
+            'rate_exchange'   => (float) $this->rate_exchange,
+            'rate_conversion'   => (float) $this->rate_conversion,
+
             'balance' => (float) $this->balance,
             'status'  => (int) $this->status,
 

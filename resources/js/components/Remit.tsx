@@ -123,8 +123,6 @@ export function Remit({ initialView = null }: RemitProps) {
   const [showDocumentDialog, setShowDocumentDialog] = useState(false);
   const [showBeneficiaryHistoryDialog, setShowBeneficiaryHistoryDialog] = useState(false);
 //  const [selectedUnpostTransactions, setSelectedUnpostTransactions] = useState<string[]>([]);
-  const [selectedUnpostTransactions, setSelectedUnpostTransactions] = useState<any[]>([]);
-  const [showAssignAgentDialog, setShowAssignAgentDialog] = useState(false);
 
   const [assignAgentData, setAssignAgentData] = useState({
     assignType: '', 
@@ -682,31 +680,7 @@ export function Remit({ initialView = null }: RemitProps) {
   //   );
   // };
 
-  const handleSelectUnpostTransaction = (transaction: any) => {
-    setSelectedUnpostTransactions(prev => {
-      const exists = prev.some(t => String(t.id) === String(transaction.id));
 
-      if (exists) {
-        return prev.filter(t => String(t.id) !== String(transaction.id));
-      }
-
-      return [...prev, transaction];
-    });
-  };  
-
-  const handleSelectAllUnpost = () => {
-    if (selectedUnpostTransactions.length === transactions.length) {
-      setSelectedUnpostTransactions([]);
-    } else {
-      setSelectedUnpostTransactions(transactions.map(t => t.id));
-    }
-  };
-
-  const handleConvertPost = () => {
-    if (selectedUnpostTransactions.length > 0) {
-      setShowAssignAgentDialog(true);
-    }
-  };
 
   const handleConfirmAssignAgent = () => {
     // Validate required fields
@@ -864,12 +838,26 @@ export function Remit({ initialView = null }: RemitProps) {
     name: string;
   };
 
-  const currencyOptions = currencies.map(c => ({
-    value: c.id,
-    label: c.code,      // shown
-    name: c.name,
-    searchText: `${c.code} ${c.name}`, // for searching
-  }));
+  const currencyOptions = [
+    {
+      value: '',
+      label: '- All Currencies -',
+      name: '',
+      searchText: 'all currencies',
+    },
+    ...currencies.map(c => ({
+      value: c.id,
+      label: c.code,
+      name: c.name,
+      searchText: `${c.code} ${c.name}`,
+    })),
+  ];  
+  // const currencyOptions = currencies.map(c => ({
+  //   value: c.id,
+  //   label: c.code,      // shown
+  //   name: c.name,
+  //   searchText: `${c.code} ${c.name}`, // for searching
+  // }));
 
   const collectionTypeLabel = {
     0: 'Bank Transfer',
@@ -1323,14 +1311,17 @@ export function Remit({ initialView = null }: RemitProps) {
         let nextExRate = 0;
         let nextConvRate = 0;
 
-        if (response.data.mathType === 0) {
-          // currency bigger than SGD
-          nextExRate = toNumber(response.data.rateConversion);
-          nextConvRate = toNumber(response.data.rateExchange);
-        } else {
-          nextExRate = toNumber(response.data.rateExchange);
-          nextConvRate = toNumber(response.data.rateConversion);
-        }
+        nextExRate = toNumber(response.data.rateExchange);
+        nextConvRate = toNumber(response.data.rateConversion);
+
+        // if (response.data.mathType === 0) {
+        //   // currency bigger than SGD
+        //   nextExRate = toNumber(response.data.rateConversion);
+        //   nextConvRate = toNumber(response.data.rateExchange);
+        // } else {
+        //   nextExRate = toNumber(response.data.rateExchange);
+        //   nextConvRate = toNumber(response.data.rateConversion);
+        // }
 
         setRateExchange(nextExRate);
         setRateConversion(nextConvRate);
@@ -1431,6 +1422,7 @@ export function Remit({ initialView = null }: RemitProps) {
 
   
   const loadTransactions = async (pageNo = page, pageSize = perPage, posted = 0) => {
+
     try {
       setLoadingListing(true);
 
@@ -1469,6 +1461,7 @@ export function Remit({ initialView = null }: RemitProps) {
     } finally {
       setLoadingListing(false);
     }
+
   };
 
 
@@ -1573,6 +1566,8 @@ export function Remit({ initialView = null }: RemitProps) {
       transaction: any
     ) => {
 
+    setScreeningRemarks('');
+    
     const isBeneficiary = type === 'customer' ? 0 : 1;
 
     setSelectedScreening({
@@ -1634,33 +1629,50 @@ export function Remit({ initialView = null }: RemitProps) {
 
     const isBene = selectedScreening.is_bene ? 1 : 0;
 
-    await screeningService.approve(
-      selectedScreening.id,
-      selectedScreening.remit_id,
-      isBene,
-      screeningRemarks
-    );
+    try {
+      await screeningService.approve(
+        selectedScreening.id,
+        selectedScreening.remit_id,
+        isBene,
+        screeningRemarks
+      );
 
-    updateScreeningRowStatus(selectedScreening.remit_id, isBene, 1);
+      updateScreeningRowStatus(selectedScreening.remit_id, isBene, 1);
 
-    setSelectedScreening((prev: any) => ({
-      ...prev,
-      status: 1,
-      approved_status: 1,
-    }));
+      setSelectedScreening((prev: any) => ({
+        ...prev,
+        status: 1,
+        approved_status: 1,
+      }));
+  
+      setShowScreeningDialog(false);
+      setScreeningRemarks('');
+      toast.success('Screening approved');
+    } catch (error: any) {
+      Swal.fire({
+        title: 'Error',
+        html: error.response?.data?.message || 'Failed to approve screening',
+        icon: 'error',
+        stopKeydownPropagation: true,
+        didOpen: () => {
+          const container = document.querySelector('.swal2-container');
+          container?.addEventListener('click', (e) => {
+            e.stopPropagation();
+          });
+        },         
+      });
+    }
 
-    setShowScreeningDialog(false);
-    setScreeningRemarks('');
-
-    toast.success('Screening approved');
   };
 
 
   const handleScreeningReject = async () => {
-    if (!screeningRemarks || screeningRemarks.trim() === '') {
+    const remark = screeningRemarks?.trim();
+
+    if (!remark || remark.length < 3) {
       Swal.fire({
         title: 'Error',
-        html: 'Rejection remark is required',
+        html: 'Rejection remark must be at least 3 characters',
         icon: 'error',
       });
       return;
@@ -1668,25 +1680,40 @@ export function Remit({ initialView = null }: RemitProps) {
 
     const isBene = selectedScreening.is_bene ? 1 : 0;
 
-    await screeningService.reject(
-      selectedScreening.id,
-      selectedScreening.remit_id,
-      isBene,
-      screeningRemarks
-    );
+    try {
+      await screeningService.reject(
+        selectedScreening.id,
+        selectedScreening.remit_id,
+        isBene,
+        remark
+      );
 
-    updateScreeningRowStatus(selectedScreening.remit_id, isBene, 2);
+      updateScreeningRowStatus(selectedScreening.remit_id, isBene, 2);
 
-    setSelectedScreening((prev: any) => ({
-      ...prev,
-      status: 2,
-      approved_status: 2,
-    }));
+      setSelectedScreening((prev: any) => ({
+        ...prev,
+        status: 2,
+        approved_status: 2,
+      }));
 
-    setShowScreeningDialog(false);
-    setScreeningRemarks('');
+      setShowScreeningDialog(false);
+      setScreeningRemarks('');
+      toast.success('Screening rejected');
 
-    toast.success('Screening rejected');
+    } catch (error: any) {
+      Swal.fire({
+        title: 'Error',
+        html: error.response?.data?.message || 'Failed to reject screening',
+        icon: 'error',
+        stopKeydownPropagation: true,
+        didOpen: () => {
+          const container = document.querySelector('.swal2-container');
+          container?.addEventListener('click', (e) => {
+            e.stopPropagation();
+          });
+        },
+      });
+    }
   };
 
 
@@ -1735,6 +1762,152 @@ export function Remit({ initialView = null }: RemitProps) {
     );
   };  
   
+  //POST /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+  const [selectedUnpostTransactions, setSelectedUnpostTransactions] = useState<any[]>([]);
+  const [showAssignAgentDialog, setShowAssignAgentDialog] = useState(false);
+  const [postTransactions, setPostTransactions] = useState<any[]>([]);
+  const [postSummary, setPostSummary] = useState({
+    count: 0,
+    lcAmount: 0,
+    fcAmount: 0,
+    currencyId: null,
+    currencyCode: '',
+  });
+
+
+  const handleSelectUnpostTransaction = (transaction: any) => {
+    const customer = Number(transaction.customer?.screening ?? transaction.customer_screening ?? 0);
+    const bene = Number(transaction.beneficiary?.screening ?? transaction.beneficiary_screening ?? 0);
+
+    // ❌ block if not approved
+    if (customer !== 1 || bene !== 1) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Cannot Select',
+        html: `
+          Transaction <b>${transaction.remit_code}</b><br/>
+          is not fully approved.<br/><br/>
+          Only APPROVED screening can be selected.
+        `,
+      });
+      return;
+    }
+
+    // ✅ normal toggle
+    setSelectedUnpostTransactions(prev => {
+      const exists = prev.some(t => String(t.id) === String(transaction.id));
+
+      if (exists) {
+        return prev.filter(t => String(t.id) !== String(transaction.id));
+      }
+
+      return [...prev, transaction];
+    });
+  };
+
+  // const handleSelectUnpostTransaction = (transaction: any) => {
+  //   setSelectedUnpostTransactions(prev => {
+  //     const exists = prev.some(t => String(t.id) === String(transaction.id));
+
+  //     if (exists) {
+  //       return prev.filter(t => String(t.id) !== String(transaction.id));
+  //     }
+
+  //     return [...prev, transaction];
+  //   });
+  // };  
+
+  const handleSelectAllUnpost = () => {
+    if (selectedUnpostTransactions.length === transactions.length) {
+      setSelectedUnpostTransactions([]);
+    } else {
+      setSelectedUnpostTransactions(transactions); 
+    }
+  };
+
+  const handlePostMass = () => {
+    if (selectedUnpostTransactions.length === 0) return;
+
+    if (!validateScreeningBeforePost(selectedUnpostTransactions)) return;
+    if (!validateSameSellCurrencyBeforePost(selectedUnpostTransactions)) return;
+
+    openPostDialog(selectedUnpostTransactions);
+  };
+
+  const handlePostSingle = (transaction: any) => {
+    if (!validateScreeningBeforePost([transaction])) return;
+    if (!validateSameSellCurrencyBeforePost([transaction])) return;
+
+    openPostDialog([transaction]);
+  };
+
+  const openPostDialog = (rows: any[]) => {
+    const lcAmount = rows.reduce((sum, t) => sum + Number(t.buy?.amount ?? 0), 0);
+    const fcAmount = rows.reduce((sum, t) => sum + Number(t.sell?.amount ?? 0), 0);
+
+    const firstRow = rows[0];
+
+    setPostTransactions(rows);
+    setPostSummary({
+      count: rows.length,
+      lcAmount,
+      fcAmount,
+      currencyId: firstRow?.sell?.id ?? firstRow?.sell_curr ?? null,
+      currencyCode: firstRow?.sell?.code ?? firstRow?.sell?.name ?? '',
+    });
+
+    setShowAssignAgentDialog(true);
+  };  
+
+
+  const validateScreeningBeforePost = (rows: any[]) => {
+    const invalidRows = rows.filter(t => {
+      const customer = Number(t.customer?.screening ?? t.customer_screening ?? 0);
+      const bene = Number(t.beneficiary?.screening ?? t.beneficiary_screening ?? 0);
+
+      return customer !== 1 || bene !== 1;
+    });
+
+    if (invalidRows.length > 0) {
+      const list = invalidRows
+        .map(t => `<b>${t.remit_code}</b>`)
+        .join('<br/>');
+
+      Swal.fire({
+        icon: 'warning',
+        title: 'Screening Not Approved',
+        html: `
+          The following transactions are not approved:<br/><br/>
+          ${list}<br/><br/>
+          Only APPROVED screening can be posted.
+        `,
+      });
+
+      return false;
+    }
+
+    return true;
+  };
+
+
+  const validateSameSellCurrencyBeforePost = (rows: any[]) => {
+    const currencies = [...new Set(rows.map(t => t.sell?.code ?? t.sell?.name ?? ''))];
+
+    if (currencies.length > 1) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Different Sell Currency',
+        html: `
+          Selected transactions must have the same sell currency.<br/><br/>
+          Selected: <b>${currencies.join(', ')}</b>
+        `,
+      });
+      return false;
+    }
+
+    return true;
+  };
+
   return (
     <div className="p-8 max-w-[1800px] mx-auto">
       {/* Header */}
@@ -2056,7 +2229,7 @@ export function Remit({ initialView = null }: RemitProps) {
           {/* Transactions Table */}
             {selectedUnpostTransactions.length > 0 && (
               <Button 
-                onClick={handleConvertPost}
+                onClick={handlePostMass}
                 className="bg-green-600 hover:bg-green-700 mb-2"
               >
                 Convert Post ({selectedUnpostTransactions.length})
@@ -2089,16 +2262,22 @@ export function Remit({ initialView = null }: RemitProps) {
                 {transactions.map((transaction) => (
                   <TableRow key={transaction.id}>
                     <TableCell>
-                      <Checkbox 
+                      {/* <Checkbox 
                         checked={selectedUnpostTransactions.includes(transaction.id)}
                         onCheckedChange={() => handleSelectUnpostTransaction(transaction.id)}
-                      />
+                      /> */}
+                    <Checkbox 
+                      checked={selectedUnpostTransactions.some(t => String(t.id) === String(transaction.id))}
+                      onCheckedChange={() => handleSelectUnpostTransaction(transaction)}
+                    />    
+
                     </TableCell>
 
                      {/* POST */}
                     <TableCell>
                       {transaction.posted === 0 ? (
-                      <Button variant="link" className="h-auto p-0 text-sm text-blue-600">
+                      <Button variant="link" className="h-auto p-0 text-sm text-blue-600"
+                        onClick={() => handlePostSingle(transaction)}>
                         Post
                       </Button>
                       ) : (
@@ -4289,29 +4468,34 @@ export function Remit({ initialView = null }: RemitProps) {
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle className="text-xl">Convert to Post</DialogTitle>
-            <DialogDescription>
-              Assign details to convert {selectedUnpostTransactions.length} transaction(s) to Posted
-            </DialogDescription>
+            {/* <DialogDescription>
+              Assign details to convert {postSummary.count} transaction(s) to Posted
+            </DialogDescription> */}
           </DialogHeader>
           
           <div className="space-y-2 py-2">
             {/* Selected Transactions Summary */}
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
               <div className="space-y-2">
+
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm text-blue-900">
                     <FileText className="w-4 h-4" />
                     <span className="font-medium">
-                      {selectedUnpostTransactions.length} Transaction{selectedUnpostTransactions.length !== 1 ? 's' : ''} Selected
+                      {postSummary.count} Transaction{selectedUnpostTransactions.length !== 1 ? 's' : ''}
                     </span>
                   </div>
-                  <span className="text-sm font-semibold text-blue-900">
-                    Total: SGD {transactions
-                      .filter(t => selectedUnpostTransactions.includes(t.id))
-                      .reduce((sum, t) => sum + t.totalAmount, 0)
-                      .toFixed(2)}
+                  <span className="text-lg font-semibold text-blue-900">
+                    {postSummary.currencyCode} {formatMoney(postSummary.fcAmount, 2)}
                   </span>
                 </div>
+
+                <div className="flex items-center justify-end">
+                  <span className="text-sm font-semibold text-red-900">
+                    {baseCurrency} {formatMoney(postSummary.lcAmount, 2)}
+                  </span><br />                  
+                </div>
+
               </div>
             </div>
 
@@ -4610,7 +4794,10 @@ export function Remit({ initialView = null }: RemitProps) {
 
 
       <Dialog open={showScreeningDialog} onOpenChange={setShowScreeningDialog}>
-        <DialogContent style={{ width: '900px', maxWidth: '90vw' }}>
+        <DialogContent style={{ width: '900px', maxWidth: '90vw' }}
+          onPointerDownOutside={(e) => e.preventDefault()}
+          onInteractOutside={(e) => e.preventDefault()}        
+        >
           <DialogHeader>
             <DialogTitle>Screening Details</DialogTitle>
           </DialogHeader>

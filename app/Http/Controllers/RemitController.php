@@ -89,6 +89,10 @@ class RemitController extends Controller
                 $q->where('r.service_type', $serviceType);
             })
 
+            ->when($currency !== null && $currency !== '', function ($q) use ($currency) {
+                $q->where('r.sell_curr', $currency);
+            })
+
             ->when($screening !== null && $screening !== '' && $screening !== 'all', function ($q) use ($screening) {
                 $q->where(function ($qq) use ($screening) {
                     $qq->where('r.customer_screening', $screening)
