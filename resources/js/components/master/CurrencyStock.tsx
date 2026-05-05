@@ -70,6 +70,7 @@ import { formatDateFull, formatDateShort } from '../../utils/dateUtils';
 import { formatMoneyInput, formatNumber, formatMoney, stripMoneyFormat, formatRateInput } from '../../utils/numberUtils';
 import { handleApiResponse } from '../../utils/apiResponse';
 
+import Swal from 'sweetalert2';
 
 import { useGlobal } from '@/hooks/useGlobal';
 import { getPermissionByModule } from '@/lib/utils'
@@ -362,7 +363,16 @@ export function CurrencyStock() {
       setLoadingAgents(true);
       const res = await apiService.get('/agents');
       const list = res.data?.data ?? [];
-      setAgentOptions(list);
+            
+      const mapped = list.map((a: any) => ({
+        value: String(a.value),
+        label: a.code,
+        code: a.code,
+        name: a.label,
+      }));
+
+      setAgentOptions(mapped);
+      //setAgentOptions(list);
     } catch (error) {
       console.error('Error fetching agents:', error);
       setAgentOptions([]);
@@ -464,8 +474,29 @@ export function CurrencyStock() {
   // Validate and save new entry
   const handleSaveEntry = async () => {
     // Validation
-    if (!formData.agentId || !formData.sellCurrency || !formData.buyCurrency || !formData.buyAmount || !formData.inputRate || !formData.date) {
-      toast.error('Please fill in all required fields');
+    const missing = [];
+
+    if (!formData.agentId) missing.push('Source');
+    if (!formData.sellCurrency) missing.push('Sell Currency');
+    if (!formData.buyCurrency) missing.push('Buy Currency');
+    if (!formData.buyAmount) missing.push('Buy Amount');
+    if (!formData.inputRate) missing.push('Buy Rate');
+    if (!formData.date) missing.push('Purchase Date');
+
+    if (missing.length > 0) {
+      Swal.fire({
+        title: 'Error',
+        html: `Please fill in: ${missing.join(', ')}`,
+        icon: 'error',
+        stopKeydownPropagation: true,
+        didOpen: () => {
+          const container = document.querySelector('.swal2-container');
+          container?.addEventListener('click', (e) => {
+            e.stopPropagation();
+          });
+        },         
+      });
+      console.log('formData missing:', formData);
       return;
     }
 
@@ -488,7 +519,7 @@ export function CurrencyStock() {
 
     const payload = {
       agent_id: Number(formData.agentId),
-      agent_code: Number(formData.agentCode),
+      agent_code: formData.agentCode,
       sell_currency_id: Number(formData.sellCurrency), 
       sell_amount: sellAmount,
       sell_rate: 1,
@@ -936,7 +967,7 @@ export function CurrencyStock() {
                     <td className="p-3 border-b">
                       <span className="font-mono text-xs">{entry.stock_code.replace(`-${entry.agent_id}-`,`-${entry.agent_name}-`)}</span>
                     </td>
-                    <td className="p-3 border-b">{entry.agent_name}</td>
+                    <td className="p-3 border-b">{entry.agent_code}</td>
                     <td className="p-3 border-b">
                       <span className="bg-green-50 text-green-700 border border-blue-200 px-2 py-1 rounded text-xs">
                         {entry.sell_currency_code}
@@ -1217,7 +1248,10 @@ export function CurrencyStock() {
 
 
       <Dialog open={openEntryDialog} onOpenChange={setOpenEntryDialog}>
-        <DialogContent className="max-w-[650px]">
+        <DialogContent className="max-w-[650px]"
+          onPointerDownOutside={(e) => e.preventDefault()}
+          onInteractOutside={(e) => e.preventDefault()}            
+        >
           <DialogHeader>
             <DialogTitle>New Stock Purchase Entry</DialogTitle>
             <DialogDescription>
@@ -1293,13 +1327,20 @@ export function CurrencyStock() {
                       name="agentId"
                       options={agentOptions}
                       placeholder="Select Source"
-                      onChange={(selected) => {
+
+                      value={
+                        agentOptions.find(
+                          (opt: any) => String(opt.value) === String(formData.agentId)
+                        ) || null
+                      }
+                                                                
+                      onChange={(selected: any) => {
                         setFormData(prev => ({
                           ...prev,
-                          agentId: selected?.value || '',
-                          agentCode: selected?.label || '',
+                          agentId: selected ? String(selected.value) : '',
+                          agentCode: selected?.code || selected?.label || '',
                         }));
-                      }}                    
+                      }}                   
                     />
                   </td>
 

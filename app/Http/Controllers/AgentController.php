@@ -20,6 +20,7 @@ class AgentController extends Controller
             ->select([
                 'id as value',
                 'name as label',
+                'agent_code as code',
             ]);
 
         if ($search !== '') {

@@ -23,6 +23,7 @@ class StockCreateRequest extends FormRequest
     {
         return [
             'agent_id'         => 'required|integer',
+            'agent_code'       => 'required|string',
             'sell_currency_id' => 'required|integer|exists:categories,id',
             'sell_amount'      => 'required|numeric|min:0.0000001',
             'sell_rate'        => 'required|numeric|min:0.0000001',

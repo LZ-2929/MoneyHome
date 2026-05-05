@@ -76,9 +76,11 @@ class StockController extends Controller
         $query = Stocks::query()
             ->leftJoin('categories as curr', 'curr.id', '=', 'stocks.buy_curr')
             ->leftJoin('categories as sell_curr', 'sell_curr.id', '=', 'stocks.sell_curr')
+            ->leftJoin('corporate_customers as agent', 'agent.id', '=', 'stocks.agent_id')
             ->select(
                 'stocks.*',
                 'curr.code as buy_currency_code',
+                'agent.agent_code as agent_code',
                 'sell_curr.code as sell_currency_code'
         );
 
@@ -107,6 +109,7 @@ class StockController extends Controller
                     // ->orWhere('a.name', 'LIKE', "%{$search}%")
 
                     // buy currency search (by code/name)
+                    ->orWhere('agent.agent_code', 'LIKE', "%{$search}%")
                     ->orWhere('curr.code', 'LIKE', "%{$search}%")
                     ->orWhere('curr.name', 'LIKE', "%{$search}%")
                     ;
@@ -134,6 +137,7 @@ class StockController extends Controller
         $stockCode = $this->generateStockCode(
             $data['buy_currency_id'],
             $data['agent_id'],
+            $data['agent_code'],
             $data['date'],
             $data['rate_conversion']
         );
@@ -232,20 +236,17 @@ class StockController extends Controller
         ], 200);
     }
 
-    private function generateStockCode($currencyId, $agentId, $date, $rateConversion){
+    private function generateStockCode($currencyId, $agentId, $agentCode, $date, $rateConversion){
         //get currency buy code
         $currency = Category::find($currencyId);
         $currencyCode = $currency?->code ?? $currencyId;
 
-        //get agent code
-        //$agent = \App\Models\Agent::find($agentId); 
-        //$agentCode = strtoupper(str_replace(' ', '', $agent?->name ?? $agentId));
-        $agentCode = $agentId;
+        $agentCode = strtoupper(str_replace(' ', '', $agentCode));
 
         $dateFormatted = date('Ymd', strtotime($date));
         
         // Count same day + currency + agent
-        $count = Stocks::whereDate('created_at', $date)
+        $count = Stocks::whereDate('purchased_date', $date)
             ->where('buy_curr', $currencyId)
             ->where('agent_id', $agentId)
             ->count();
