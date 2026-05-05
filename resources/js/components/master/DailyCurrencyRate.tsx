@@ -894,7 +894,7 @@ export function DailyCurrencyRate() {
                         <Input
                           type="text"
                           inputMode="decimal"
-                          value={formatMoney(currency.rate_xe)}                          
+                          value={formatMoney(currency.rate_xe, 10)}                          
                           className="max-w-[150px] h-9 border-gray-300 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 text-right" 
                           readOnly
                         />
@@ -913,7 +913,7 @@ export function DailyCurrencyRate() {
                         <Input
                           type="text"
                           inputMode="decimal"
-                          value={formatMoney(currency.markup_value)}
+                          value={formatMoney(currency.markup_value, 4)}
                           className="max-w-[150px] h-9 border-gray-300 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 text-right pr-8 px-3 py-1"
                           onChange={(e) => handleRateChange(currency.id, 'markup_value', stripMoneyFormat(e.target.value))}                       
                         />
@@ -924,7 +924,7 @@ export function DailyCurrencyRate() {
                         <Input
                           type="text"
                           inputMode="decimal"
-                          value={formatMoney(currency.rate_calc === Infinity ? 0 : currency.rate_calc)}
+                          value={formatMoney(currency.rate_calc === Infinity ? 0 : currency.rate_calc, 10)}
                           readOnly
                           className="max-w-[150px] h-9 border-gray-300 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 text-right"
                         />
@@ -959,7 +959,7 @@ export function DailyCurrencyRate() {
                         <Input
                           type="text"
                           inputMode="decimal"
-                          value={formatMoney(currency.rate)}
+                          value={formatMoney(currency.rate, 10)}
                           className="max-w-[150px] h-9 border-gray-300 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 text-right"
                           onChange={(e) => {
                             handleRateChange(
@@ -976,7 +976,7 @@ export function DailyCurrencyRate() {
                         <Input
                           type="text"
                           inputMode="decimal"
-                          value={formatMoney(currency.rate_exchange)}
+                          value={formatMoney(currency.rate_exchange, 10)}
                           readOnly
                           className="max-w-[150px] h-9 border-gray-300 bg-gray-50 text-right"
                         />
@@ -987,7 +987,7 @@ export function DailyCurrencyRate() {
                         <Input
                           type="text"
                           inputMode="decimal"
-                          value={formatMoney(currency.rate_conversion)}
+                          value={formatMoney(currency.rate_conversion, 10)}
                           readOnly
                           className="max-w-[150px] h-9 border-gray-300 bg-gray-50 text-right"
                         />

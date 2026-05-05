@@ -21,6 +21,8 @@ class Stocks extends Model
 			'buy_curr',
 			'buy_amount',
 			'buy_rate',
+			'rate_exchange',
+			'rate_conversion',
 			'display_rate',
 			'balance',
 			'status',
@@ -33,9 +35,9 @@ class Stocks extends Model
 			'agent_id' => 'integer',
 			'sell_curr' => 'integer',
 
-					'status' => 'integer',
+			'status' => 'integer',
 
-					'created_by' => 'integer',
+			'created_by' => 'integer',
 			'updated_by' => 'integer',
 
 			// decimals: keep as string to avoid float rounding issues
@@ -43,10 +45,12 @@ class Stocks extends Model
 			'sell_rate' => 'decimal:10',
 
 			'buy_curr' => 'integer',
-					'buy_amount' => 'decimal:8',
+			'buy_amount' => 'decimal:8',
 			'buy_rate' => 'decimal:10',
+			'rate_exchange' => 'decimal:10',
+			'rate_conversion' => 'decimal:10',
 
-					'balance' => 'decimal:8',
+			'balance' => 'decimal:8',
 		];
 
 		public function buyCurrency()

@@ -32,6 +32,7 @@ import { PaymentDetailsModal } from './PaymentDetailsView';
 import categoryService from '@/services/categoryServices';
 import userService from '@/services/userServices';
 import remitService from '@/services/remitServices';
+import screeningService from '@/services/screeningServices';
 
 import { toast } from 'sonner';
 import Swal from 'sweetalert2';
@@ -45,6 +46,7 @@ import { PermissionView } from '@/components/PermissionView'
 
 
 import { formatNumber, formatMoney, stripMoneyFormat, formatMoneyInput, formatRateInput } from '../utils/numberUtils';
+import { formatDateFull, formatDateShort } from '../utils/dateUtils';
 
 type CustomerOption = {
   value: string;
@@ -120,8 +122,8 @@ export function Remit({ initialView = null }: RemitProps) {
   const [showCustomerDialog, setShowCustomerDialog] = useState(false);
   const [showDocumentDialog, setShowDocumentDialog] = useState(false);
   const [showBeneficiaryHistoryDialog, setShowBeneficiaryHistoryDialog] = useState(false);
-  const [selectedUnpostTransactions, setSelectedUnpostTransactions] = useState<string[]>([]);
-  const [showAssignAgentDialog, setShowAssignAgentDialog] = useState(false);
+//  const [selectedUnpostTransactions, setSelectedUnpostTransactions] = useState<string[]>([]);
+
   const [assignAgentData, setAssignAgentData] = useState({
     assignType: '', 
     agentCode: '',
@@ -325,7 +327,9 @@ export function Remit({ initialView = null }: RemitProps) {
     customerMobile: '',
     customerNationality: '',
     customerNationalityId: 0,
+    customerNationalityCode: '',
     customerCountry: '',
+    customerCountryCode: '',
     customerCountryId: 0,
     customerAddress: '',
 
@@ -357,6 +361,7 @@ export function Remit({ initialView = null }: RemitProps) {
 
     beneficiaryCountry: '',
     beneficiaryCountryId: 0,
+    beneficiaryCountryCode: '',
 
     swiftCodeId: 0,
     swiftCode: '',
@@ -566,6 +571,7 @@ export function Remit({ initialView = null }: RemitProps) {
       customer_mobile : formData.customerMobile,
       customer_nationality : formData.customerType === 1 ? formData.customerCountry.toUpperCase() : formData.customerNationality.toUpperCase(),
       customer_nationality_id : formData.customerType === 1 ? formData.customerCountryId : formData.customerNationalityId,
+      customer_nationality_code : formData.customerType === 1 ? formData.customerCountryCode : formData.customerNationalityCode,
       customer_address : formData.customerAddress.toUpperCase(),
 
       // buy_curr_id : 0,
@@ -592,6 +598,7 @@ export function Remit({ initialView = null }: RemitProps) {
 
       beneficiary_country: String(formData.beneficiaryCountry || '').toUpperCase(),
       beneficiary_country_id: formData.beneficiaryCountryId,
+      beneficiary_country_code: formData.beneficiaryCountryCode,
 
       swiftCodeId: formData.swiftCodeId,
       swiftCode: formData.swiftCode.toUpperCase(),
@@ -665,27 +672,15 @@ export function Remit({ initialView = null }: RemitProps) {
         
   };
 
-  const handleSelectUnpostTransaction = (id: string) => {
-    setSelectedUnpostTransactions(prev => 
-      prev.includes(id) 
-        ? prev.filter(tid => tid !== id)
-        : [...prev, id]
-    );
-  };
+  // const handleSelectUnpostTransaction = (id: string) => {
+  //   setSelectedUnpostTransactions(prev => 
+  //     prev.includes(id) 
+  //       ? prev.filter(tid => tid !== id)
+  //       : [...prev, id]
+  //   );
+  // };
 
-  const handleSelectAllUnpost = () => {
-    if (selectedUnpostTransactions.length === transactions.length) {
-      setSelectedUnpostTransactions([]);
-    } else {
-      setSelectedUnpostTransactions(transactions.map(t => t.id));
-    }
-  };
 
-  const handleConvertPost = () => {
-    if (selectedUnpostTransactions.length > 0) {
-      setShowAssignAgentDialog(true);
-    }
-  };
 
   const handleConfirmAssignAgent = () => {
     // Validate required fields
@@ -763,6 +758,7 @@ export function Remit({ initialView = null }: RemitProps) {
         rows.map((row: any) => ({
           id: Number(row.value),
           name: row.label,
+          code: row.code,
         }))
       );
     } catch (error) {
@@ -780,6 +776,7 @@ export function Remit({ initialView = null }: RemitProps) {
         rows.map((row: any) => ({
           id: Number(row.value),
           name: row.label,
+          code: row.code,
         }))
       );
     } catch (error) {
@@ -818,17 +815,20 @@ export function Remit({ initialView = null }: RemitProps) {
   // Country type to fetch API
   type Country = {
     id: number;
+    code: string;
     name: string;
   };
 
   const countryOptions = countries.map(c => ({
     value: c.id,
-    label: c.name.toUpperCase()
+    label: c.name.toUpperCase(),
+    code: c.code.toUpperCase(), 
   }));
 
   const nationalityOptions = nationalities.map(n => ({
     value: n.id,
     label: n.name,
+    code: n.code.toUpperCase(), 
   }));
 
   // Currency options - fetched from API
@@ -838,12 +838,26 @@ export function Remit({ initialView = null }: RemitProps) {
     name: string;
   };
 
-  const currencyOptions = currencies.map(c => ({
-    value: c.id,
-    label: c.code,      // shown
-    name: c.name,
-    searchText: `${c.code} ${c.name}`, // for searching
-  }));
+  const currencyOptions = [
+    {
+      value: '',
+      label: '- All Currencies -',
+      name: '',
+      searchText: 'all currencies',
+    },
+    ...currencies.map(c => ({
+      value: c.id,
+      label: c.code,
+      name: c.name,
+      searchText: `${c.code} ${c.name}`,
+    })),
+  ];  
+  // const currencyOptions = currencies.map(c => ({
+  //   value: c.id,
+  //   label: c.code,      // shown
+  //   name: c.name,
+  //   searchText: `${c.code} ${c.name}`, // for searching
+  // }));
 
   const collectionTypeLabel = {
     0: 'Bank Transfer',
@@ -946,8 +960,10 @@ export function Remit({ initialView = null }: RemitProps) {
       handleInputChangeNumber('relationship', '');  
       handleInputChangeNumber('sourcefundId', 0);
       handleInputChange('sourcefund', '');
+
       handleInputChange('beneficiaryCountry', '');      
       handleInputChangeNumber('beneficiaryCountryId', 0);      
+      handleInputChange('beneficiaryCountryCode', '');      
       return;
     }
 
@@ -956,9 +972,13 @@ export function Remit({ initialView = null }: RemitProps) {
 
     if (bene) {
 
-      const countryLabel =
-        countryOptions.find(opt => String(opt.value) === String(bene.country))?.label || '';
-              
+      const countryOption =
+        countryOptions.find(opt => String(opt.value) === String(bene.country)) || null;
+        // countryOptions.find(opt => String(opt.value) === String(bene.country))?.label || '';
+      
+      const countryLabel = countryOption?.label || '';
+      const countryCode = countryOption?.code || ''; 
+
       handleInputChange('beneficiaryName', bene.name || '');
       handleInputChange('beneficiaryTelephone', bene.mobile_no || '');
       handleInputChange('beneficiaryAddress', bene.address || '');
@@ -974,6 +994,7 @@ export function Remit({ initialView = null }: RemitProps) {
 
       handleInputChange('beneficiaryCountry', countryLabel);
       handleInputChangeNumber('beneficiaryCountryId', bene.country || 0);
+      handleInputChange('beneficiaryCountryCode', countryCode);
 
       setSelectedSwiftOption(bene.swiftCode);
 
@@ -1290,14 +1311,17 @@ export function Remit({ initialView = null }: RemitProps) {
         let nextExRate = 0;
         let nextConvRate = 0;
 
-        if (response.data.mathType === 0) {
-          // currency bigger than SGD
-          nextExRate = toNumber(response.data.rateConversion);
-          nextConvRate = toNumber(response.data.rateExchange);
-        } else {
-          nextExRate = toNumber(response.data.rateExchange);
-          nextConvRate = toNumber(response.data.rateConversion);
-        }
+        nextExRate = toNumber(response.data.rateExchange);
+        nextConvRate = toNumber(response.data.rateConversion);
+
+        // if (response.data.mathType === 0) {
+        //   // currency bigger than SGD
+        //   nextExRate = toNumber(response.data.rateConversion);
+        //   nextConvRate = toNumber(response.data.rateExchange);
+        // } else {
+        //   nextExRate = toNumber(response.data.rateExchange);
+        //   nextConvRate = toNumber(response.data.rateConversion);
+        // }
 
         setRateExchange(nextExRate);
         setRateConversion(nextConvRate);
@@ -1398,6 +1422,7 @@ export function Remit({ initialView = null }: RemitProps) {
 
   
   const loadTransactions = async (pageNo = page, pageSize = perPage, posted = 0) => {
+
     try {
       setLoadingListing(true);
 
@@ -1436,6 +1461,7 @@ export function Remit({ initialView = null }: RemitProps) {
     } finally {
       setLoadingListing(false);
     }
+
   };
 
 
@@ -1528,6 +1554,359 @@ export function Remit({ initialView = null }: RemitProps) {
     }),
   };
 
+
+  //SCREENING 
+  const [showScreeningDialog, setShowScreeningDialog] = useState(false);
+  const [selectedScreening, setSelectedScreening] = useState<any>(null);
+  const [screeningRemarks, setScreeningRemarks] = useState('');
+  const isReviewed = selectedScreening?.status === 1 || selectedScreening?.status === 2;
+
+  const openScreeningDialog = async (
+      type: 'customer' | 'beneficiary', 
+      transaction: any
+    ) => {
+
+    setScreeningRemarks('');
+    
+    const isBeneficiary = type === 'customer' ? 0 : 1;
+
+    setSelectedScreening({
+      type,
+      remit_code : transaction.remit_code,
+      created_at : transaction.created_at,
+      name: type === 'customer'
+        ? transaction.customer?.name
+        : transaction.beneficiary?.name,
+      status: type === 'customer'
+        ? transaction.customer?.screening
+        : transaction.beneficiary?.screening,
+      screeningId: type === 'customer'
+        ? transaction.customer_screening_result_id
+        : transaction.beneficiary_screening_result_id,
+      score: 0,
+      screening_id : 0,
+      remit_id : 0,
+    });
+
+    try {
+      const res = await screeningService.getByRemit(
+        transaction.id,
+        isBeneficiary
+      );
+
+      const data = res.data.data;
+
+      let remark = "";
+      if (data.is_manual){
+        remark = data.result_text;
+        setScreeningRemarks(remark);
+      }
+
+      setSelectedScreening((prev: any) => ({
+        ...prev,
+        ...data,
+        score: Math.round(Number(data?.score_match ?? 0)),
+        screening_id: data?.id,
+        remit_id : data?.remit_id,
+      }));
+
+    } catch (err) {
+      console.error('Error fetching screening:', err);
+    }
+    
+    setShowScreeningDialog(true);
+  };
+
+  const handleScreeningApprove = async () => {
+    if (!screeningRemarks || screeningRemarks.trim() === '') {
+      Swal.fire({
+        title: 'Error',
+        html: 'Approval remark is required',
+        icon: 'error',
+      });
+      return;
+    }
+
+    const isBene = selectedScreening.is_bene ? 1 : 0;
+
+    try {
+      await screeningService.approve(
+        selectedScreening.id,
+        selectedScreening.remit_id,
+        isBene,
+        screeningRemarks
+      );
+
+      updateScreeningRowStatus(selectedScreening.remit_id, isBene, 1);
+
+      setSelectedScreening((prev: any) => ({
+        ...prev,
+        status: 1,
+        approved_status: 1,
+      }));
+  
+      setShowScreeningDialog(false);
+      setScreeningRemarks('');
+      toast.success('Screening approved');
+    } catch (error: any) {
+      Swal.fire({
+        title: 'Error',
+        html: error.response?.data?.message || 'Failed to approve screening',
+        icon: 'error',
+        stopKeydownPropagation: true,
+        didOpen: () => {
+          const container = document.querySelector('.swal2-container');
+          container?.addEventListener('click', (e) => {
+            e.stopPropagation();
+          });
+        },         
+      });
+    }
+
+  };
+
+
+  const handleScreeningReject = async () => {
+    const remark = screeningRemarks?.trim();
+
+    if (!remark || remark.length < 3) {
+      Swal.fire({
+        title: 'Error',
+        html: 'Rejection remark must be at least 3 characters',
+        icon: 'error',
+      });
+      return;
+    }
+
+    const isBene = selectedScreening.is_bene ? 1 : 0;
+
+    try {
+      await screeningService.reject(
+        selectedScreening.id,
+        selectedScreening.remit_id,
+        isBene,
+        remark
+      );
+
+      updateScreeningRowStatus(selectedScreening.remit_id, isBene, 2);
+
+      setSelectedScreening((prev: any) => ({
+        ...prev,
+        status: 2,
+        approved_status: 2,
+      }));
+
+      setShowScreeningDialog(false);
+      setScreeningRemarks('');
+      toast.success('Screening rejected');
+
+    } catch (error: any) {
+      Swal.fire({
+        title: 'Error',
+        html: error.response?.data?.message || 'Failed to reject screening',
+        icon: 'error',
+        stopKeydownPropagation: true,
+        didOpen: () => {
+          const container = document.querySelector('.swal2-container');
+          container?.addEventListener('click', (e) => {
+            e.stopPropagation();
+          });
+        },
+      });
+    }
+  };
+
+
+  const handleScreeningNow = async () => {
+    try {
+      await screeningService.screenNow(
+        selectedScreening.remit_id,
+        selectedScreening.is_bene ? 1 : 0
+      );
+
+      // set UI to processing
+      setSelectedScreening((prev: any) => ({
+        ...prev,
+        status: 5,
+      }));
+
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+
+  const updateScreeningRowStatus = (remitId: number, isBene: number, status: number) => {
+    setTransactions((prev) =>
+      prev.map((transaction) => {
+        if (Number(transaction.id) !== Number(remitId)) return transaction;
+
+        if (Number(isBene) === 1) {
+          return {
+            ...transaction,
+            beneficiary: {
+              ...transaction.beneficiary,
+              screening: status,
+            },
+          };
+        }
+
+        return {
+          ...transaction,
+          customer: {
+            ...transaction.customer,
+            screening: status,
+          },
+        };
+      })
+    );
+  };  
+  
+  //POST /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+  const [selectedUnpostTransactions, setSelectedUnpostTransactions] = useState<any[]>([]);
+  const [showAssignAgentDialog, setShowAssignAgentDialog] = useState(false);
+  const [postTransactions, setPostTransactions] = useState<any[]>([]);
+  const [postSummary, setPostSummary] = useState({
+    count: 0,
+    lcAmount: 0,
+    fcAmount: 0,
+    currencyId: null,
+    currencyCode: '',
+  });
+
+
+  const handleSelectUnpostTransaction = (transaction: any) => {
+    const customer = Number(transaction.customer?.screening ?? transaction.customer_screening ?? 0);
+    const bene = Number(transaction.beneficiary?.screening ?? transaction.beneficiary_screening ?? 0);
+
+    // ❌ block if not approved
+    if (customer !== 1 || bene !== 1) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Cannot Select',
+        html: `
+          Transaction <b>${transaction.remit_code}</b><br/>
+          is not fully approved.<br/><br/>
+          Only APPROVED screening can be selected.
+        `,
+      });
+      return;
+    }
+
+    // ✅ normal toggle
+    setSelectedUnpostTransactions(prev => {
+      const exists = prev.some(t => String(t.id) === String(transaction.id));
+
+      if (exists) {
+        return prev.filter(t => String(t.id) !== String(transaction.id));
+      }
+
+      return [...prev, transaction];
+    });
+  };
+
+  // const handleSelectUnpostTransaction = (transaction: any) => {
+  //   setSelectedUnpostTransactions(prev => {
+  //     const exists = prev.some(t => String(t.id) === String(transaction.id));
+
+  //     if (exists) {
+  //       return prev.filter(t => String(t.id) !== String(transaction.id));
+  //     }
+
+  //     return [...prev, transaction];
+  //   });
+  // };  
+
+  const handleSelectAllUnpost = () => {
+    if (selectedUnpostTransactions.length === transactions.length) {
+      setSelectedUnpostTransactions([]);
+    } else {
+      setSelectedUnpostTransactions(transactions); 
+    }
+  };
+
+  const handlePostMass = () => {
+    if (selectedUnpostTransactions.length === 0) return;
+
+    if (!validateScreeningBeforePost(selectedUnpostTransactions)) return;
+    if (!validateSameSellCurrencyBeforePost(selectedUnpostTransactions)) return;
+
+    openPostDialog(selectedUnpostTransactions);
+  };
+
+  const handlePostSingle = (transaction: any) => {
+    if (!validateScreeningBeforePost([transaction])) return;
+    if (!validateSameSellCurrencyBeforePost([transaction])) return;
+
+    openPostDialog([transaction]);
+  };
+
+  const openPostDialog = (rows: any[]) => {
+    const lcAmount = rows.reduce((sum, t) => sum + Number(t.buy?.amount ?? 0), 0);
+    const fcAmount = rows.reduce((sum, t) => sum + Number(t.sell?.amount ?? 0), 0);
+
+    const firstRow = rows[0];
+
+    setPostTransactions(rows);
+    setPostSummary({
+      count: rows.length,
+      lcAmount,
+      fcAmount,
+      currencyId: firstRow?.sell?.id ?? firstRow?.sell_curr ?? null,
+      currencyCode: firstRow?.sell?.code ?? firstRow?.sell?.name ?? '',
+    });
+
+    setShowAssignAgentDialog(true);
+  };  
+
+
+  const validateScreeningBeforePost = (rows: any[]) => {
+    const invalidRows = rows.filter(t => {
+      const customer = Number(t.customer?.screening ?? t.customer_screening ?? 0);
+      const bene = Number(t.beneficiary?.screening ?? t.beneficiary_screening ?? 0);
+
+      return customer !== 1 || bene !== 1;
+    });
+
+    if (invalidRows.length > 0) {
+      const list = invalidRows
+        .map(t => `<b>${t.remit_code}</b>`)
+        .join('<br/>');
+
+      Swal.fire({
+        icon: 'warning',
+        title: 'Screening Not Approved',
+        html: `
+          The following transactions are not approved:<br/><br/>
+          ${list}<br/><br/>
+          Only APPROVED screening can be posted.
+        `,
+      });
+
+      return false;
+    }
+
+    return true;
+  };
+
+
+  const validateSameSellCurrencyBeforePost = (rows: any[]) => {
+    const currencies = [...new Set(rows.map(t => t.sell?.code ?? t.sell?.name ?? ''))];
+
+    if (currencies.length > 1) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Different Sell Currency',
+        html: `
+          Selected transactions must have the same sell currency.<br/><br/>
+          Selected: <b>${currencies.join(', ')}</b>
+        `,
+      });
+      return false;
+    }
+
+    return true;
+  };
 
   return (
     <div className="p-8 max-w-[1800px] mx-auto">
@@ -1783,14 +2162,7 @@ export function Remit({ initialView = null }: RemitProps) {
               </div>
               
               <div className="flex gap-3">
-                {selectedUnpostTransactions.length > 0 && (
-                  <Button 
-                    onClick={handleConvertPost}
-                    className="bg-green-600 hover:bg-green-700"
-                  >
-                    Convert Post ({selectedUnpostTransactions.length})
-                  </Button>
-                )}
+
                 <Button className="bg-blue-600 hover:bg-blue-700"
                   onClick={handleSearch}>
                   <Search className="w-4 h-4 mr-2" />
@@ -1855,8 +2227,15 @@ export function Remit({ initialView = null }: RemitProps) {
           
 
           {/* Transactions Table */}
-          <Card>
-
+            {selectedUnpostTransactions.length > 0 && (
+              <Button 
+                onClick={handlePostMass}
+                className="bg-green-600 hover:bg-green-700 mb-2"
+              >
+                Convert Post ({selectedUnpostTransactions.length})
+              </Button>
+            )}
+          <Card>            
             <Table>
               <TableHeader>
                 <TableRow className='sticky top-0 bg-gradient-to-r from-[#0077B6] to-[#1E88E5] text-white z-10'>
@@ -1883,16 +2262,22 @@ export function Remit({ initialView = null }: RemitProps) {
                 {transactions.map((transaction) => (
                   <TableRow key={transaction.id}>
                     <TableCell>
-                      <Checkbox 
+                      {/* <Checkbox 
                         checked={selectedUnpostTransactions.includes(transaction.id)}
                         onCheckedChange={() => handleSelectUnpostTransaction(transaction.id)}
-                      />
+                      /> */}
+                    <Checkbox 
+                      checked={selectedUnpostTransactions.some(t => String(t.id) === String(transaction.id))}
+                      onCheckedChange={() => handleSelectUnpostTransaction(transaction)}
+                    />    
+
                     </TableCell>
 
                      {/* POST */}
                     <TableCell>
                       {transaction.posted === 0 ? (
-                      <Button variant="link" className="h-auto p-0 text-sm text-blue-600">
+                      <Button variant="link" className="h-auto p-0 text-sm text-blue-600"
+                        onClick={() => handlePostSingle(transaction)}>
                         Post
                       </Button>
                       ) : (
@@ -1902,7 +2287,7 @@ export function Remit({ initialView = null }: RemitProps) {
 
                     {/* DATE */}
                     <TableCell className='align-top'>
-                      <div>{transaction.created_at}</div>
+                      <div>{formatDateFull(transaction.created_at)}</div>
                       <div className="">{transaction.remit_code}</div>
                       <div className="text-xs text-green-600 flex items-center gap-1 mt-1">
                         {transaction.created_name?.toUpperCase()}
@@ -1956,10 +2341,10 @@ export function Remit({ initialView = null }: RemitProps) {
                         <Badge variant="outline" className="text-xs">
                           {transaction.buy?.name}
                         </Badge>
-                        {transaction.customer_screening === 1 ? (
-                          <Check className="w-5 h-5 text-green-600" />
+                        {transaction.customer?.screening === 1 ? (
+                          <Check className="w-5 h-5 text-green-600" onClick={() => openScreeningDialog('customer', transaction)} />
                         ) : (
-                          <X className="w-5 h-5 text-red-600" />
+                          <X className="w-5 h-5 text-red-600" onClick={() => openScreeningDialog('customer', transaction)} />
                         )}
                         
                       </div>
@@ -1974,10 +2359,10 @@ export function Remit({ initialView = null }: RemitProps) {
                         <Badge variant="outline" className="text-xs bg-green-50">
                           {transaction.sell?.name}
                         </Badge>
-                        {transaction.beneficiary_screening === 1 ? (
-                          <Check className="w-5 h-5 text-green-600" />
+                        {transaction.beneficiary?.screening === 1 ? (
+                          <Check className="w-5 h-5 text-green-600" onClick={() => openScreeningDialog('beneficiary', transaction)} />
                         ) : (
-                          <X className="w-5 h-5 text-red-600" />
+                          <X className="w-5 h-5 text-red-600" onClick={() => openScreeningDialog('beneficiary', transaction)} />
                         )}                        
                         
                       </div>
@@ -2380,12 +2765,20 @@ export function Remit({ initialView = null }: RemitProps) {
                               })
                               .join(', ');
 
-                              const countryLabel =
-                                countryOptions.find(opt => String(opt.value) === String(selected.data.country))?.label || '';
+                              const countryOption = countryOptions.find(
+                                opt => String(opt.value) === String(selected.data.country)
+                              ) || null;
 
-                              const nationalityLabel =
-                                nationalityOptions.find(opt => String(opt.value) === String(selected.data.nationality))?.label || '';
-                                                                
+                              const nationalityOption = nationalityOptions.find(
+                                opt => String(opt.value) === String(selected.data.nationality)
+                              ) || null;
+
+                              const countryLabel = countryOption?.label || '';
+                              const nationalityLabel = nationalityOption?.label || '';
+
+                              const countryCode = countryOption?.code || '';
+                              const nationalityCode = nationalityOption?.code || '';
+
                               handleInputChange('customerIC', selected.data.ic);
                               handleInputChange('customerName', selected.data.name);
                               handleInputChange('customerMobile', selected.data.mobile_no);
@@ -2395,8 +2788,11 @@ export function Remit({ initialView = null }: RemitProps) {
                               
                               handleInputChange('customerCountry', countryLabel);
                               handleInputChange('customerCountryId', selected.data.country);
+                              handleInputChange('customerCountryCode', countryCode); 
+
                               handleInputChange('customerNationality', nationalityLabel);
                               handleInputChange('customerNationalityId', selected.data.nationality);
+                              handleInputChange('customerNationalityCode', nationalityCode);
                               
                               handleInputChange('customerAddress', address);
                               
@@ -2672,6 +3068,7 @@ export function Remit({ initialView = null }: RemitProps) {
                             setSelectedCountryOption(selected || null);
                             handleInputChange('beneficiaryCountry', selected ? selected.label : '');
                             handleInputChangeNumber('beneficiaryCountryId', selected ? selected.value : '');
+                            handleInputChange('beneficiaryCountryCode', selected ? selected.code : '');
                           }}
                         />
 
@@ -4071,29 +4468,34 @@ export function Remit({ initialView = null }: RemitProps) {
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle className="text-xl">Convert to Post</DialogTitle>
-            <DialogDescription>
-              Assign details to convert {selectedUnpostTransactions.length} transaction(s) to Posted
-            </DialogDescription>
+            {/* <DialogDescription>
+              Assign details to convert {postSummary.count} transaction(s) to Posted
+            </DialogDescription> */}
           </DialogHeader>
           
           <div className="space-y-2 py-2">
             {/* Selected Transactions Summary */}
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
               <div className="space-y-2">
+
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm text-blue-900">
                     <FileText className="w-4 h-4" />
                     <span className="font-medium">
-                      {selectedUnpostTransactions.length} Transaction{selectedUnpostTransactions.length !== 1 ? 's' : ''} Selected
+                      {postSummary.count} Transaction{selectedUnpostTransactions.length !== 1 ? 's' : ''}
                     </span>
                   </div>
-                  <span className="text-sm font-semibold text-blue-900">
-                    Total: SGD {transactions
-                      .filter(t => selectedUnpostTransactions.includes(t.id))
-                      .reduce((sum, t) => sum + t.totalAmount, 0)
-                      .toFixed(2)}
+                  <span className="text-lg font-semibold text-blue-900">
+                    {postSummary.currencyCode} {formatMoney(postSummary.fcAmount, 2)}
                   </span>
                 </div>
+
+                <div className="flex items-center justify-end">
+                  <span className="text-sm font-semibold text-red-900">
+                    {baseCurrency} {formatMoney(postSummary.lcAmount, 2)}
+                  </span><br />                  
+                </div>
+
               </div>
             </div>
 
@@ -4389,6 +4791,123 @@ export function Remit({ initialView = null }: RemitProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+
+      <Dialog open={showScreeningDialog} onOpenChange={setShowScreeningDialog}>
+        <DialogContent style={{ width: '900px', maxWidth: '90vw' }}
+          onPointerDownOutside={(e) => e.preventDefault()}
+          onInteractOutside={(e) => e.preventDefault()}        
+        >
+          <DialogHeader>
+            <DialogTitle>Screening Details</DialogTitle>
+          </DialogHeader>
+
+          {selectedScreening && (
+
+            <div className="space-y-4">
+
+              <table className='w-full' style={{ "border-bottom" : "1px solid #ccc" }}>
+                <tbody>
+                <tr>
+
+                  <td valign='top' style={{width: '80px'}}>
+                    <div style={{ "padding" : "10px", "margin" : "10px;", "border" : "1px solid #ccc", "border-radius" : "10px", "height" : "115px" }}>
+                      <div className='text-center font-bold' style={{ "font-size" : '18px' }}>SCORE</div>
+                      { selectedScreening.score < 85 ? (
+                      <div className="font-bold text-blue-600 text-center mb-4" style={{ 'font-size' : '50px', "position" : "relative", "margin-top" : "-9px" }}>
+                        {selectedScreening?.score ?? 0}
+                      </div>
+                      ) : (
+                      <div className="font-bold text-red-600 text-center mb-4" style={{ 'font-size' : '50px', "position" : "relative", "margin-top" : "-9px" }}>
+                        {selectedScreening?.score ?? 0}
+                      </div>
+                      )}
+                    </div>
+                  </td>  
+                  
+                  <td>&nbsp;</td>
+
+
+                  <td valign="top">
+                    <table>
+                      <tr><td style={{ "width" : "120px" }}><b>Name</b></td><td>{selectedScreening.name?.toUpperCase()}</td></tr>
+                      <tr><td><b>Type</b></td><td>{selectedScreening.type?.toUpperCase()}</td></tr>
+                      <tr><td><b>Trans ID</b></td><td>{selectedScreening.remit_code?.toUpperCase()}</td></tr>
+                      <tr><td><b>Screening Time</b></td><td>{selectedScreening.created_at}</td></tr>
+                    </table>
+
+                  </td>  
+                  
+
+                  <td valign='top' style={{width: '330px'}}>
+                    <div className="col-span-2">
+                      <Textarea
+                        className="w-full h-[120px] resize-none"
+                        placeholder="Approval/Rejection Remarks..."
+                        style={{ "height" : "80px" }}
+                        value={screeningRemarks}
+                         onChange={(e) => setScreeningRemarks(e.target.value)}
+                      />
+                    </div>
+                    <div className='flex justify-between'>
+
+                      {!isReviewed ? (
+                        <>
+                          {/* LEFT: Screen Now */}
+                          <div className="mt-2 mb-4">
+                            <Button
+                              className="bg-green-600 hover:bg-green-700"
+                              onClick={handleScreeningNow}
+                            >
+                              Screen Now
+                            </Button>
+                          </div>
+
+                          {/* RIGHT: Approve / Reject */}
+                          <div className="flex gap-2 mt-2 mb-4">
+                            <Button
+                              className="bg-red-600 hover:bg-red-700"
+                              onClick={handleScreeningReject}
+                            >
+                              Reject
+                            </Button>
+
+                            <Button
+                              className="bg-blue-600 hover:bg-blue-700"
+                              onClick={handleScreeningApprove}
+                            >
+                              Approve
+                            </Button>
+                          </div>
+                        </>
+                      ) : (
+                        //Show status instead of empty space
+                        <div className="w-full text-right mt-2 mb-4 font-semibold">
+                          {selectedScreening.approved_status === 1 && (
+                            <span className="text-green-600">APPROVED</span>
+                          )}
+                          {selectedScreening.approved_status === 2 && (
+                            <span className="text-red-600">REJECTED</span>
+                          )}
+                        </div>
+                      )}
+                      
+                    </div>
+                  </td>  
+                </tr>    
+                </tbody>           
+              </table>
+
+              <Label className="text-md text-red-700">No Records Found</Label>
+
+
+
+            </div>
+
+          )}
+        </DialogContent>
+      </Dialog>
+
     </div>
   );
 }

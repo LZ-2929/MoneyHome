@@ -30,6 +30,7 @@ class CorporateCustomerEditRequest extends FormRequest
 
             // General
             'agent' => 'boolean',
+            'agent_code' => 'nullable',
             'bank' => 'boolean',
             'tradingType' => 'nullable|string|max:255',
             'masCustomerType' => 'nullable|in:0,1,2,3,4,5,6,7,8,9',

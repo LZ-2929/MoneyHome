@@ -12,6 +12,7 @@ use App\Http\Resources\CashCustomerBeneficiaryResource;
 use Illuminate\Support\Facades\DB;
 use App\Models\CashCustomer;
 use App\Models\CashCustomerAdditionalDocument;
+use App\Models\CashCustomerBeneDocument;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\Request;
@@ -214,6 +215,7 @@ class CashCustomerController extends Controller
             'relationship' => 'nullable|integer',
             'sourceOfFund' => 'nullable|string|max:255',
             'screeningType' => 'nullable|in:0,1',
+            'documents.*'=> 'nullable|file|mimes:jpeg,png,jpg,gif,svg,pdf|max:5120',
         ]);
 
         // Force cast screeningType to integer before saving
@@ -225,6 +227,17 @@ class CashCustomerController extends Controller
             // Update existing beneficiary
             $beneficiary = $cashCustomer->beneficiaries()->find($data['id']);
             if ($beneficiary) {
+                if($request->exists('existingDocuments') || $request->exists('documents_delete') && $request->user()->hasAnyRole(['Superadmin','Manager'])) {
+                    $docs = CashCustomerBeneDocument::where('cash_customer_beneficiary_id', $beneficiary->id)->get();
+                    foreach($docs as $doc) {
+                        if(!in_array($doc->path, $request->existingDocuments ?? [])) {
+                            if (Storage::disk('public')->exists($doc->path)) {
+                                    Storage::disk('public')->delete($doc->path);
+                            }
+                            $doc->delete();
+                        }
+                    }
+                }
                 $beneficiary->update($data);
             }
         } else {
@@ -232,7 +245,25 @@ class CashCustomerController extends Controller
             $beneficiary = $cashCustomer->beneficiaries()->create($data);
         }
 
+        if ($request->hasFile('documents') && $request->user()->hasAnyRole(['Superadmin','Manager'])) {
+            foreach ($request->file('documents') as $file) {
+                $filename = "cashBeneDocs_".uniqid().'.'.$file->getClientOriginalName();
+
+                $path = $file->storeAs(
+                    "cash_customer/{$cashCustomer->id}/bene/{$beneficiary->id}",
+                    $filename,
+                    'public'
+                );
+
+                CashCustomerBeneDocument::create([
+                    'cash_customer_beneficiary_id' => $beneficiary->id,
+                    'path' => $path
+                ]);
+            }
+        }
+
         $cashCustomer->load('beneficiaries');
+        $cashCustomer->load('beneficiaries.documents');
         return new CashCustomerResource($cashCustomer);
 
     }
@@ -240,15 +271,18 @@ class CashCustomerController extends Controller
     public function deleteBeneficiary(CashCustomer $cashCustomer, $beneId)
     {
         $beneficiary = $cashCustomer->beneficiaries()->findOrFail($beneId);
+        $beneficiary->documents()->delete();
         $beneficiary->delete();
 
         $cashCustomer->load('beneficiaries');
+        $cashCustomer->load('beneficiaries.documents');
         return new CashCustomerResource($cashCustomer);
     }
 
     public function show(CashCustomer $cashCustomer)
     {
         $cashCustomer->load('beneficiaries');
+        $cashCustomer->load('beneficiaries.documents');
         $cashCustomer->load('additionalDocs');
         return new CashCustomerResource($cashCustomer);
     }

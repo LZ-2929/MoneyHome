@@ -20,6 +20,7 @@ class StockResource extends JsonResource
 
             'agent_id' => $this->agent_id,
             'agent_name' => $this->agent->name ?? null, 
+            'agent_code' => $this->agent->agent_code ?? null, 
             
             'buy_curr' => $this->buy_curr,
             'buy_currency_code' => $this->buyCurrency->code ?? null,
@@ -30,6 +31,9 @@ class StockResource extends JsonResource
             'sell_currency_code' => $this->sellCurrency->code ?? null,
             'sell_amount' => (float) $this->sell_amount,
             'sell_rate'   => (float) $this->sell_rate,
+
+            'rate_exchange'   => (float) $this->rate_exchange,
+            'rate_conversion'   => (float) $this->rate_conversion,
 
             'balance' => (float) $this->balance,
             'status'  => (int) $this->status,

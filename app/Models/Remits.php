@@ -28,6 +28,9 @@ class Remits extends Model
         'customer_mobile_no',
         'customer_nationality_name',
         'customer_address',
+        
+        'customer_screening',
+        'customer_screening_result_id',
 
         'buy_curr',
         'sell_curr',
@@ -46,10 +49,13 @@ class Remits extends Model
         'beneficiary_id',
         'beneficiary_name',
         'beneficiary_address',
-        'beneficiary_postcode',
+        'beneficiary_postal_code',
         'beneficiary_mobile_no',
         'beneficiary_country_id',
-        
+
+        'beneficiary_screening',
+        'beneficiary_screening_result_id',
+
         'beneficiary_swiftcode_id',
         'beneficiary_swiftcode',
 
@@ -75,7 +81,7 @@ class Remits extends Model
         'beneficiary_source_of_fund_id',
         'beneficiary_source_of_fund',
 
-        'remark',
+        'remarks',
 
         'agent_id',
         'agent_rate',

@@ -20,7 +20,7 @@ use App\Http\Controllers\CustomerLookupController;
 use App\Http\Controllers\RemitController;
 use App\Http\Controllers\AgentController;
 use App\Http\Controllers\ServiceChargeController;
-
+use App\Http\Controllers\ScreeningController;
 
 Route::post('login', [AuthController::class, 'login'])->middleware('web');
 Route::post('logout', [AuthController::class, 'logout'])->middleware('web');
@@ -70,8 +70,8 @@ Route::middleware('auth:api')->group(function () {
 	Route::get('/corporate-customers/{id}/documents', [CorporateCustomerController::class, 'getDocuments']);
 	Route::delete('/corporate-customers/{id}/documents/{type}', [CorporateCustomerController::class, 'deleteDocument']);
 
-	Route::apiResource('cash-customer-beneficiaries', CashCustomerBeneficiaryController::class);
-	Route::apiResource('corporate-customer-beneficiaries', CorporateCustomerBeneficiaryController::class);
+	// Route::apiResource('cash-customer-beneficiaries', CashCustomerBeneficiaryController::class);
+	// Route::apiResource('corporate-customer-beneficiaries', CorporateCustomerBeneficiaryController::class);
 	Route::post('/cash-customers/{cashCustomer}/beneficiaries', [CashCustomerController::class, 'saveBeneficiary']);
 	Route::delete('/cash-customers/{cashCustomer}/beneficiaries/{beneId}', [CashCustomerController::class, 'deleteBeneficiary']);
 	Route::post('/corporate-customers/{corporateCustomer}/beneficiaries', [CorporateCustomerController::class, 'saveBeneficiary']);
@@ -80,6 +80,7 @@ Route::middleware('auth:api')->group(function () {
 	Route::get('/stocks/summary-open', [StockController::class, 'summaryOpenStock']);
 	Route::apiResource('stocks', StockController::class);
 
+	Route::get('/agents', [AgentController::class, 'index']);	
 	Route::get('getCurrencyRates', [CurrencyRatesController::class, 'getCurrencyRate']);
 
   Route::get('/customer/search', [CustomerLookupController::class, 'search']);
@@ -93,6 +94,11 @@ Route::middleware('auth:api')->group(function () {
 	Route::post('/remits/{id}/payments', [RemitController::class, 'savePayments']);
 	Route::apiResource('remits', RemitController::class);
 	Route::apiResource('service-charges',  ServiceChargeController::class);
+	Route::get('/screenings/by-remit-id', [ScreeningController::class, 'getByRemit']);
+	Route::post('/screenings/{id}/approve', [ScreeningController::class, 'approve']);
+	Route::post('/screenings/{id}/reject', [ScreeningController::class, 'reject']);
+	Route::post('/screenings/screen-now', [ScreeningController::class, 'screenNow']);	
+	Route::apiResource('screenings', ScreeningController::class);
 
 
 	});

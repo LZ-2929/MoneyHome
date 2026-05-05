@@ -78,7 +78,8 @@ class CorporateCustomer extends Model
         'masCustomerType',
         'repNotApplicable', 
         'contactNotApplicable',
-        'notApplicableUnit'
+        'notApplicableUnit',
+        'agent_code'
     ];
 
     protected $casts = [

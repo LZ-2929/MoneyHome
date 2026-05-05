@@ -72,7 +72,17 @@ class SystemSettingSeeder extends Seeder
                 'category' => 'API_XE',
                 'sub_category' => 'SYNC_TIME',
                 'value' => '',
-            ],                        
+            ],      
+            [
+                'category' => 'SYSTEM_CONFIG',
+                'sub_category' => 'COMMISSION_WALLET',
+                'value' => '10',
+            ],                                 
+            [
+                'category' => 'BASE_COUNTRY',
+                'sub_category' => 'CODE',
+                'value' => 'SG',
+            ],                                 
         ];
 
         foreach ($rows as $row) {
