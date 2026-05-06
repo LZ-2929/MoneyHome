@@ -1,6 +1,7 @@
-# Laravel + React Starter Kit
+# Money Home
 
 ## Introduction
+MoneyHome is a fintech remittance platform built with Laravel (API backend) and React Starter Kit (frontend).
 
 Our React starter kit provides a robust, modern starting point for building Laravel applications with a React frontend using [Inertia](https://inertiajs.com).
 
